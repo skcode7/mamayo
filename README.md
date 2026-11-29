@@ -1,0 +1,295 @@
+# Mamayo
+
+> **Motivación:** Poder controlar mi progreso, analizar métricas y generar planes personalizados en una plataforma propia.
+
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![SvelteKit](https://img.shields.io/badge/SvelteKit-FF3E00?logo=svelte&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL%2018-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-5A0FC8?logo=pwa&logoColor=white)
+
+Plataforma personal de inteligencia deportiva y bienestar: una PWA que centraliza
+entrenamiento, recuperación, nutrición y registro multimodal (texto y audio), con
+un coach de IA que analiza el historial y propone planes personalizados.
+
+Running es la disciplina principal; el entrenamiento de fuerza es de primera clase.
+El objetivo no es reemplazar COROS, sino construir una capa propia de datos,
+análisis y decisiones.
+
+## Estado del proyecto
+
+> [!IMPORTANT]
+> El proyecto está en etapa de definición y planificación. Todavía no existe el
+> scaffold de `apps/api` ni `apps/web`. Los comandos de este README describen el
+> flujo objetivo y quedarán operativos al completar el primer cambio de
+> infraestructura.
+
+La definición funcional y técnica vive en `info/` (local, fuera de Git). Este README
+resume lo necesario para entender y arrancar el proyecto.
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+  subgraph Cliente["PWA SvelteKit · Android"]
+    UI["UI + Dexie (IndexedDB)"]
+    SW["Service Worker · cola offline"]
+  end
+
+  subgraph VPS["VPS · Coolify"]
+    API["FastAPI"]
+    WORKER["Worker Procrastinate"]
+    DB[("PostgreSQL 18 + pgvector")]
+  end
+
+  S3[("S3 · audio")]
+  IA["Proveedores de IA"]
+  COROS["COROS MCP"]
+
+  UI -->|"REST / OpenAPI"| API
+  SW -->|"reintentos idempotentes"| API
+  API --> DB
+  API --> S3
+  WORKER --> DB
+  WORKER --> IA
+  WORKER --> COROS
+```
+
+- **PWA:** SvelteKit en modo SPA, instalable en Android. Toda escritura va primero
+  a IndexedDB y se sincroniza cuando hay red.
+- **API:** dominio, cálculos y reglas de negocio. OpenAPI es el contrato con el frontend.
+- **Worker:** sincronización con COROS, transcripción y procesamiento de IA.
+- **PostgreSQL:** datos, cola de tareas y embeddings (`pgvector`).
+- **S3:** audios e imágenes. En la base solo metadatos y referencias.
+- **IA:** capa propia multi-proveedor; ningún formato de proveedor se filtra al dominio.
+
+## Stack
+
+| Área | Tecnología |
+|---|---|
+| Backend | FastAPI, Pydantic v2, SQLAlchemy 2, Alembic |
+| Lenguaje / paquetes | Python 3.15+ con `uv` |
+| Base de datos | PostgreSQL 18 + `pgvector` |
+| Cola de tareas | Procrastinate (sobre PostgreSQL, sin Redis) |
+| Frontend | Svelte 5 + SvelteKit 2 (`ssr = false`), `adapter-static` |
+| UI | Tailwind CSS + Bits UI |
+| PWA / offline | `vite-plugin-pwa` (Workbox) + Dexie |
+| Paquetes frontend | `pnpm` |
+| Audio | WebM/Opus (`MediaRecorder`) |
+| IA | LiteLLM o PydanticAI tras interfaz propia; OpenRouter como proveedor inicial |
+| Archivos FIT | `fitdecode` |
+| Push | `pywebpush` (VAPID) |
+| Local | Docker Compose (PostgreSQL, MinIO, API, worker) |
+| Producción | VPS propio + Coolify Cloud; audio en Backblaze |
+
+## Estructura del repositorio
+
+```text
+.
+├── apps/
+│   ├── api/                  # FastAPI + worker (misma imagen, distinto comando)
+│   │   ├── app/
+│   │   ├── migrations/
+│   │   ├── pyproject.toml
+│   │   └── Dockerfile
+│   └── web/                  # SvelteKit PWA
+│       ├── src/
+│       ├── package.json
+│       ├── nginx.conf
+│       └── Dockerfile
+├── tools/
+│   └── coros-mcp-probe/      # sonda OAuth/MCP; no se despliega
+├── openspec/                 # specs y cambios
+├── docker-compose.yml
+├── .env.example
+├── README.md
+└── AGENTS.md
+```
+
+## Puesta en marcha local
+
+### Requisitos
+
+- Docker con Compose v2.
+- [`uv`](https://docs.astral.sh/uv/) para el backend.
+- Node.js LTS + `pnpm` (`corepack enable`) para el frontend.
+- Opcional: Android real para probar instalación, audio offline y push.
+
+### 1. Clonar y configurar variables
+
+```bash
+git clone <url-del-repo> mamayo
+cd mamayo
+cp .env.example .env
+```
+
+Completar `.env` como mínimo con:
+
+| Variable | Uso |
+|---|---|
+| `AI_API_KEY` | Proveedor de IA (OpenRouter en la primera etapa) |
+| `COROS_MCP_URL` | URL del MCP según la región de la cuenta COROS |
+| `TOKEN_ENCRYPTION_KEY` | Cifrado de tokens OAuth de COROS |
+| `S3_*` | Endpoint, bucket y credenciales de audio |
+| `VAPID_*` | Claves de Web Push |
+
+### 2. Levantar base de datos y almacenamiento
+
+```bash
+docker compose up -d db minio
+```
+
+- PostgreSQL: `localhost:5432` (`app` / `app` / `training`).
+- Consola de MinIO: `http://localhost:9001`.
+
+### 3. Levantar API y worker
+
+```bash
+docker compose up -d api worker
+docker compose exec api alembic upgrade head
+```
+
+- API: `http://localhost:8000`.
+- OpenAPI: `http://localhost:8000/docs`.
+
+### 4. Levantar el frontend
+
+En el host, para tener recarga rápida:
+
+```bash
+cd apps/web
+pnpm install
+pnpm dev --host 0.0.0.0
+```
+
+O todo dentro de Docker:
+
+```bash
+docker compose --profile web up
+```
+
+> El service worker y la instalación de la PWA requieren HTTPS, salvo en
+> `localhost`. Para probar en un Android físico, usá un túnel HTTPS.
+
+### 5. Verificación
+
+```bash
+cd apps/api && uv run pytest
+cd apps/web && pnpm test
+pnpm exec playwright test
+```
+
+## Primer paso crítico: validar COROS
+
+El mayor riesgo del proyecto es la autenticación OAuth y el alcance real del MCP de
+COROS. No construir la sincronización hasta confirmarlo.
+
+```bash
+mkdir -p tools && cd tools
+uv init coros-mcp-probe
+cd coros-mcp-probe
+uv add "mcp<2" httpx
+```
+
+Copiar el `probe.py` de la guía local y ejecutar:
+
+```bash
+export COROS_MCP_URL="<url-del-mcp-de-tu-región>"
+uv run python probe.py discover   # metadatos OAuth y vía de registro
+uv run python probe.py tools      # login y listado de herramientas
+uv run python probe.py refresh    # renovación del token
+```
+
+Para inspeccionar el flujo paso a paso:
+
+```bash
+npx @modelcontextprotocol/inspector
+```
+
+Los resultados se guardan en `out/` y los tokens en `.mcp_oauth.json`; ambos están
+ignorados por Git.
+
+| Resultado | Decisión |
+|---|---|
+| CIMD o DCR funcionan y hay `refresh_token` | Implementar el adaptador `SportsDataSource` |
+| No hay vía de registro | Pedir pre-registro a COROS; mientras tanto, importar FIT |
+| Login funciona pero no hay refresh | Diseñar el flujo "Reconectar COROS" |
+| Faltan FIT, histórico o escritura | Ajustar el alcance del Hito 1 |
+
+## Roadmap
+
+| Hito | Alcance | Resultado |
+|---|---|---|
+| 1 | Perfil, COROS, sync manual, historial y dashboard | Historial deportivo centralizado |
+| 2 | Objetivos, competencias, planes y seguimiento | Entrenamiento gestionado desde la plataforma |
+| 3 | Diario de texto/audio, transcripción, coach diario | Asistente con contexto histórico |
+| 4 | Equipamiento, ejercicios, rutinas y sesiones de fuerza | Running y fuerza integrados |
+| 5 | Nutrición, hidratación, fatiga y recuperación | Análisis más allá de la actividad |
+| 6 | Nuevas disciplinas, fuentes e información médica | Plataforma integral |
+
+## Convenciones de datos
+
+- **UUIDv7 generado en el dispositivo** para que los reintentos offline no dupliquen.
+- **API idempotente** por ID; la cola offline reintenta sin efectos laterales.
+- **Respuesta cruda de COROS** guardada antes de normalizar (`jsonb` o bucket).
+- **Historial temporal:** no sobrescribir mediciones, objetivos ni planes; versionar.
+- **Separación explícita** entre dato original, dato derivado e interpretación de IA.
+- **Aprobación humana** para cualquier cambio de plan propuesto por IA.
+- **Binarios solo en S3;** la base guarda metadatos, claves y referencias.
+- **Privacidad:** el módulo médico queda fuera del MVP, pero la separación se diseña
+  desde el inicio. Nada de diagnósticos médicos.
+
+## Flujo de trabajo
+
+- Desglosar en tareas pequeñas y verificables; un cambio = un objetivo coherente.
+- Planificar con OpenSpec: baseline en `openspec/specs/`, propuestas en
+  `openspec/changes/<change>/`.
+- Respetar el orden de hitos; validar COROS antes de construir el Hito 1.
+- Documentación en español.
+- Git local: `karlo <karlos.encalada@gmail.com>`, rama `main`; commits siguiendo
+  Conventional Commits (skill enlazada en [Skills de referencia](#skills-de-referencia)).
+
+## Skills de referencia
+
+| Área | Enlaces |
+|---|---|
+| E2E | [Playwright CLI](https://github.com/microsoft/playwright-cli) |
+| Frontend | [Frontend Design](https://www.skills.sh/anthropics/skills/frontend-design) |
+| PWA | [PWA Development](https://www.skills.sh/alinaqi/maggy/pwa-development) |
+| PostgreSQL | [Best Practices](https://www.skills.sh/mindrally/skills/postgresql-best-practices) · [Database Engineering](https://www.skills.sh/manutej/luxor-claude-marketplace/postgresql-database-engineering) · [Table Design](https://www.skills.sh/wshobson/agents/postgresql-table-design) |
+| Python / FastAPI | [Design Patterns](https://www.skills.sh/wshobson/agents/python-design-patterns) · [FastAPI](https://www.skills.sh/mindrally/skills/fastapi-python) · [Modern Python](https://www.skills.sh/trailofbits/skills/modern-python) · [Python Pro](https://www.skills.sh/jeffallan/claude-skills/python-pro) · [Awesome LLM Apps](https://www.skills.sh/shubhamsaboo/awesome-llm-apps/python-expert) |
+| Svelte / Tailwind | [SvelteKit Structure](https://www.skills.sh/spences10/svelte-skills-kit/sveltekit-structure) · [Svelte 5](https://www.skills.sh/ejirocodes/agent-skills/svelte5-best-practices) · [Tailwind](https://www.skills.sh/giuseppe-trisciuoglio/developer-kit/tailwind-css-patterns) |
+| Git | [Conventional Commits](https://github.com/gabrielkoerich/skills/blob/main/conventional-commits/SKILL.md) |
+
+Las skills de PostgreSQL, FastAPI, Svelte y Tailwind deben evaluarse y adaptarse
+antes de adoptarlas como convención del repo.
+
+## Despliegue
+
+- **Coolify Cloud** administra el VPS por SSH y el proxy con HTTPS/Let's Encrypt.
+- Dos subdominios: `app.<dominio>` (PWA) y `api.<dominio>` (API).
+- `api` y `worker` comparten imagen; el worker arranca con
+  `procrastinate --app=app.tasks.app worker`.
+- PostgreSQL necesita la imagen con `pgvector`; verificar que Coolify permita fijarla.
+- `PUBLIC_API_URL` se pasa como build arg del frontend (`adapter-static`).
+- Ejecutar `alembic upgrade head` antes de arrancar la API.
+- Programar backups de PostgreSQL y de los audios.
+
+## Seguridad
+
+- `.env`, `.mcp_oauth.json`, `out/` e `info/` nunca se commitean.
+- Los tokens de COROS se cifran o se manejan por variables de entorno.
+- `info/` puede contener credenciales: no copiar su contenido a archivos versionados,
+  logs ni respuestas.
+- Los audios y las respuestas crudas son datos personales: acceso restringido y
+  respaldo independiente.
+
+## Documentación local
+
+| Archivo | Contenido |
+|---|---|
+| `info/brief_plataforma_personal_entrenamiento.md` | Definición funcional y alcance |
+| `info/stack_plataforma_entrenamiento.md` | Arquitectura, stack y despliegue |
+| `info/guia_prueba_mcp_coros_python.md` | Prueba de OAuth y herramientas del MCP |
+| `info/skills.md` | Skills candidatas |
+| `AGENTS.md` | Convenciones para agentes |

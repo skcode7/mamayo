@@ -1,0 +1,20 @@
+# Documentación local (brief, stack, guía MCP). Puede contener credenciales.
+info
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Prueba del MCP de COROS
+.mcp_oauth.json
+out/
+
+# Artefactos de Python / Node
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+.svelte-kit/
+build/

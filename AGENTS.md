@@ -1,0 +1,24 @@
+# AGENTS.md
+
+Este archivo solo agrega reglas operativas para agentes. El contexto del proyecto
+está en `README.md`; no repetirlo acá.
+
+## Antes de empezar
+
+1. Leer `README.md` completo.
+2. Leer el brief y el stack en `info/` (local, ignorado por Git).
+3. Antes de tocar COROS, leer `info/guia_prueba_mcp_coros_python.md`.
+4. Respetar la sección **Seguridad** del README.
+
+## Reglas de operación
+
+- No asumir que los comandos del README ya funcionan: verificarlos antes de
+  ejecutarlos y no inventar alternativas.
+- No agregar dependencias, scaffolding ni estructura de carpetas sin un change
+  aprobado.
+- Planificar con OpenSpec según el README. Generar los artefactos con los comandos,
+  no a mano.
+- Seguir el orden de hitos y el primer paso crítico definidos en el README.
+- Respetar las convenciones de Git y commits del README.
+- Al actualizar este archivo, no duplicar contenido del README: enlazar a la
+  sección correspondiente.
