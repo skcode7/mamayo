@@ -1,0 +1,43 @@
+from __future__ import annotations
+
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from .config import Settings, get_settings
+from .coros.router import router as coros_router
+from .crypto import TokenCipher
+from .db import make_engine, make_session_factory
+from .deps import get_db
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    current = settings or get_settings()
+    engine = make_engine(current.database_url)
+    session_factory = make_session_factory(engine)
+
+    app = FastAPI(title="Mamayo API", version="0.1.0")
+    app.state.settings = current
+    app.state.engine = engine
+    app.state.session_factory = session_factory
+    app.state.cipher = TokenCipher(current.token_encryption_key)
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=current.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    app.include_router(coros_router)
+
+    @app.get("/health", tags=["health"])
+    def health(db: Session = Depends(get_db)) -> dict:
+        db.execute(text("SELECT 1"))
+        return {"status": "ok"}
+
+    return app
+
+
+app = create_app()

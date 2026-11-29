@@ -96,7 +96,8 @@ actividad pueden consumirse de forma estructurada.
 - Eliminar desde la app de COROS el workout de prueba del 2026-11-30.
 - Comparar las 6 actividades de la ventana 2026-11-23 a 2026-11-29 con la app.
 - Confirmar el límite diario de descargas FIT antes de diseñar la sincronización.
-- Definir el almacenamiento del `refresh_token` rotativo para producción.
+- Almacenamiento del `refresh_token` rotativo: resuelto en la API con PostgreSQL
+  cifrado; ver [`production.md`](production.md).
 
 ## Seguridad
 

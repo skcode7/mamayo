@@ -123,60 +123,47 @@ cd mamayo
 cp .env.example .env
 ```
 
-Completar `.env` como mínimo con:
+Variables principales:
 
 | Variable | Uso |
 |---|---|
-| `AI_API_KEY` | Proveedor de IA (OpenRouter en la primera etapa) |
+| `DATABASE_URL` | Conexión de PostgreSQL |
 | `COROS_MCP_URL` | URL del MCP según la región de la cuenta COROS |
-| `TOKEN_ENCRYPTION_KEY` | Cifrado de tokens OAuth de COROS |
-| `S3_*` | Endpoint, bucket y credenciales de audio |
-| `VAPID_*` | Claves de Web Push |
+| `COROS_CALLBACK_URL` | Callback local o HTTPS de producción |
+| `APP_BASE_URL` | URL de la PWA a la que vuelve el OAuth |
+| `TOKEN_ENCRYPTION_KEY` | Clave Fernet para cifrar tokens en PostgreSQL |
+| `CORS_ORIGINS` | Orígenes permitidos, separados por coma |
 
-### 2. Levantar base de datos y almacenamiento
-
-```bash
-docker compose up -d db minio
-```
-
-- PostgreSQL: `localhost:5432` (`app` / `app` / `training`).
-- Consola de MinIO: `http://localhost:9001`.
-
-### 3. Levantar API y worker
+### 2. Levantar PostgreSQL y la API
 
 ```bash
-docker compose up -d api worker
-docker compose exec api alembic upgrade head
+docker compose up -d --build db api
 ```
 
+- PostgreSQL: `localhost:55432` (`app` / `app` / `training`).
 - API: `http://localhost:8000`.
 - OpenAPI: `http://localhost:8000/docs`.
+- La API ejecuta `alembic upgrade head` al arrancar. Para correrlo a mano:
+  `docker compose exec api alembic upgrade head`.
 
-### 4. Levantar el frontend
-
-En el host, para tener recarga rápida:
+### 3. Verificar
 
 ```bash
-cd apps/web
-pnpm install
-pnpm dev --host 0.0.0.0
+curl http://localhost:8000/health
+curl http://localhost:8000/integrations/coros/status
 ```
 
-O todo dentro de Docker:
+### 4. Frontend
+
+Todavía no existe `apps/web/`; la PWA se incorpora en un cambio posterior. Hasta
+entonces, el flujo OAuth se prueba con el callback local y los endpoints de la API.
+
+### 5. Tests
 
 ```bash
-docker compose --profile web up
-```
-
-> El service worker y la instalación de la PWA requieren HTTPS, salvo en
-> `localhost`. Para probar en un Android físico, usá un túnel HTTPS.
-
-### 5. Verificación
-
-```bash
-cd apps/api && uv run pytest
-cd apps/web && pnpm test
-pnpm exec playwright test
+cd apps/api
+uv sync
+uv run pytest
 ```
 
 ## COROS: acceso validado
@@ -185,6 +172,31 @@ El acceso al MCP de COROS ya está validado (2026-11-29): registro dinámico (DC
 PKCE `S256`, renovación con rotación de `refresh_token`, 34 herramientas y lectura de
 actividades, salud, sueño/HRV, fitness y archivos FIT. El detalle y las decisiones
 están en [`docs/coros-mcp-validation.md`](docs/coros-mcp-validation.md).
+
+### Conexión desde la API
+
+La API expone el ciclo OAuth de producción:
+
+| Endpoint | Uso |
+|---|---|
+| `GET /integrations/coros/authorize` | Inicia el login y redirige a COROS |
+| `GET /integrations/coros/callback` | Recibe el código y guarda la conexión |
+| `GET /integrations/coros/status` | Indica `connected`, `needs_reauth` y vencimiento |
+| `DELETE /integrations/coros` | Desconecta y borra tokens y cliente |
+
+En producción:
+
+```env
+COROS_CALLBACK_URL=https://api.carlosencalada.dev/integrations/coros/callback
+APP_BASE_URL=https://app.carlosencalada.dev
+CORS_ORIGINS=https://app.carlosencalada.dev
+```
+
+Los tokens se cifran en PostgreSQL con `TOKEN_ENCRYPTION_KEY`. El `refresh_token`
+rota en cada renovación y se persiste; no se guarda en `.env`. Para conectar, abrir
+`/integrations/coros/authorize` desde la PWA o el navegador.
+
+### Sonda de validación
 
 La sonda vive en `tools/coros-mcp-probe/` y no forma parte de la aplicación:
 
@@ -284,4 +296,7 @@ antes de adoptarlas como convención del repo.
 | `info/stack_plataforma_entrenamiento.md` | Arquitectura, stack y despliegue |
 | `info/guia_prueba_mcp_coros_python.md` | Prueba de OAuth y herramientas del MCP |
 | `info/skills.md` | Skills candidatas |
+| `docs/coros-mcp-validation.md` | Resultados de la validación de COROS |
+| `docs/production.md` | Despliegue en Coolify y variables de producción |
+| `tools/coros-mcp-probe/README.md` | Uso de la sonda de COROS |
 | `AGENTS.md` | Convenciones para agentes |
