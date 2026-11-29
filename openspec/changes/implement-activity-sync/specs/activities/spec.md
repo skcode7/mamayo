@@ -1,0 +1,71 @@
+# Spec Delta
+
+## Purpose
+
+Mantener un historial propio de actividades deportivas normalizadas, deduplicadas y consultables, independiente de la disponibilidad de COROS.
+
+## ADDED Requirements
+
+### Requirement: Registro normalizado de actividad
+
+La API SHALL persistir cada actividad con identificador externo, tipo de deporte, nombre de disciplina, fecha de inicio y fin, duración, distancia, ritmo promedio, frecuencia cardíaca, calorías, series, ubicación y origen. Los campos no disponibles SHALL quedar nulos.
+
+#### Scenario: Actividad de running
+
+- **WHEN** se importa una actividad con distancia y ritmo
+- **THEN** se guardan duración, distancia y ritmo en unidades canónicas
+
+#### Scenario: Actividad de fuerza
+
+- **WHEN** se importa una actividad sin distancia
+- **THEN** la actividad se guarda con distancia y ritmo nulos
+- **AND** conserva las series y la duración
+
+### Requirement: Deduplicación por identificador externo
+
+La API SHALL usar el identificador externo y el tipo de deporte como clave única. Una nueva sincronización SHALL actualizar la actividad existente en lugar de crear un duplicado.
+
+#### Scenario: Sincronización repetida
+
+- **WHEN** se sincroniza dos veces el mismo rango
+- **THEN** la segunda ejecución no crea actividades duplicadas
+- **AND** actualiza los campos que hayan cambiado
+
+#### Scenario: Identificador reutilizado con otro deporte
+
+- **WHEN** el mismo identificador aparece con un tipo de deporte distinto
+- **THEN** se trata como una actividad diferente
+
+### Requirement: Consulta de historial
+
+La API SHALL exponer las actividades ordenadas por fecha de inicio descendente, con paginación y filtros opcionales por rango de fechas y tipo de deporte. La respuesta SHALL excluir la respuesta cruda y cualquier token.
+
+#### Scenario: Listado paginado
+
+- **WHEN** se solicitan actividades con `limit` y `offset`
+- **THEN** la API devuelve solo esa página y el total disponible
+
+#### Scenario: Filtro por deporte
+
+- **WHEN** se filtra por un tipo de deporte
+- **THEN** solo se devuelven actividades de ese tipo
+
+### Requirement: Procedencia y respuesta cruda
+
+Cada actividad SHALL conservar una referencia al payload crudo de COROS que la originó. El payload SHALL guardarse completo y no SHALL exponerse en los endpoints públicos.
+
+#### Scenario: Consulta de procedencia
+
+- **WHEN** se inspecciona una actividad en la base
+- **THEN** existe una referencia al payload crudo de la sincronización
+- **AND** el endpoint de actividades no incluye ese payload
+
+### Requirement: Disciplinas extensibles
+
+La API SHALL almacenar el tipo de deporte como código y nombre, sin un enum cerrado. Agregar una disciplina nueva no SHALL requerir cambiar el esquema de actividades.
+
+#### Scenario: Deporte no listado
+
+- **WHEN** COROS devuelve un código de deporte no previsto
+- **THEN** la actividad se guarda con ese código y su nombre
+- **AND** no falla la sincronización
