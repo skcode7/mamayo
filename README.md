@@ -179,42 +179,34 @@ cd apps/web && pnpm test
 pnpm exec playwright test
 ```
 
-## Primer paso crítico: validar COROS
+## COROS: acceso validado
 
-El mayor riesgo del proyecto es la autenticación OAuth y el alcance real del MCP de
-COROS. No construir la sincronización hasta confirmarlo.
+El acceso al MCP de COROS ya está validado (2026-11-29): registro dinámico (DCR),
+PKCE `S256`, renovación con rotación de `refresh_token`, 34 herramientas y lectura de
+actividades, salud, sueño/HRV, fitness y archivos FIT. El detalle y las decisiones
+están en [`docs/coros-mcp-validation.md`](docs/coros-mcp-validation.md).
 
-```bash
-mkdir -p tools && cd tools
-uv init coros-mcp-probe
-cd coros-mcp-probe
-uv add "mcp<2" httpx
-```
-
-Copiar el `probe.py` de la guía local y ejecutar:
+La sonda vive en `tools/coros-mcp-probe/` y no forma parte de la aplicación:
 
 ```bash
-export COROS_MCP_URL="<url-del-mcp-de-tu-región>"
-uv run python probe.py discover   # metadatos OAuth y vía de registro
-uv run python probe.py tools      # login y listado de herramientas
-uv run python probe.py refresh    # renovación del token
+cd tools/coros-mcp-probe
+uv sync
+
+export COROS_MCP_URL="https://mcpus.coros.com/mcp"   # según la región de la cuenta
+uv run coros-mcp-probe discover
+uv run coros-mcp-probe tools
+uv run coros-mcp-probe call querySportRecords '{}'
+uv run coros-mcp-probe refresh
+uv run coros-mcp-probe reset
 ```
 
-Para inspeccionar el flujo paso a paso:
-
-```bash
-npx @modelcontextprotocol/inspector
-```
+Las respuestas de actividades y salud son texto formateado para un LLM; las series de
+actividad (`queryActivityLapData`) son JSON. El adaptador deberá parsear el texto y
+conservar siempre la respuesta cruda. La escritura también se validó creando un
+workout de prueba; cualquier escritura futura requiere aprobación explícita.
 
 Los resultados se guardan en `out/` y los tokens en `.mcp_oauth.json`; ambos están
 ignorados por Git.
-
-| Resultado | Decisión |
-|---|---|
-| CIMD o DCR funcionan y hay `refresh_token` | Implementar el adaptador `SportsDataSource` |
-| No hay vía de registro | Pedir pre-registro a COROS; mientras tanto, importar FIT |
-| Login funciona pero no hay refresh | Diseñar el flujo "Reconectar COROS" |
-| Faltan FIT, histórico o escritura | Ajustar el alcance del Hito 1 |
 
 ## Roadmap
 
