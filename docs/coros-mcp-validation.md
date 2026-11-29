@@ -47,6 +47,19 @@ Se validó la escritura creando un workout de prueba para el **2026-11-30**:
 y el workout aparece en el calendario. **Queda pendiente eliminarlo desde la app de
 COROS**; el MCP no ofrece una herramienta de borrado.
 
+La [Tool Guide oficial](https://github.com/coroslab/COROS-MCP/blob/main/docs/en/tools.md)
+documenta las mismas 34 herramientas que devolvió el servidor. El número **50** que
+aparece en esa guía corresponde a la cuota de archivos FIT por usuario cada 24 horas
+y al máximo de registros por página, no a la cantidad de herramientas.
+
+## Aclaración: ventana de 7 días
+
+`querySportRecords` usa por defecto los últimos 7 días. En la validación consultó el
+rango **2026-11-23 a 2026-11-29** y devolvió **6 actividades**. La verificación visual
+consiste en abrir la app de COROS, filtrar ese mismo rango y confirmar que aparecen
+las mismas 6 actividades (fecha, disciplina, duración y distancia). No implica que el
+MCP solo pueda leer 7 días: el rango se puede ampliar con `startDate` y `endDate`.
+
 ## Formato de respuesta
 
 - `querySportRecords`, `queryDailyHealthData`, `queryRestingHeartRate`, `querySleepHrv`,
@@ -72,14 +85,18 @@ actividad pueden consumirse de forma estructurada.
 5. **Mantener la escritura detrás de aprobación humana.** La creación de un workout
    se validó con autorización explícita; cualquier escritura futura debe conservar ese
    control y evitar efectos no reversibles sin confirmación.
+6. **Callback de producción:** `https://api.carlosencalada.dev/integrations/coros/callback`.
+   La PWA quedará en `app.carlosencalada.dev`.
+7. **Secretos:** `.env` o Coolify sirven para credenciales estáticas. El `refresh_token`
+   rota en cada renovación, así que necesita almacenamiento escribible (PostgreSQL o
+   archivo cifrado); un `.env` de solo lectura obligaría a editarlo en cada rotación.
 
 ## Pendientes
 
 - Eliminar desde la app de COROS el workout de prueba del 2026-11-30.
-- Comparar la ventana de 7 días con la app de COROS (verificación visual del usuario).
+- Comparar las 6 actividades de la ventana 2026-11-23 a 2026-11-29 con la app.
 - Confirmar el límite diario de descargas FIT antes de diseñar la sincronización.
-- Definir el callback HTTPS de producción y el almacenamiento cifrado de tokens en
-  PostgreSQL.
+- Definir el almacenamiento del `refresh_token` rotativo para producción.
 
 ## Seguridad
 
