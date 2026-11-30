@@ -48,7 +48,7 @@ La clave S3 es estable: `coros/fit/{sport_type}/{external_id}.fit`. `activity_fi
 
 ### Cuota y errores de FIT
 
-COROS limita a 50 archivos por usuario cada 24 horas. La API procesa como máximo 10 por llamada y registra `files_downloaded`, `files_skipped`, `files_failed` y una advertencia si se agota la cuota. Un fallo de FIT no revierte actividades ni marca la sincronización completa como fallida.
+COROS limita a 50 archivos por usuario cada 24 horas. La API consulta una URL por actividad y procesa como máximo 50 por sincronización, registrando `files_downloaded`, `files_skipped`, `files_failed` y una advertencia si se agota la cuota. Un fallo de FIT no revierte actividades ni marca la sincronización completa como fallida.
 
 ### Payload crudo y auditoría
 

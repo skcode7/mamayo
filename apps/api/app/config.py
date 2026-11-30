@@ -22,6 +22,13 @@ class Settings(BaseSettings):
     token_encryption_key: str
     cors_origins: str = "http://localhost:5173"
     coros_scope: str = "openid mcp.tools offline_access"
+    s3_endpoint: str | None = None
+    s3_public_endpoint: str | None = None
+    s3_bucket: str | None = None
+    s3_access_key: str | None = None
+    s3_secret_key: str | None = None
+    s3_region: str = "us-east-1"
+    s3_auto_create_bucket: bool = False
 
     @field_validator("token_encryption_key")
     @classmethod
@@ -44,6 +51,17 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def s3_enabled(self) -> bool:
+        return all(
+            [
+                self.s3_endpoint,
+                self.s3_bucket,
+                self.s3_access_key,
+                self.s3_secret_key,
+            ]
+        )
 
 
 @lru_cache

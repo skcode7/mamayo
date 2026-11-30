@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
+
+from ..deps import get_db
+from ..storage.s3 import S3NotConfigured, S3Storage
+from .deps import get_s3_storage, get_sync_service
+from .repository import ActivityRepository
+from .schemas import ActivityList, ActivityRead, FitUrlRead, SyncRead
+from .sync import SyncError, SyncService
+
+router = APIRouter(tags=["activities"])
+
+
+@router.post("/integrations/coros/sync", response_model=SyncRead)
+async def sync_activities(
+    days: int = Query(7, ge=1, le=90),
+    include_fit: bool = Query(True),
+    service: SyncService = Depends(get_sync_service),
+) -> SyncRead:
+    try:
+        run = await service.sync_activities(days=days, include_fit=include_fit)
+    except SyncError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    return SyncRead.from_run(run)
+
+
+@router.get("/activities", response_model=ActivityList)
+def list_activities(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    from_date: date | None = Query(None, alias="from"),
+    to_date: date | None = Query(None, alias="to"),
+    sport_type: int | None = Query(None),
+    db: Session = Depends(get_db),
+) -> ActivityList:
+    rows, total = ActivityRepository(db).list(
+        limit=limit,
+        offset=offset,
+        from_date=from_date,
+        to_date=to_date,
+        sport_type=sport_type,
+    )
+    return ActivityList(
+        items=[ActivityRead.from_activity(row) for row in rows],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get("/activities/{activity_id}/fit", response_model=FitUrlRead)
+def activity_fit_url(
+    activity_id: int,
+    db: Session = Depends(get_db),
+    s3: S3Storage = Depends(get_s3_storage),
+) -> FitUrlRead:
+    activity = ActivityRepository(db).get(activity_id)
+    if activity is None or activity.file is None:
+        raise HTTPException(status_code=404, detail="La actividad no tiene FIT.")
+    try:
+        url = s3.presigned_url(activity.file.s3_key, expires_in=300)
+    except S3NotConfigured as exc:
+        raise HTTPException(status_code=503, detail="S3 no está configurado.") from exc
+    return FitUrlRead(url=url, expires_in=300)

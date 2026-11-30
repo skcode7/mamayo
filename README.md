@@ -133,24 +133,28 @@ Variables principales:
 | `APP_BASE_URL` | URL de la PWA a la que vuelve el OAuth |
 | `TOKEN_ENCRYPTION_KEY` | Clave Fernet para cifrar tokens en PostgreSQL |
 | `CORS_ORIGINS` | Orígenes permitidos, separados por coma |
+| `S3_*` | Endpoint, bucket y credenciales para los FIT |
 
-### 2. Levantar PostgreSQL y la API
+### 2. Levantar PostgreSQL, MinIO y la API
 
 ```bash
-docker compose up -d --build db api
+docker compose up -d --build
 ```
 
 - PostgreSQL: `localhost:55432` (`app` / `app` / `training`).
+- MinIO: `http://localhost:19000`, consola `http://localhost:19001`.
 - API: `http://localhost:8000`.
 - OpenAPI: `http://localhost:8000/docs`.
 - La API ejecuta `alembic upgrade head` al arrancar. Para correrlo a mano:
   `docker compose exec api alembic upgrade head`.
+- `minio-init` crea el bucket `coros-fit` antes de arrancar la API.
 
 ### 3. Verificar
 
 ```bash
 curl http://localhost:8000/health
 curl http://localhost:8000/integrations/coros/status
+curl http://localhost:8000/activities
 ```
 
 ### 4. Frontend
@@ -183,6 +187,21 @@ La API expone el ciclo OAuth de producción:
 | `GET /integrations/coros/callback` | Recibe el código y guarda la conexión |
 | `GET /integrations/coros/status` | Indica `connected`, `needs_reauth` y vencimiento |
 | `DELETE /integrations/coros` | Desconecta y borra tokens y cliente |
+| `POST /integrations/coros/sync?days=7` | Importa actividades y descarga FIT |
+| `GET /activities` | Historial paginado de actividades |
+| `GET /activities/{id}/fit` | URL firmada temporal del FIT |
+
+La sincronización de actividades guarda el payload crudo de COROS y los FIT en S3
+(`coros/fit/{sport_type}/{external_id}.fit`). La cuota de COROS es de 50 archivos por
+24 horas; si se agota, las actividades se conservan y el FIT queda pendiente.
+
+```bash
+curl -X POST "http://localhost:8000/integrations/coros/sync?days=7"
+curl "http://localhost:8000/activities?limit=20"
+curl "http://localhost:8000/activities/1/fit"
+```
+
+Para omitir el FIT en una sincronización: `?days=7&include_fit=false`.
 
 En producción:
 

@@ -27,8 +27,12 @@ curl http://localhost:8000/health
 | GET | `/integrations/coros/callback` | Recibe el código y guarda la conexión |
 | GET | `/integrations/coros/status` | Estado de la conexión |
 | DELETE | `/integrations/coros` | Desconecta y borra tokens |
+| POST | `/integrations/coros/sync?days=7` | Importa actividades y descarga FIT |
+| GET | `/activities` | Historial paginado |
+| GET | `/activities/{id}/fit` | URL firmada del FIT |
 
 ## Variables
 
 Ver `.env.example` en la raíz. `TOKEN_ENCRYPTION_KEY` debe ser una clave Fernet
-válida; sin ella la API no arranca.
+válida; sin ella la API no arranca. Los FIT usan `S3_ENDPOINT`, `S3_BUCKET`,
+`S3_ACCESS_KEY`, `S3_SECRET_KEY` y `S3_REGION`; en local apuntan a MinIO.

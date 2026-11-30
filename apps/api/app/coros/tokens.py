@@ -79,6 +79,17 @@ class CorosTokenManager:
             if access_token:
                 return str(access_token)
 
+        return self._refresh(repo, row, tokens)
+
+    def refresh_now(self, session: Session) -> str:
+        repo = ConnectionRepository(session)
+        row = repo.get_for_update()
+        if row is None or not row.encrypted_tokens:
+            raise CorosNotConnectedError("COROS no está conectado.")
+        tokens = self.cipher.decrypt_json(row.encrypted_tokens)
+        return self._refresh(repo, row, tokens)
+
+    def _refresh(self, repo: ConnectionRepository, row, tokens: dict) -> str:
         refresh_token = tokens.get("refresh_token")
         if not refresh_token:
             repo.mark_needs_reauth()

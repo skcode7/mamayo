@@ -26,6 +26,13 @@ no permite fijar la imagen en su recurso de base de datos, usar un servicio Comp
 | `CORS_ORIGINS` | `https://app.carlosencalada.dev` |
 | `TOKEN_ENCRYPTION_KEY` | Clave Fernet de producción |
 | `COROS_SCOPE` | `openid mcp.tools offline_access` |
+| `S3_ENDPOINT` | Endpoint S3-compatible de Backblaze |
+| `S3_PUBLIC_ENDPOINT` | Igual que `S3_ENDPOINT` en producción |
+| `S3_BUCKET` | Bucket privado para FIT |
+| `S3_ACCESS_KEY` | Application key con permiso de lectura/escritura |
+| `S3_SECRET_KEY` | Application key secret |
+| `S3_REGION` | Región del bucket |
+| `S3_AUTO_CREATE_BUCKET` | `false` en producción |
 
 Si Coolify entrega una URL `postgres://` o `postgresql://`, cambiarla a
 `postgresql+psycopg://` para usar el driver instalado.
@@ -52,7 +59,23 @@ alembic downgrade base
 ```
 
 No hay datos deportivos que migrar en esta etapa. El rollback elimina las tablas de
-OAuth.
+OAuth, actividades y payloads.
+
+## Almacenamiento de FIT
+
+Los archivos se guardan en S3 con la clave `coros/fit/{sport_type}/{external_id}.fit`.
+En producción se usa un bucket privado de Backblaze; la API genera URLs firmadas de
+300 segundos para descargarlos.
+
+- Crear un bucket privado y una application key con permisos de lectura/escritura.
+- Configurar `S3_ENDPOINT` y `S3_PUBLIC_ENDPOINT` con el endpoint de Backblaze.
+- No habilitar acceso público al bucket.
+- `S3_AUTO_CREATE_BUCKET=false`; el bucket se crea una sola vez desde la consola.
+- Los objetos no se borran al hacer rollback de la base; limpiarlos aparte si se
+  descarta la integración.
+
+En local, MinIO expone la API en `localhost:19000` y la consola en
+`localhost:19001`; `minio-init` crea el bucket `coros-fit`.
 
 ## Entornos separados
 
@@ -65,5 +88,6 @@ propia base y su propia `TOKEN_ENCRYPTION_KEY`.
 - La API todavía no tiene autenticación de usuario; mantener los endpoints detrás de
   Coolify y no exponerlos sin necesidad.
 - No registrar tokens ni cuerpos de token en logs.
-- Respaldar PostgreSQL y la clave de cifrado por separado.
+- Respaldar PostgreSQL, la clave de cifrado y el bucket de FIT por separado.
+- Mantener el bucket privado y usar credenciales S3 con permisos mínimos.
 - El `refresh_token` rota: no editarlo a mano en `.env`.
