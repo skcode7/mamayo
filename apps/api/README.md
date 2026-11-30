@@ -33,6 +33,9 @@ curl http://localhost:8000/health
 | GET | `/activities/{id}/fit` | URL firmada del FIT |
 | GET | `/health/daily` | Salud diaria normalizada |
 | GET | `/health/hrv` | HRV diario |
+| POST | `/integrations/coros/sync/plans?from=&to=` | Importa planes y calendario |
+| GET | `/training-plans` | Biblioteca de planes |
+| GET | `/training-schedule` | Sesiones agendadas |
 
 ## Variables
 

@@ -193,6 +193,9 @@ La API expone el ciclo OAuth de producción:
 | `GET /activities/{id}/fit` | URL firmada temporal del FIT |
 | `GET /health/daily` | Salud diaria normalizada |
 | `GET /health/hrv` | HRV diario y evaluación |
+| `POST /integrations/coros/sync/plans?from=&to=` | Importa planes y calendario |
+| `GET /training-plans` | Biblioteca de planes |
+| `GET /training-schedule` | Sesiones agendadas |
 
 La sincronización de actividades guarda el payload crudo de COROS y los FIT en S3
 (`coros/fit/{sport_type}/{external_id}.fit`). La cuota de COROS es de 50 archivos por
@@ -204,6 +207,9 @@ curl "http://localhost:8000/activities?limit=20"
 curl "http://localhost:8000/activities/1/fit"
 curl -X POST "http://localhost:8000/integrations/coros/sync/health?days=7"
 curl "http://localhost:8000/health/daily?limit=20"
+curl -X POST "http://localhost:8000/integrations/coros/sync/plans?from=2026-11-23&to=2026-12-20"
+curl "http://localhost:8000/training-plans"
+curl "http://localhost:8000/training-schedule?from=2026-11-23&to=2026-12-20"
 ```
 
 Para omitir el FIT en una sincronización: `?days=7&include_fit=false`.
@@ -211,6 +217,10 @@ Para omitir el FIT en una sincronización: `?days=7&include_fit=false`.
 La sincronización de salud divide los rangos en ventanas de 7 días para las
 herramientas que lo exigen y conserva las series crudas. No es información médica ni
 un diagnóstico; ver [`docs/health.md`](docs/health.md).
+
+La sincronización de planes es de solo lectura: importa biblioteca, calendario y
+detalle de planes activos, pero no crea ni modifica nada en COROS. Ver
+[`docs/plans.md`](docs/plans.md).
 
 En producción:
 
@@ -326,6 +336,7 @@ antes de adoptarlas como convención del repo.
 | `info/skills.md` | Skills candidatas |
 | `docs/coros-mcp-validation.md` | Resultados de la validación de COROS |
 | `docs/health.md` | Sincronización y alcance de salud |
+| `docs/plans.md` | Sincronización de planes y calendario |
 | `docs/production.md` | Despliegue en Coolify y variables de producción |
 | `tools/coros-mcp-probe/README.md` | Uso de la sonda de COROS |
 | `AGENTS.md` | Convenciones para agentes |

@@ -6,6 +6,7 @@ from sqlalchemy import (
     Boolean,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     JSON,
@@ -190,5 +191,59 @@ class HealthTimeseries(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
+
+
+class TrainingPlan(Base):
+    __tablename__ = "training_plans"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    external_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(128))
+    status: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    plan_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    record_role: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    editable: Mapped[bool] = mapped_column(Boolean, default=False)
+    overview: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    weeks: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    frequency: Mapped[float | None] = mapped_column(Float, nullable=True)
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    days_count: Mapped[int] = mapped_column(Integer, default=0)
+    workouts_count: Mapped[int] = mapped_column(Integer, default=0)
+    rest_days: Mapped[int] = mapped_column(Integer, default=0)
+    raw_payload_id: Mapped[int | None] = mapped_column(
+        ForeignKey("coros_raw_payload.id", ondelete="SET NULL"), nullable=True
+    )
+    detail_raw_payload_id: Mapped[int | None] = mapped_column(
+        ForeignKey("coros_raw_payload.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
+class ScheduledWorkout(Base):
+    __tablename__ = "scheduled_workouts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    external_key: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    date: Mapped[date] = mapped_column(Date, index=True)
+    name: Mapped[str] = mapped_column(String(128))
+    plan_external_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    id_in_plan: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sport_type: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    estimated_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    raw_payload_id: Mapped[int | None] = mapped_column(
+        ForeignKey("coros_raw_payload.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
 
 

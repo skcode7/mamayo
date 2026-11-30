@@ -11,6 +11,7 @@ from .crypto import TokenCipher
 from .db import make_engine, make_session_factory
 from .deps import get_db
 from .health.router import router as health_router
+from .plans.router import router as plans_router
 from .sports.router import router as sports_router
 
 
@@ -35,6 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(coros_router)
     app.include_router(sports_router)
     app.include_router(health_router)
+    app.include_router(plans_router)
 
     @app.get("/health", tags=["health"])
     def health(db: Session = Depends(get_db)) -> dict:
