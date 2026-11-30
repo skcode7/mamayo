@@ -19,10 +19,8 @@ análisis y decisiones.
 ## Estado del proyecto
 
 > [!IMPORTANT]
-> El proyecto está en etapa de definición y planificación. Todavía no existe el
-> scaffold de `apps/api` ni `apps/web`. Los comandos de este README describen el
-> flujo objetivo y quedarán operativos al completar el primer cambio de
-> infraestructura.
+> El proyecto está en desarrollo activo: la API sincroniza COROS y ya existe la PWA
+> base con el dashboard. Faltan autenticación, historial y los módulos del roadmap.
 
 La definición funcional y técnica vive en `info/` (local, fuera de Git). Este README
 resume lo necesario para entender y arrancar el proyecto.
@@ -95,9 +93,8 @@ flowchart LR
 │   │   └── Dockerfile
 │   └── web/                  # SvelteKit PWA
 │       ├── src/
-│       ├── package.json
-│       ├── nginx.conf
-│       └── Dockerfile
+│       ├── static/
+│       └── package.json
 ├── tools/
 │   └── coros-mcp-probe/      # sonda OAuth/MCP; no se despliega
 ├── openspec/                 # specs y cambios
@@ -135,6 +132,7 @@ Variables principales:
 | `TOKEN_ENCRYPTION_KEY` | Clave Fernet para cifrar tokens en PostgreSQL |
 | `CORS_ORIGINS` | Orígenes permitidos, separados por coma |
 | `S3_*` | Endpoint, bucket y credenciales para los FIT |
+| `PUBLIC_API_URL` | URL de la API que consume la PWA (`apps/web/.env`) |
 
 ### 2. Levantar PostgreSQL, MinIO y la API
 
@@ -160,8 +158,17 @@ curl http://localhost:8000/activities
 
 ### 4. Frontend
 
-Todavía no existe `apps/web/`; la PWA se incorpora en un cambio posterior. Hasta
-entonces, el flujo OAuth se prueba con el callback local y los endpoints de la API.
+```bash
+cd apps/web
+pnpm install
+pnpm dev
+```
+
+- PWA: `http://localhost:5173`.
+- Requiere la API en `http://localhost:8000` o `PUBLIC_API_URL` configurada en
+  `apps/web/.env`.
+- `pnpm check` valida tipos y componentes; `pnpm build` genera el sitio estático.
+- Detalle en [`docs/web.md`](docs/web.md).
 
 ### 5. Tests
 
@@ -362,6 +369,7 @@ antes de adoptarlas como convención del repo.
 | `docs/competitions.md` | Resultados oficiales e importación CSV |
 | `docs/changelog.md` | Vigilancia del changelog del MCP de COROS |
 | `docs/dashboard.md` | Resumen agregado para la pantalla principal |
+| `docs/web.md` | PWA, dashboard y desarrollo del frontend |
 | `docs/production.md` | Despliegue en Coolify y variables de producción |
 | `tools/coros-mcp-probe/README.md` | Uso de la sonda de COROS |
 | `AGENTS.md` | Convenciones para agentes |

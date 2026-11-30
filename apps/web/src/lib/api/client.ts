@@ -1,0 +1,48 @@
+import { env } from '$env/dynamic/public';
+import createClient from 'openapi-fetch';
+
+import type { components, paths } from './schema';
+
+export type DashboardSummary = components['schemas']['DashboardSummary'];
+export type ActivitySummary = components['schemas']['ActivitySummary'];
+export type ScheduledWorkoutSummary =
+  components['schemas']['ScheduledWorkoutSummary'];
+export type CompetitionSummary = components['schemas']['CompetitionSummary'];
+
+export const apiBaseUrl = (
+  env.PUBLIC_API_URL || 'http://localhost:8000'
+).replace(/\/$/, '');
+
+const client = createClient<paths>({ baseUrl: apiBaseUrl });
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+export async function fetchDashboardSummary(
+  days: number
+): Promise<DashboardSummary> {
+  const { data, response } = await client.GET('/dashboard/summary', {
+    params: { query: { days } }
+  });
+
+  if (!response.ok) {
+    throw new ApiError(
+      `La API respondió ${response.status}. Revisá que esté disponible en ${apiBaseUrl}.`,
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError(
+      'La API devolvió una respuesta vacía.',
+      response.status
+    );
+  }
+  return data;
+}
