@@ -204,6 +204,7 @@ La API expone el ciclo OAuth de producción:
 | `POST /integrations/coros/changelog/check` | Ejecuta el chequeo del changelog del MCP |
 | `GET /integrations/coros/changelog/events` | Eventos de cambio detectados |
 | `GET /integrations/coros/changelog/status` | Estado de cada fuente vigilada |
+| `GET /dashboard/summary` | Resumen agregado del periodo |
 
 La sincronización de actividades guarda el payload crudo de COROS y los FIT en S3
 (`coros/fit/{sport_type}/{external_id}.fit`). La cuota de COROS es de 50 archivos por
@@ -222,6 +223,7 @@ curl "http://localhost:8000/competitions"
 curl -X POST "http://localhost:8000/competitions/import" -F "file=@competencias.csv"
 curl -X POST "http://localhost:8000/integrations/coros/changelog/check"
 curl "http://localhost:8000/integrations/coros/changelog/events"
+curl "http://localhost:8000/dashboard/summary?days=28"
 ```
 
 Para omitir el FIT en una sincronización: `?days=7&include_fit=false`.
@@ -237,6 +239,10 @@ detalle de planes activos, pero no crea ni modifica nada en COROS. Ver
 El watcher del changelog consulta el repositorio oficial del MCP una vez al día,
 guarda snapshots y crea eventos solo cuando el contenido cambia. Es informativo: no
 modifica la integración. Ver [`docs/changelog.md`](docs/changelog.md).
+
+El dashboard entrega en una sola respuesta los agregados de actividades, salud, plan,
+próximas sesiones y competencias recientes. Es de solo lectura y no incluye métricas
+de carga avanzadas. Ver [`docs/dashboard.md`](docs/dashboard.md).
 
 En producción:
 
@@ -355,6 +361,7 @@ antes de adoptarlas como convención del repo.
 | `docs/plans.md` | Sincronización de planes y calendario |
 | `docs/competitions.md` | Resultados oficiales e importación CSV |
 | `docs/changelog.md` | Vigilancia del changelog del MCP de COROS |
+| `docs/dashboard.md` | Resumen agregado para la pantalla principal |
 | `docs/production.md` | Despliegue en Coolify y variables de producción |
 | `tools/coros-mcp-probe/README.md` | Uso de la sonda de COROS |
 | `AGENTS.md` | Convenciones para agentes |

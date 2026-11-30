@@ -42,6 +42,7 @@ curl http://localhost:8000/health
 | POST | `/integrations/coros/changelog/check` | Ejecuta el chequeo del changelog del MCP |
 | GET | `/integrations/coros/changelog/events` | Eventos de cambio detectados |
 | GET | `/integrations/coros/changelog/status` | Estado de cada fuente vigilada |
+| GET | `/dashboard/summary` | Resumen agregado del periodo |
 
 ## Variables
 
