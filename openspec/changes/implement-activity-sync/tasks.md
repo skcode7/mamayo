@@ -2,9 +2,10 @@
 
 ## 1. Modelo y migración
 
-- [ ] 1.1 Crear los modelos `Activity`, `CorosRawPayload` y `SyncRun` con la restricción única `(external_id, sport_type)`; verificar que importen y que las columnas esperadas existan.
-- [ ] 1.2 Crear la migración de Alembic para las tres tablas; verificar `alembic upgrade head` y `alembic downgrade base` contra PostgreSQL en Docker.
-- [ ] 1.3 Implementar el repositorio de actividades con upsert, listado paginado y filtros por fecha y deporte; verificar con tests de creación, actualización y deduplicación.
+- [ ] 1.1 Crear los modelos `Activity`, `ActivityFile`, `CorosRawPayload` y `SyncRun` (con `scope`), con restricción única `(external_id, sport_type)` y relación actividad-archivo; verificar que importen y que las columnas esperadas existan.
+- [ ] 1.2 Crear la migración de Alembic para las cuatro tablas; verificar `alembic upgrade head` y `alembic downgrade base` contra PostgreSQL en Docker.
+- [ ] 1.3 Implementar el repositorio de actividades con upsert, listado paginado, filtros por fecha/deporte e indicador `has_fit_file`; verificar con tests de creación, actualización y deduplicación.
+- [ ] 1.4 Implementar el repositorio de archivos con búsqueda por actividad, registro de metadatos y borrado lógico si el objeto desaparece; verificar con tests.
 
 ## 2. Parser de actividades
 
@@ -18,35 +19,47 @@
 - [ ] 3.1 Definir el protocolo `SportsDataSource` y el registro `ActivityRecord`; verificar que el parser y el adaptador COROS lo implementen.
 - [ ] 3.2 Implementar `CorosMCPDataSource` con el SDK `mcp<2`, token Bearer y `querySportRecords`; verificar con un tool caller falso los casos de éxito y error.
 - [ ] 3.3 Reintentar una vez si el MCP responde `401` después de renovar el token; verificar con un fake que el segundo intento usa el token nuevo.
-- [ ] 3.4 Conservar el resultado crudo de la herramienta y asociarlo a la sincronización; verificar que el payload guardado sea el JSON completo.
+- [ ] 3.4 Conservar el resultado crudo de `querySportRecords` y asociarlo a la sincronización; verificar que el payload guardado sea el JSON completo.
+- [ ] 3.5 Implementar la consulta de URLs de FIT con `queryActivityFitFileDownloadUrls` en lotes de hasta 10; verificar con un fake el parseo de URLs y el caso sin archivos.
 
-## 4. Servicio de sincronización
+## 4. Almacenamiento S3
 
-- [ ] 4.1 Implementar `SyncService` para orquestar token, consulta, parseo, payload crudo, upsert y cierre de la ejecución; verificar con un data source falso.
-- [ ] 4.2 Registrar `SyncRun` con estado, días, encontrados, creados, actualizados, omitidos y error; verificar los conteos en una sincronización exitosa.
-- [ ] 4.3 Garantizar idempotencia: dos sincronizaciones del mismo rango no duplican actividades y actualizan campos cambiados; verificar con un test de doble ejecución.
-- [ ] 4.4 Manejar ausencia de conexión, error del MCP y fallo de parseo; verificar los códigos de error y que la ejecución quede fallida sin filtrar tokens.
+- [ ] 4.1 Implementar la configuración S3 y el cliente `boto3` con verificación/creación del bucket local; verificar con un cliente S3 falso y con MinIO.
+- [ ] 4.2 Subir el FIT a `coros/fit/{sport_type}/{external_id}.fit` calculando tamaño y SHA-256; verificar que el objeto y los metadatos coincidan.
+- [ ] 4.3 Hacer idempotente la descarga: omitir si el registro y el objeto existen, y volver a descargar si el objeto falta; verificar ambos casos con fakes.
+- [ ] 4.4 Generar una URL firmada de corta duración para descargar el FIT; verificar que no se persista ni se registre en logs.
+- [ ] 4.5 Agregar MinIO a `docker-compose.yml`, las variables S3 a `.env.example` y la verificación del bucket; verificar `docker compose config` y una subida local.
 
-## 5. Endpoints
+## 5. Servicio de sincronización
 
-- [ ] 5.1 Implementar `POST /integrations/coros/sync` con `days` entre 1 y 90 y respuesta de resumen; verificar `200`, `409` sin conexión, `422` rango inválido y `502` error del MCP.
-- [ ] 5.2 Implementar `GET /activities` con `limit`, `offset`, `from`, `to` y `sport_type`; verificar paginación, orden descendente y total.
-- [ ] 5.3 Verificar que ni el listado ni la sincronización expongan payloads crudos, tokens o secretos.
+- [ ] 5.1 Implementar `SyncService` para orquestar token, consulta, parseo, payload crudo y upsert de actividades; verificar con un data source falso.
+- [ ] 5.2 Registrar `SyncRun` con `scope`, estado, días, encontrados, creados, actualizados, omitidos y error; verificar los conteos en una sincronización exitosa.
+- [ ] 5.3 Garantizar idempotencia: dos sincronizaciones del mismo rango no duplican actividades y actualizan campos cambiados; verificar con un test de doble ejecución.
+- [ ] 5.4 Orquestar la descarga de FIT después de las actividades y actualizar los conteos `files_downloaded`, `files_skipped`, `files_failed`; verificar con un fake de S3 y COROS.
+- [ ] 5.5 Manejar cuota agotada, error de red y S3 sin configurar sin abortar las actividades; verificar que el resumen registre advertencias.
+- [ ] 5.6 Manejar ausencia de conexión, error del MCP y fallo de parseo; verificar los códigos de error y que la ejecución quede fallida sin filtrar tokens.
 
-## 6. Documentación
+## 6. Endpoints
 
-- [ ] 6.1 Actualizar `README.md` con los endpoints de sincronización y consulta, y un ejemplo de uso; verificar que los comandos y rutas coincidan con la API.
-- [ ] 6.2 Actualizar `apps/api/README.md` con el flujo de sincronización y las tablas nuevas; verificar que los enlaces relativos resuelvan.
-- [ ] 6.3 Documentar que el parser depende del formato de texto de COROS y que el payload crudo permite reprocesar; verificar que la nota quede en `docs/` o en el módulo.
+- [ ] 6.1 Implementar `POST /integrations/coros/sync` con `days` entre 1 y 90 y respuesta de resumen; verificar `200`, `409` sin conexión, `422` rango inválido y `502` error del MCP.
+- [ ] 6.2 Implementar `GET /activities` con `limit`, `offset`, `from`, `to` y `sport_type`, incluyendo `has_fit_file`; verificar paginación, orden descendente y total.
+- [ ] 6.3 Implementar `GET /activities/{id}/fit` con URL firmada o `404`; verificar ambos casos.
+- [ ] 6.4 Verificar que ni el listado, ni la sincronización, ni el endpoint de FIT expongan payloads crudos, claves S3, tokens o secretos.
 
-## 7. Verificación final
+## 7. Documentación
 
-- [ ] 7.1 Ejecutar `uv run pytest` en `apps/api/` y verificar que toda la suite pasa.
-- [ ] 7.2 Levantar `docker compose up -d db api`, aplicar migraciones y verificar `/health`, `/integrations/coros/status` y `GET /activities`.
-- [ ] 7.3 Ejecutar `openspec validate implement-activity-sync --strict` y verificar que el cambio es válido.
-- [ ] 7.4 Conectar COROS y sincronizar 7 días reales; verificar el resumen, el listado y que una segunda sincronización no duplique actividades.
+- [ ] 7.1 Actualizar `README.md` con los endpoints de sincronización, consulta y FIT, y un ejemplo de uso; verificar que las rutas coincidan con la API.
+- [ ] 7.2 Actualizar `apps/api/README.md` con el flujo de sincronización, las tablas nuevas y S3; verificar que los enlaces relativos resuelvan.
+- [ ] 7.3 Documentar en `docs/` la configuración de MinIO/Backblaze, la cuota de 50 FIT por 24 h y la dependencia del formato de texto; verificar que los comandos sean correctos.
+
+## 8. Verificación final
+
+- [ ] 8.1 Ejecutar `uv run pytest` en `apps/api/` y verificar que toda la suite pasa.
+- [ ] 8.2 Levantar `docker compose up -d db minio api`, aplicar migraciones y verificar `/health`, `/integrations/coros/status`, `GET /activities` y una subida de prueba a S3.
+- [ ] 8.3 Ejecutar `openspec validate implement-activity-sync --strict` y verificar que el cambio es válido.
+- [ ] 8.4 Conectar COROS y sincronizar 7 días reales; verificar el resumen, las actividades, al menos un FIT en S3 y que una segunda sincronización no duplique actividades ni archivos.
 
 ## Workflow follow-up
 
-- Archivar el cambio después de revisar la sincronización real.
-- El siguiente cambio puede incorporar métricas de salud y recuperación.
+- Archivar el cambio después de revisar la sincronización real y la subida a S3.
+- Los cambios siguientes implementan salud/sueño/HRV y planes/calendario.

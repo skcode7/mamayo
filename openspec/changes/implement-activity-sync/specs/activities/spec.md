@@ -69,3 +69,19 @@ La API SHALL almacenar el tipo de deporte como código y nombre, sin un enum cer
 - **WHEN** COROS devuelve un código de deporte no previsto
 - **THEN** la actividad se guarda con ese código y su nombre
 - **AND** no falla la sincronización
+
+### Requirement: Disponibilidad de archivo FIT
+
+La consulta de actividades SHALL indicar si existe un archivo FIT almacenado, sin exponer la clave S3, la URL firmada ni el contenido binario.
+
+#### Scenario: Actividad con FIT
+
+- **WHEN** la actividad tiene un archivo almacenado
+- **THEN** la respuesta indica `has_fit_file: true`
+- **AND** no incluye la clave S3 ni la URL
+
+#### Scenario: Actividad sin FIT
+
+- **WHEN** la actividad no tiene archivo almacenado
+- **THEN** la respuesta indica `has_fit_file: false`
+- **AND** no falla la consulta

@@ -62,3 +62,19 @@ La API SHALL responder con conflicto si COROS no está conectado, SHALL registra
 - **WHEN** la llamada al MCP devuelve un error
 - **THEN** la ejecución queda registrada como fallida
 - **AND** la respuesta no incluye tokens ni el cuerpo crudo
+
+### Requirement: Descarga de FIT en la sincronización
+
+La API SHALL solicitar a COROS las URLs de descarga de los FIT de las actividades sincronizadas y SHALL entregarlas a la capa de archivos. Un error de cuota o de descarga no SHALL abortar la importación de actividades.
+
+#### Scenario: URLs obtenidas
+
+- **WHEN** la sincronización de actividades termina
+- **THEN** la API solicita las URLs de FIT de las actividades del rango
+- **AND** pasa cada URL a la capa de almacenamiento
+
+#### Scenario: Cuota agotada
+
+- **WHEN** COROS informa que se alcanzó la cuota diaria
+- **THEN** la API registra la advertencia
+- **AND** conserva las actividades ya importadas
