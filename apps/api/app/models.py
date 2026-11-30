@@ -1,8 +1,18 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    JSON,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -119,4 +129,66 @@ class ActivityFile(Base):
     downloaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     activity: Mapped[Activity] = relationship(back_populates="file")
+
+
+class HealthDaily(Base):
+    __tablename__ = "health_daily"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    date: Mapped[date] = mapped_column(Date, unique=True, index=True)
+    steps: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    calories: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    exercise_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    floors: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    stress_avg: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sleep_total_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sleep_deep_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sleep_light_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sleep_rem_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sleep_awake_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sleep_deep_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sleep_light_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sleep_rem_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sleep_awake_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sleep_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    naps_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sleep_hr_avg: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sleep_hr_min: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sleep_hr_max: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    hrv_avg_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    hrv_baseline_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    hrv_normal_min_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    hrv_normal_max_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    hrv_status: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    resting_hr: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    avg_hr: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    min_hr: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_hr: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    recovery_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    recovery_level: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    recovery_eta_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    raw_payload_id: Mapped[int | None] = mapped_column(
+        ForeignKey("coros_raw_payload.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
+class HealthTimeseries(Base):
+    __tablename__ = "health_timeseries"
+    __table_args__ = (UniqueConstraint("date", "metric", name="uq_health_date_metric"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    date: Mapped[date] = mapped_column(Date, index=True)
+    metric: Mapped[str] = mapped_column(String(64))
+    payload: Mapped[dict] = mapped_column(JSON)
+    raw_payload_id: Mapped[int | None] = mapped_column(
+        ForeignKey("coros_raw_payload.id", ondelete="SET NULL"), nullable=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
 

@@ -28,8 +28,11 @@ curl http://localhost:8000/health
 | GET | `/integrations/coros/status` | Estado de la conexión |
 | DELETE | `/integrations/coros` | Desconecta y borra tokens |
 | POST | `/integrations/coros/sync?days=7` | Importa actividades y descarga FIT |
+| POST | `/integrations/coros/sync/health?days=7` | Importa salud, sueño, HRV, FC y estrés |
 | GET | `/activities` | Historial paginado |
 | GET | `/activities/{id}/fit` | URL firmada del FIT |
+| GET | `/health/daily` | Salud diaria normalizada |
+| GET | `/health/hrv` | HRV diario |
 
 ## Variables
 

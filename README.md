@@ -188,8 +188,11 @@ La API expone el ciclo OAuth de producción:
 | `GET /integrations/coros/status` | Indica `connected`, `needs_reauth` y vencimiento |
 | `DELETE /integrations/coros` | Desconecta y borra tokens y cliente |
 | `POST /integrations/coros/sync?days=7` | Importa actividades y descarga FIT |
+| `POST /integrations/coros/sync/health?days=7` | Importa salud, sueño, HRV, FC, estrés y recuperación |
 | `GET /activities` | Historial paginado de actividades |
 | `GET /activities/{id}/fit` | URL firmada temporal del FIT |
+| `GET /health/daily` | Salud diaria normalizada |
+| `GET /health/hrv` | HRV diario y evaluación |
 
 La sincronización de actividades guarda el payload crudo de COROS y los FIT en S3
 (`coros/fit/{sport_type}/{external_id}.fit`). La cuota de COROS es de 50 archivos por
@@ -199,9 +202,15 @@ La sincronización de actividades guarda el payload crudo de COROS y los FIT en 
 curl -X POST "http://localhost:8000/integrations/coros/sync?days=7"
 curl "http://localhost:8000/activities?limit=20"
 curl "http://localhost:8000/activities/1/fit"
+curl -X POST "http://localhost:8000/integrations/coros/sync/health?days=7"
+curl "http://localhost:8000/health/daily?limit=20"
 ```
 
 Para omitir el FIT en una sincronización: `?days=7&include_fit=false`.
+
+La sincronización de salud divide los rangos en ventanas de 7 días para las
+herramientas que lo exigen y conserva las series crudas. No es información médica ni
+un diagnóstico; ver [`docs/health.md`](docs/health.md).
 
 En producción:
 
@@ -316,6 +325,7 @@ antes de adoptarlas como convención del repo.
 | `info/guia_prueba_mcp_coros_python.md` | Prueba de OAuth y herramientas del MCP |
 | `info/skills.md` | Skills candidatas |
 | `docs/coros-mcp-validation.md` | Resultados de la validación de COROS |
+| `docs/health.md` | Sincronización y alcance de salud |
 | `docs/production.md` | Despliegue en Coolify y variables de producción |
 | `tools/coros-mcp-probe/README.md` | Uso de la sonda de COROS |
 | `AGENTS.md` | Convenciones para agentes |
