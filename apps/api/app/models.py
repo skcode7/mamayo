@@ -246,4 +246,40 @@ class ScheduledWorkout(Base):
     )
 
 
+class Competition(Base):
+    __tablename__ = "competitions"
+    __table_args__ = (
+        UniqueConstraint(
+            "date",
+            "normalized_name",
+            "distance_meters",
+            name="uq_competition_identity",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    date: Mapped[date] = mapped_column(Date, index=True)
+    name: Mapped[str] = mapped_column(String(255))
+    normalized_name: Mapped[str] = mapped_column(String(255), index=True)
+    discipline: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    distance_meters: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    official_time_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    pace_seconds_per_km: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    overall_position: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    category_position: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    category: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    location: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    event_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    activity_id: Mapped[int | None] = mapped_column(
+        ForeignKey("activities.id", ondelete="SET NULL"), nullable=True
+    )
+    source: Mapped[str] = mapped_column(String(32), default="manual")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
+
 

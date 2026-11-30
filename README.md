@@ -196,6 +196,10 @@ La API expone el ciclo OAuth de producción:
 | `POST /integrations/coros/sync/plans?from=&to=` | Importa planes y calendario |
 | `GET /training-plans` | Biblioteca de planes |
 | `GET /training-schedule` | Sesiones agendadas |
+| `POST /competitions` | Registra una competencia |
+| `GET /competitions` | Historial de competencias |
+| `POST /competitions/import` | Importa resultados desde CSV |
+| `POST /competitions/{id}/link` | Vincula una actividad |
 
 La sincronización de actividades guarda el payload crudo de COROS y los FIT en S3
 (`coros/fit/{sport_type}/{external_id}.fit`). La cuota de COROS es de 50 archivos por
@@ -210,6 +214,8 @@ curl "http://localhost:8000/health/daily?limit=20"
 curl -X POST "http://localhost:8000/integrations/coros/sync/plans?from=2026-11-23&to=2026-12-20"
 curl "http://localhost:8000/training-plans"
 curl "http://localhost:8000/training-schedule?from=2026-11-23&to=2026-12-20"
+curl "http://localhost:8000/competitions"
+curl -X POST "http://localhost:8000/competitions/import" -F "file=@competencias.csv"
 ```
 
 Para omitir el FIT en una sincronización: `?days=7&include_fit=false`.
@@ -337,6 +343,7 @@ antes de adoptarlas como convención del repo.
 | `docs/coros-mcp-validation.md` | Resultados de la validación de COROS |
 | `docs/health.md` | Sincronización y alcance de salud |
 | `docs/plans.md` | Sincronización de planes y calendario |
+| `docs/competitions.md` | Resultados oficiales e importación CSV |
 | `docs/production.md` | Despliegue en Coolify y variables de producción |
 | `tools/coros-mcp-probe/README.md` | Uso de la sonda de COROS |
 | `AGENTS.md` | Convenciones para agentes |

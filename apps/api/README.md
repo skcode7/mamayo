@@ -36,6 +36,9 @@ curl http://localhost:8000/health
 | POST | `/integrations/coros/sync/plans?from=&to=` | Importa planes y calendario |
 | GET | `/training-plans` | Biblioteca de planes |
 | GET | `/training-schedule` | Sesiones agendadas |
+| POST/GET | `/competitions` | Alta y listado de competencias |
+| POST | `/competitions/import` | Importación CSV |
+| POST | `/competitions/{id}/link` | Vincula una actividad |
 
 ## Variables
 
