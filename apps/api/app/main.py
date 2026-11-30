@@ -6,6 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from .config import Settings, get_settings
+from .changelog.router import router as changelog_router
 from .competitions.router import router as competitions_router
 from .coros.router import router as coros_router
 from .crypto import TokenCipher
@@ -39,6 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(plans_router)
     app.include_router(competitions_router)
+    app.include_router(changelog_router)
 
     @app.get("/health", tags=["health"])
     def health(db: Session = Depends(get_db)) -> dict:

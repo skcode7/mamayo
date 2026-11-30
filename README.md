@@ -90,6 +90,7 @@ flowchart LR
 │   ├── api/                  # FastAPI + worker (misma imagen, distinto comando)
 │   │   ├── app/
 │   │   ├── migrations/
+│   │   ├── scripts/
 │   │   ├── pyproject.toml
 │   │   └── Dockerfile
 │   └── web/                  # SvelteKit PWA
@@ -200,6 +201,9 @@ La API expone el ciclo OAuth de producción:
 | `GET /competitions` | Historial de competencias |
 | `POST /competitions/import` | Importa resultados desde CSV |
 | `POST /competitions/{id}/link` | Vincula una actividad |
+| `POST /integrations/coros/changelog/check` | Ejecuta el chequeo del changelog del MCP |
+| `GET /integrations/coros/changelog/events` | Eventos de cambio detectados |
+| `GET /integrations/coros/changelog/status` | Estado de cada fuente vigilada |
 
 La sincronización de actividades guarda el payload crudo de COROS y los FIT en S3
 (`coros/fit/{sport_type}/{external_id}.fit`). La cuota de COROS es de 50 archivos por
@@ -216,6 +220,8 @@ curl "http://localhost:8000/training-plans"
 curl "http://localhost:8000/training-schedule?from=2026-11-23&to=2026-12-20"
 curl "http://localhost:8000/competitions"
 curl -X POST "http://localhost:8000/competitions/import" -F "file=@competencias.csv"
+curl -X POST "http://localhost:8000/integrations/coros/changelog/check"
+curl "http://localhost:8000/integrations/coros/changelog/events"
 ```
 
 Para omitir el FIT en una sincronización: `?days=7&include_fit=false`.
@@ -227,6 +233,10 @@ un diagnóstico; ver [`docs/health.md`](docs/health.md).
 La sincronización de planes es de solo lectura: importa biblioteca, calendario y
 detalle de planes activos, pero no crea ni modifica nada en COROS. Ver
 [`docs/plans.md`](docs/plans.md).
+
+El watcher del changelog consulta el repositorio oficial del MCP una vez al día,
+guarda snapshots y crea eventos solo cuando el contenido cambia. Es informativo: no
+modifica la integración. Ver [`docs/changelog.md`](docs/changelog.md).
 
 En producción:
 
@@ -344,6 +354,7 @@ antes de adoptarlas como convención del repo.
 | `docs/health.md` | Sincronización y alcance de salud |
 | `docs/plans.md` | Sincronización de planes y calendario |
 | `docs/competitions.md` | Resultados oficiales e importación CSV |
+| `docs/changelog.md` | Vigilancia del changelog del MCP de COROS |
 | `docs/production.md` | Despliegue en Coolify y variables de producción |
 | `tools/coros-mcp-probe/README.md` | Uso de la sonda de COROS |
 | `AGENTS.md` | Convenciones para agentes |

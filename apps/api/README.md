@@ -39,6 +39,9 @@ curl http://localhost:8000/health
 | POST/GET | `/competitions` | Alta y listado de competencias |
 | POST | `/competitions/import` | Importación CSV |
 | POST | `/competitions/{id}/link` | Vincula una actividad |
+| POST | `/integrations/coros/changelog/check` | Ejecuta el chequeo del changelog del MCP |
+| GET | `/integrations/coros/changelog/events` | Eventos de cambio detectados |
+| GET | `/integrations/coros/changelog/status` | Estado de cada fuente vigilada |
 
 ## Variables
 

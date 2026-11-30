@@ -61,6 +61,20 @@ alembic downgrade base
 No hay datos deportivos que migrar en esta etapa. El rollback elimina las tablas de
 OAuth, actividades y payloads.
 
+## Tarea diaria del changelog
+
+La imagen de la API incluye `scripts/check_changelog.py`. Programar una tarea diaria
+en Coolify sobre el contenedor de la API:
+
+```bash
+python scripts/check_changelog.py
+```
+
+Consulta las fuentes habilitadas de `source_watch`, guarda el snapshot y crea un
+evento si el contenido cambió. No modifica la integración ni envía notificaciones.
+El comando devuelve `1` si alguna fuente falló; revisar `last_error` en
+`GET /integrations/coros/changelog/status`. Ver [`docs/changelog.md`](changelog.md).
+
 ## Almacenamiento de FIT
 
 Los archivos se guardan en S3 con la clave `coros/fit/{sport_type}/{external_id}.fit`.

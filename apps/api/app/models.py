@@ -281,5 +281,51 @@ class Competition(Base):
     )
 
 
+class SourceWatch(Base):
+    __tablename__ = "source_watch"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    url: Mapped[str] = mapped_column(String(512))
+    source_type: Mapped[str] = mapped_column(String(32), default="changelog")
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    etag: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    last_modified: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    content_snapshot: Mapped[str | None] = mapped_column(
+        Text, nullable=True, deferred=True
+    )
+    last_checked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_changed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+    events: Mapped[list[ChangelogEvent]] = relationship(
+        back_populates="watch", cascade="all, delete-orphan"
+    )
+
+
+class ChangelogEvent(Base):
+    __tablename__ = "changelog_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    watch_id: Mapped[int] = mapped_column(
+        ForeignKey("source_watch.id", ondelete="CASCADE"), index=True
+    )
+    previous_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    new_hash: Mapped[str] = mapped_column(String(64))
+    summary: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, index=True
+    )
+
+    watch: Mapped[SourceWatch] = relationship(back_populates="events")
 
 
