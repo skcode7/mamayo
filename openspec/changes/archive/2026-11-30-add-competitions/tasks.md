@@ -29,7 +29,7 @@
 - [x] 5.1 Ejecutar `uv run pytest` en `apps/api/` y verificar que toda la suite pasa.
 - [x] 5.2 Levantar Docker, aplicar migraciones y verificar CRUD e importación.
 - [x] 5.3 Ejecutar `openspec validate add-competitions --strict` y verificar que el cambio es válido.
-- [ ] 5.4 Importar el historial real y revisar el resumen de errores.
+- [x] 5.4 Importar el historial real y revisar el resumen de errores.
 
 ## Workflow follow-up
 
