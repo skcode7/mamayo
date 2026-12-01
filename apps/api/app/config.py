@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     s3_secret_key: str | None = None
     s3_region: str = "us-east-1"
     s3_auto_create_bucket: bool = False
+    openrouter_api_key: str | None = None
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    openrouter_app_name: str = "Mamayo"
+    openrouter_site_url: str | None = None
 
     @field_validator("token_encryption_key")
     @classmethod

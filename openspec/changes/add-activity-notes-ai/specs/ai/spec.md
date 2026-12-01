@@ -1,0 +1,54 @@
+# Spec Delta
+
+## Purpose
+
+Configurar proveedores y modelos de IA por tipo de uso y generar texto con una interfaz propia que permita cambiar de proveedor sin tocar el dominio.
+
+## ADDED Requirements
+
+### Requirement: Configuración de modelos de IA
+
+La API SHALL persistir configuraciones con proveedor, modelo, tipo de uso, URL base,
+estado, marca de default y configuración extra. SHALL existir como máximo un default
+por tipo de uso. La clave de API no SHALL guardarse en la base.
+
+#### Scenario: Modelo sembrado
+
+- **WHEN** se aplica la migración
+- **THEN** existe un modelo de texto de OpenRouter habilitado como default
+- **AND** su clave se toma de `OPENROUTER_API_KEY`
+
+#### Scenario: Cambiar default
+
+- **WHEN** se marca otra configuración como default del mismo tipo
+- **THEN** la anterior deja de ser default
+
+#### Scenario: Consultar modelos
+
+- **WHEN** se consulta `GET /ai/models?use_type=text`
+- **THEN** la API devuelve las configuraciones de texto
+- **AND** no expone claves ni secretos
+
+### Requirement: Generación de texto con proveedor intercambiable
+
+El dominio SHALL depender de una interfaz de generación de texto, no del formato de un
+proveedor. El adaptador inicial SHALL ser OpenRouter con timeout y errores
+controlados. Un proveedor desconocido o sin clave SHALL producir un error explícito.
+
+#### Scenario: OpenRouter disponible
+
+- **WHEN** existe una configuración de texto habilitada y la clave está definida
+- **THEN** el adaptador envía el prompt a OpenRouter
+- **AND** devuelve el texto y el uso de tokens
+
+#### Scenario: Proveedor desconocido
+
+- **WHEN** la configuración apunta a un proveedor no soportado
+- **THEN** la generación falla con un error explícito
+- **AND** no se inventa una respuesta
+
+#### Scenario: Error del proveedor
+
+- **WHEN** OpenRouter responde con error o timeout
+- **THEN** la API devuelve un error controlado
+- **AND** no expone la clave ni el cuerpo sensible

@@ -130,11 +130,14 @@ Cada fila tiene cuatro acciones:
   cambios.
 - **Eliminar:** pide confirmación y hace un borrado lógico; la actividad deja de
   aparecer y el sync no la revive.
-- **Agregar notas:** abre un diálogo “Próximamente”; no pide micrófono ni guarda.
-- **Análisis con IA:** abre un diálogo “Próximamente”; no llama a ningún proveedor.
+- **Agregar notas:** abre un diálogo con las notas de la actividad; permite alta,
+  edición y borrado de texto.
+- **Análisis IA:** abre un diálogo con el último análisis y permite generar o
+  regenerar uno con el modelo default.
 
-El alta manual, la restauración de eliminadas, las notas y el análisis real quedan
-para cambios posteriores. Ver [`docs/activities.md`](activities.md).
+El alta manual y la restauración de eliminadas quedan para cambios posteriores. El
+análisis usa el modelo de texto default y requiere `OPENROUTER_API_KEY`. Ver
+[`docs/activity-notes.md`](activity-notes.md) y [`docs/ai.md`](ai.md).
 
 ## Acciones flotantes
 
@@ -166,7 +169,8 @@ Incluido:
 - Objetivo semanal de running con progreso y semana anterior.
 - Tablas paginadas de competencias y actividades con infinite scrolling.
 - Edición y borrado lógico de actividades migradas.
-- Acciones de notas e IA como entry points visuales en actividades.
+- Notas de texto y análisis con IA en actividades.
+- Configuración de proveedor/modelo con OpenRouter como adaptador inicial.
 - SPA estática y PWA instalable.
 - Cliente tipado desde OpenAPI.
 
@@ -174,8 +178,8 @@ Fuera de este cambio:
 
 - Autenticación, multiusuario y gestión de sesión.
 - Alta manual de actividades y restauración de eliminadas.
+- Audio, transcripción, imágenes y procesamiento asíncrono de IA.
 - Historial, calendario, diario, gráficos y coach.
-- Grabación de notas, transcripción y planificación con IA.
 - Escrituras offline, Dexie, cola de sincronización y push.
 - Dockerfile, nginx y despliegue en Coolify.
 

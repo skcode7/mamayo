@@ -132,6 +132,8 @@ Variables principales:
 | `TOKEN_ENCRYPTION_KEY` | Clave Fernet para cifrar tokens en PostgreSQL |
 | `CORS_ORIGINS` | Orígenes permitidos, separados por coma |
 | `S3_*` | Endpoint, bucket y credenciales para los FIT |
+| `OPENROUTER_API_KEY` | Clave para el análisis con IA vía OpenRouter |
+| `OPENROUTER_*` | URL base, nombre de app y sitio de OpenRouter |
 | `PUBLIC_API_URL` | URL de la API que consume la PWA (`apps/web/.env`) |
 
 ### 2. Levantar PostgreSQL, MinIO y la API
@@ -199,6 +201,11 @@ La API expone el ciclo OAuth de producción:
 | `POST /integrations/coros/sync/health?days=7` | Importa salud, sueño, HRV, FC, estrés y recuperación |
 | `GET /activities` | Historial paginado de actividades |
 | `GET/PATCH/DELETE /activities/{id}` | Detalle, edición y borrado lógico |
+| `GET/POST /activities/{id}/notes` | Notas de texto de la actividad |
+| `PATCH/DELETE /activities/{id}/notes/{note_id}` | Editar o borrar una nota |
+| `GET/POST /activities/{id}/analysis` | Último análisis y generación con IA |
+| `GET/POST` | `/ai/models` | Configuración de proveedores y modelos |
+| `PATCH` | `/ai/models/{id}` | Cambiar modelo, estado o default |
 | `GET /activities/{id}/fit` | URL firmada temporal del FIT |
 | `GET /health/daily` | Salud diaria normalizada |
 | `GET /health/hrv` | HRV diario y evaluación |
@@ -261,10 +268,11 @@ de carga avanzadas. Ver [`docs/dashboard.md`](docs/dashboard.md).
 La PWA muestra ese resumen en dos grupos de métricas, enlaza al dashboard y al
 calendario de COROS, e incluye `/activities` y `/competitions` con tablas paginadas
 e infinite scrolling. Las actividades migradas se pueden editar y eliminar de forma
-lógica; la sincronización respeta ambos cambios. Sobre las tarjetas muestra el
-objetivo semanal de running con progreso y resultado de la semana anterior. Las
-acciones de notas y planificación IA todavía son entry points “Próximamente”. Ver
-[`docs/web.md`](docs/web.md).
+lógica; la sincronización respeta ambos cambios. También se pueden guardar notas de
+texto y generar un análisis con IA usando OpenRouter. Sobre las tarjetas muestra el
+objetivo semanal de running con progreso y resultado de la semana anterior. Ver
+[`docs/web.md`](docs/web.md), [`docs/activity-notes.md`](docs/activity-notes.md) y
+[`docs/ai.md`](docs/ai.md).
 
 En producción:
 
@@ -386,6 +394,8 @@ antes de adoptarlas como convención del repo.
 | `docs/dashboard.md` | Resumen agregado para la pantalla principal |
 | `docs/goals.md` | Objetivo semanal de running y progreso |
 | `docs/activities.md` | Edición y borrado lógico de actividades |
+| `docs/activity-notes.md` | Notas de texto por actividad |
+| `docs/ai.md` | Proveedores, modelos y análisis con IA |
 | `docs/web.md` | PWA, dashboard y desarrollo del frontend |
 | `docs/production.md` | Despliegue en Coolify y variables de producción |
 | `tools/coros-mcp-probe/README.md` | Uso de la sonda de COROS |

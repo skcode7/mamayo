@@ -8,6 +8,9 @@ export type ActivitySummary = components['schemas']['ActivitySummary'];
 export type Activity = components['schemas']['ActivityRead'];
 export type ActivityPage = components['schemas']['ActivityList'];
 export type ActivityUpdate = components['schemas']['ActivityUpdate'];
+export type ActivityNote = components['schemas']['NoteRead'];
+export type ActivityNoteList = components['schemas']['NoteList'];
+export type ActivityAnalysis = components['schemas']['AnalysisRead'];
 export type ScheduledWorkoutSummary =
   components['schemas']['ScheduledWorkoutSummary'];
 export type CompetitionSummary = components['schemas']['CompetitionSummary'];
@@ -134,6 +137,126 @@ export async function deleteActivity(activityId: number): Promise<void> {
       response.status
     );
   }
+}
+
+export async function fetchNotes(
+  activityId: number
+): Promise<ActivityNoteList> {
+  const { data, response } = await client.GET(
+    '/activities/{activity_id}/notes',
+    { params: { path: { activity_id: activityId } } }
+  );
+  if (!response.ok) {
+    throw new ApiError(
+      `La API respondió ${response.status}. Revisa la actividad e intenta de nuevo.`,
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function createNote(
+  activityId: number,
+  content: string
+): Promise<ActivityNote> {
+  const { data, response } = await client.POST(
+    '/activities/{activity_id}/notes',
+    {
+      params: { path: { activity_id: activityId } },
+      body: { content }
+    }
+  );
+  if (!response.ok) {
+    throw new ApiError(
+      `La API respondió ${response.status}. Revisa la nota e intenta de nuevo.`,
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function updateNote(
+  activityId: number,
+  noteId: number,
+  content: string
+): Promise<ActivityNote> {
+  const { data, response } = await client.PATCH(
+    '/activities/{activity_id}/notes/{note_id}',
+    {
+      params: { path: { activity_id: activityId, note_id: noteId } },
+      body: { content }
+    }
+  );
+  if (!response.ok) {
+    throw new ApiError(
+      `La API respondió ${response.status}. Revisa la nota e intenta de nuevo.`,
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function deleteNote(
+  activityId: number,
+  noteId: number
+): Promise<void> {
+  const { response } = await client.DELETE(
+    '/activities/{activity_id}/notes/{note_id}',
+    {
+      params: { path: { activity_id: activityId, note_id: noteId } }
+    }
+  );
+  if (!response.ok) {
+    throw new ApiError(
+      `La API respondió ${response.status}. Revisa la nota e intenta de nuevo.`,
+      response.status
+    );
+  }
+}
+
+export async function fetchLatestAnalysis(
+  activityId: number
+): Promise<ActivityAnalysis | null> {
+  const { data, response } = await client.GET(
+    '/activities/{activity_id}/analysis',
+    { params: { path: { activity_id: activityId } } }
+  );
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new ApiError(
+      `La API respondió ${response.status}. Revisa la actividad e intenta de nuevo.`,
+      response.status
+    );
+  }
+  return data ?? null;
+}
+
+export async function generateAnalysis(
+  activityId: number
+): Promise<ActivityAnalysis> {
+  const { data, response } = await client.POST(
+    '/activities/{activity_id}/analysis',
+    { params: { path: { activity_id: activityId } } }
+  );
+  if (!response.ok) {
+    throw new ApiError(
+      `La API respondió ${response.status}. No se pudo generar el análisis.`,
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
 }
 
 export async function saveWeeklyGoal(

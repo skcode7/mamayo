@@ -1,0 +1,66 @@
+from __future__ import annotations
+
+from app.ai.repository import AIModelRepository
+from app.models import AIModelConfig
+
+
+def seed_model(session, *, model: str = "deepseek/deepseek-v4.1-flash", default: bool = True):
+    row = AIModelConfig(
+        provider="openrouter",
+        model=model,
+        use_type="text",
+        display_name=model,
+        base_url="https://openrouter.ai/api/v1",
+        enabled=True,
+        is_default=default,
+        settings={"temperature": 0.2, "max_tokens": 800},
+    )
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    return row
+
+
+def test_default_model_and_history(session) -> None:
+    repo = AIModelRepository(session)
+    first = seed_model(session)
+    second = seed_model(session, model="google/gemini-3.7-flash", default=False)
+
+    assert repo.default("text").id == first.id
+    assert len(repo.list("text")) == 2
+
+    repo.update(second.id, {"is_default": True})
+    assert repo.default("text").id == second.id
+    assert repo.get(first.id).is_default is False
+
+
+def test_router_lists_and_updates_models(session, client) -> None:
+    model = seed_model(session)
+
+    created = client.post(
+        "/ai/models",
+        json={
+            "provider": "openrouter",
+            "model": "google/gemini-3.7-flash",
+            "use_type": "text",
+            "display_name": "Gemini 3.7 Flash",
+            "base_url": "https://openrouter.ai/api/v1",
+            "enabled": True,
+            "is_default": False,
+            "settings": {"temperature": 0.3}
+        },
+    )
+    assert created.status_code == 201
+    assert created.json()["model"] == "google/gemini-3.7-flash"
+
+    listing = client.get("/ai/models?use_type=text")
+    assert listing.status_code == 200
+    assert listing.json()["total"] == 2
+    assert listing.json()["items"][0]["model"] == model.model
+    assert "api_key" not in listing.text
+
+    patched = client.patch(f"/ai/models/{model.id}", json={"enabled": False})
+    assert patched.status_code == 200
+    assert patched.json()["enabled"] is False
+
+    assert client.patch("/ai/models/999", json={"enabled": False}).status_code == 404

@@ -69,10 +69,12 @@ scrolling. En móvil se muestran como cards de 2–3 columnas sin scroll horizon
 Las páginas se acumulan sin duplicados y se detienen al llegar al total.
 
 `/activities` incluye acciones por fila para editar, eliminar, agregar notas y
-análisis con IA. Editar abre un formulario y guarda con `PATCH`; eliminar pide
-confirmación y hace un borrado lógico. Las notas e IA siguen como entry points
-visuales: muestran “Próximamente” y no graban audio, guardan notas ni llaman a un
-proveedor.
+analizar con IA. Editar abre un formulario y guarda con `PATCH`; eliminar pide
+confirmación y hace un borrado lógico. Notas abre un diálogo para alta, edición y
+borrado de texto; Análisis IA muestra el último resultado y permite generar otro.
+
+El análisis usa el modelo de texto default de `ai_model_config`. En local requiere
+`OPENROUTER_API_KEY` en `.env`. Ver [`docs/ai.md`](../../docs/ai.md).
 
 ## PWA
 
@@ -97,8 +99,8 @@ producción.
 - Dashboard de lectura, objetivo semanal y tablas paginadas de actividades y
   competencias.
 - Edición y borrado lógico de actividades migradas.
-- Acciones de notas e IA como entry points visuales.
+- Notas de texto y análisis con IA.
 - Sin autenticación ni multiusuario.
-- Sin alta manual/externa, restauración, perfil, historial visible de objetivos,
-  grabación, transcripción, escrituras offline, Dexie, gráficos ni push.
+- Sin alta manual/externa, restauración, audio, transcripción, imágenes, perfil,
+  historial visible de objetivos, escrituras offline, Dexie, gráficos ni push.
 - Sin Dockerfile/nginx; el despliegue se agrega en un cambio posterior.

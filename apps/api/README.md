@@ -31,6 +31,11 @@ curl http://localhost:8000/health
 | POST | `/integrations/coros/sync/health?days=7` | Importa salud, sueño, HRV, FC y estrés |
 | GET | `/activities` | Historial paginado |
 | GET/PATCH/DELETE | `/activities/{id}` | Detalle, edición y borrado lógico |
+| GET/POST | `/activities/{id}/notes` | Notas de texto |
+| PATCH/DELETE | `/activities/{id}/notes/{note_id}` | Edición y borrado de nota |
+| GET/POST | `/activities/{id}/analysis` | Último análisis y generación |
+| GET/POST | `/ai/models` | Configuración de proveedores/modelos |
+| PATCH | `/ai/models/{id}` | Cambiar modelo, estado o default |
 | GET | `/activities/{id}/fit` | URL firmada del FIT |
 | GET | `/health/daily` | Salud diaria normalizada |
 | GET | `/health/hrv` | HRV diario |

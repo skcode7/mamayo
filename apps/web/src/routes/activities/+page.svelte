@@ -3,10 +3,18 @@
 
   import {
     ApiError,
+    createNote,
     deleteActivity,
+    deleteNote,
     fetchActivities,
+    fetchLatestAnalysis,
+    fetchNotes,
+    generateAnalysis,
     updateActivity,
+    updateNote,
     type Activity,
+    type ActivityAnalysis,
+    type ActivityNote,
     type ActivityUpdate
   } from '$lib/api/client';
   import {
@@ -30,9 +38,20 @@
   let sentinel = $state<HTMLDivElement | null>(null);
   let inFlight = false;
 
-  let dialog = $state<HTMLDialogElement | null>(null);
-  let dialogTitle = $state('');
-  let dialogDescription = $state('');
+  let notesDialog = $state<HTMLDialogElement | null>(null);
+  let analysisDialog = $state<HTMLDialogElement | null>(null);
+  let notesActivity = $state<Activity | null>(null);
+  let notes = $state<ActivityNote[]>([]);
+  let notesLoading = $state(false);
+  let notesError = $state<string | null>(null);
+  let noteContent = $state('');
+  let editingNoteId = $state<number | null>(null);
+  let savingNote = $state(false);
+  let analysisActivity = $state<Activity | null>(null);
+  let analysis = $state<ActivityAnalysis | null>(null);
+  let analysisLoading = $state(false);
+  let analysisRunning = $state(false);
+  let analysisError = $state<string | null>(null);
 
   let editDialog = $state<HTMLDialogElement | null>(null);
   let deleteDialog = $state<HTMLDialogElement | null>(null);
@@ -103,18 +122,128 @@
     void loadPage(true);
   }
 
-  function openAction(activity: Activity, kind: 'notes' | 'analysis') {
-    const label = `${activity.sport_name} · ${formatDateTime(activity.started_at)}`;
-    dialogTitle = kind === 'notes' ? 'Agregar notas' : 'Análisis con IA';
-    dialogDescription =
-      kind === 'notes'
-        ? `Las notas de ${label} llegan en un próximo cambio. Todavía no se guarda información ni se pide micrófono.`
-        : `El análisis con IA de ${label} llega en un próximo cambio. Todavía no se llama a ningún proveedor.`;
-    dialog?.showModal();
+  async function loadNotes(activityId: number) {
+    notesLoading = true;
+    notesError = null;
+    try {
+      const page = await fetchNotes(activityId);
+      notes = page.items;
+    } catch (cause) {
+      notesError =
+        cause instanceof ApiError
+          ? cause.message
+          : 'No se pudieron cargar las notas.';
+    } finally {
+      notesLoading = false;
+    }
   }
 
-  function closeDialog() {
-    dialog?.close();
+  async function openNotes(activity: Activity) {
+    notesActivity = activity;
+    notes = [];
+    notesError = null;
+    noteContent = '';
+    editingNoteId = null;
+    analysis = null;
+    notesDialog?.showModal();
+    await loadNotes(activity.id);
+  }
+
+  function closeNotes() {
+    notesDialog?.close();
+  }
+
+  function startEditNote(note: ActivityNote) {
+    editingNoteId = note.id;
+    noteContent = note.content;
+    notesError = null;
+  }
+
+  function cancelNoteEdit() {
+    editingNoteId = null;
+    noteContent = '';
+    notesError = null;
+  }
+
+  async function saveNote() {
+    if (!notesActivity) return;
+    const content = noteContent.trim();
+    if (!content) {
+      notesError = 'La nota no puede estar vacía.';
+      return;
+    }
+    savingNote = true;
+    notesError = null;
+    try {
+      if (editingNoteId !== null) {
+        await updateNote(notesActivity.id, editingNoteId, content);
+      } else {
+        await createNote(notesActivity.id, content);
+      }
+      await loadNotes(notesActivity.id);
+      editingNoteId = null;
+      noteContent = '';
+    } catch (cause) {
+      notesError =
+        cause instanceof ApiError
+          ? cause.message
+          : 'No se pudo guardar la nota. Intenta de nuevo.';
+    } finally {
+      savingNote = false;
+    }
+  }
+
+  async function removeNote(note: ActivityNote) {
+    if (!notesActivity) return;
+    if (!window.confirm('¿Eliminar esta nota?')) return;
+    notesError = null;
+    try {
+      await deleteNote(notesActivity.id, note.id);
+      await loadNotes(notesActivity.id);
+    } catch (cause) {
+      notesError =
+        cause instanceof ApiError
+          ? cause.message
+          : 'No se pudo eliminar la nota. Intenta de nuevo.';
+    }
+  }
+
+  async function openAnalysis(activity: Activity) {
+    analysisActivity = activity;
+    analysis = null;
+    analysisError = null;
+    analysisLoading = true;
+    analysisDialog?.showModal();
+    try {
+      analysis = await fetchLatestAnalysis(activity.id);
+    } catch (cause) {
+      analysisError =
+        cause instanceof ApiError
+          ? cause.message
+          : 'No se pudo cargar el análisis.';
+    } finally {
+      analysisLoading = false;
+    }
+  }
+
+  async function runAnalysis() {
+    if (!analysisActivity) return;
+    analysisRunning = true;
+    analysisError = null;
+    try {
+      analysis = await generateAnalysis(analysisActivity.id);
+    } catch (cause) {
+      analysisError =
+        cause instanceof ApiError
+          ? cause.message
+          : 'No se pudo generar el análisis. Intenta de nuevo.';
+    } finally {
+      analysisRunning = false;
+    }
+  }
+
+  function closeAnalysis() {
+    analysisDialog?.close();
   }
 
   function toDateTimeLocal(value: string | null): string {
@@ -343,7 +472,7 @@
     </button>
     <button
       type="button"
-      onclick={() => openAction(activity, 'notes')}
+      onclick={() => void openNotes(activity)}
       aria-label="Agregar notas a {activity.sport_name} del {formatDateTime(activity.started_at)}"
       title="Agregar notas"
       class="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 text-stone-600 transition hover:bg-stone-100"
@@ -363,7 +492,7 @@
     </button>
     <button
       type="button"
-      onclick={() => openAction(activity, 'analysis')}
+      onclick={() => void openAnalysis(activity)}
       aria-label="Generar análisis IA de {activity.sport_name} del {formatDateTime(activity.started_at)}"
       title="Análisis con IA"
       class="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 text-stone-600 transition hover:bg-stone-100"
@@ -737,26 +866,167 @@
 </dialog>
 
 <dialog
-  bind:this={dialog}
-  class="m-auto w-[min(92vw,28rem)] rounded-2xl border border-stone-200 bg-white p-0 shadow-xl backdrop:bg-stone-900/40"
-  aria-labelledby="activity-coming-soon-title"
+  bind:this={notesDialog}
+  class="m-auto w-[min(94vw,34rem)] rounded-2xl border border-stone-200 bg-white p-0 shadow-xl backdrop:bg-stone-900/40"
+  aria-label="Notas de la actividad"
 >
   <div class="p-5">
     <p class="text-xs font-semibold uppercase tracking-[0.2em] text-orange-600">
-      Próximamente
+      Notas
     </p>
-    <h2 id="activity-coming-soon-title" class="mt-1 text-lg font-semibold text-stone-900">
-      {dialogTitle}
+    <h2 class="mt-1 text-lg font-semibold text-stone-900">
+      {notesActivity?.sport_name ?? 'Actividad'}
     </h2>
-    <p class="mt-2 text-sm text-stone-600">{dialogDescription}</p>
-    <div class="mt-5 flex justify-end">
+    <p class="mt-1 text-sm text-stone-500">
+      {formatDateTime(notesActivity?.started_at ?? null)}
+    </p>
+
+    {#if notesLoading}
+      <p class="mt-4 text-sm text-stone-500">Cargando notas…</p>
+    {:else if notes.length}
+      <ul class="mt-4 max-h-60 space-y-2 overflow-y-auto">
+        {#each notes as note (note.id)}
+          <li class="rounded-xl border border-stone-200 bg-stone-50 p-3">
+            <p class="whitespace-pre-wrap text-sm text-stone-800">{note.content}</p>
+            <div class="mt-2 flex items-center justify-between gap-3 text-xs text-stone-500">
+              <span>{formatDateTime(note.created_at)}</span>
+              <div class="flex gap-2">
+                <button
+                  type="button"
+                  onclick={() => startEditNote(note)}
+                  class="font-medium text-orange-700 hover:text-orange-800"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  onclick={() => void removeNote(note)}
+                  class="font-medium text-red-600 hover:text-red-700"
+                >
+                  Eliminar
+                </button>
+              </div>
+            </div>
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      <p class="mt-4 rounded-xl bg-stone-50 px-3 py-6 text-center text-sm text-stone-500">
+        Todavía no hay notas para esta actividad.
+      </p>
+    {/if}
+
+    <label for="note-content" class="mt-4 block text-sm font-medium text-stone-700">
+      {editingNoteId === null ? 'Nueva nota' : 'Editar nota'}
+    </label>
+    <textarea
+      id="note-content"
+      bind:value={noteContent}
+      rows="4"
+      class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+      placeholder="¿Cómo te sentiste?"
+    ></textarea>
+
+    {#if notesError}
+      <p role="alert" class="mt-2 text-sm text-red-700">{notesError}</p>
+    {/if}
+
+    <div class="mt-5 flex flex-wrap justify-end gap-2">
       <button
         type="button"
-        onclick={closeDialog}
-        class="rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-800"
+        onclick={closeNotes}
+        class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
       >
         Cerrar
       </button>
+      {#if editingNoteId !== null}
+        <button
+          type="button"
+          onclick={cancelNoteEdit}
+          class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
+        >
+          Cancelar
+        </button>
+      {/if}
+      <button
+        type="button"
+        onclick={() => void saveNote()}
+        disabled={savingNote || notesLoading}
+        class="rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {savingNote
+          ? 'Guardando…'
+          : editingNoteId === null
+            ? 'Agregar nota'
+            : 'Guardar'}
+      </button>
     </div>
+  </div>
+</dialog>
+
+<dialog
+  bind:this={analysisDialog}
+  class="m-auto w-[min(94vw,34rem)] rounded-2xl border border-stone-200 bg-white p-0 shadow-xl backdrop:bg-stone-900/40"
+  aria-label="Análisis con IA"
+>
+  <div class="p-5">
+    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-orange-600">
+      Análisis con IA
+    </p>
+    <h2 class="mt-1 text-lg font-semibold text-stone-900">
+      {analysisActivity?.sport_name ?? 'Actividad'}
+    </h2>
+    <p class="mt-1 text-sm text-stone-500">
+      {formatDateTime(analysisActivity?.started_at ?? null)}
+    </p>
+
+    {#if analysisLoading}
+      <p class="mt-4 text-sm text-stone-500">Cargando último análisis…</p>
+    {:else}
+      {#if analysis}
+        <div class="mt-4 rounded-xl bg-stone-50 p-3">
+          {#if analysis.status === 'completed'}
+            <p class="whitespace-pre-wrap text-sm text-stone-800">{analysis.content}</p>
+          {:else}
+            <p class="text-sm text-red-700">
+              {analysis.error ?? 'El análisis no se pudo completar.'}
+            </p>
+          {/if}
+          <p class="mt-2 text-xs text-stone-500">
+            {analysis.provider} · {analysis.model} · {formatDateTime(analysis.created_at)}
+          </p>
+        </div>
+      {:else}
+        <p class="mt-4 rounded-xl bg-stone-50 px-3 py-6 text-center text-sm text-stone-500">
+          Todavía no hay análisis para esta actividad.
+        </p>
+      {/if}
+
+      {#if analysisError}
+        <p role="alert" class="mt-2 text-sm text-red-700">{analysisError}</p>
+      {/if}
+
+      <div class="mt-5 flex flex-wrap justify-end gap-2">
+        <button
+          type="button"
+          onclick={closeAnalysis}
+          class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
+        >
+          Cerrar
+        </button>
+        <button
+          type="button"
+          onclick={() => void runAnalysis()}
+          disabled={analysisRunning}
+          class="rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {analysisRunning
+            ? 'Analizando…'
+            : analysis
+              ? 'Regenerar análisis'
+              : 'Generar análisis'}
+        </button>
+      </div>
+    {/if}
   </div>
 </dialog>

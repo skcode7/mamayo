@@ -58,4 +58,7 @@ navegador. Las notas e IA siguen como “Próximamente”.
 
 - Alta manual/externa de actividades.
 - Restauración de actividades eliminadas.
-- Notas persistentes y análisis con IA.
+- Audio, transcripción e imágenes.
+
+Las notas de texto y el análisis con IA ya están disponibles; ver
+[`docs/activity-notes.md`](activity-notes.md) y [`docs/ai.md`](ai.md).

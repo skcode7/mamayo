@@ -33,6 +33,10 @@ no permite fijar la imagen en su recurso de base de datos, usar un servicio Comp
 | `S3_SECRET_KEY` | Application key secret |
 | `S3_REGION` | Región del bucket |
 | `S3_AUTO_CREATE_BUCKET` | `false` en producción |
+| `OPENROUTER_API_KEY` | Clave de OpenRouter para el análisis con IA |
+| `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` |
+| `OPENROUTER_APP_NAME` | `Mamayo` |
+| `OPENROUTER_SITE_URL` | `https://app.carlosencalada.dev` |
 
 Si Coolify entrega una URL `postgres://` o `postgresql://`, cambiarla a
 `postgresql+psycopg://` para usar el driver instalado.
