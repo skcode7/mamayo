@@ -22,3 +22,11 @@ está en `README.md`; no repetirlo acá.
 - Respetar las convenciones de Git y commits del README.
 - Al actualizar este archivo, no duplicar contenido del README: enlazar a la
   sección correspondiente.
+
+## Interfaz
+
+- Priorizar interfaces limpias y bien organizadas: jerarquía visual clara, secciones
+  con un propósito y sin elementos redundantes.
+- Diseñar siempre mobile first; verificar primero en 360 px y luego en escritorio.
+- Mantener estados de carga, error, vacío y sin conexión, con foco visible y
+  controles operables por teclado.
