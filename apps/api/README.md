@@ -43,6 +43,8 @@ curl http://localhost:8000/health
 | GET | `/integrations/coros/changelog/events` | Eventos de cambio detectados |
 | GET | `/integrations/coros/changelog/status` | Estado de cada fuente vigilada |
 | GET | `/dashboard/summary` | Resumen agregado del periodo |
+| GET | `/goals/weekly-running` | Objetivo semanal y progreso |
+| PUT | `/goals/weekly-running` | Define o cambia el objetivo semanal |
 
 ## Variables
 

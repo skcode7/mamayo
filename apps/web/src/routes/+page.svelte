@@ -4,6 +4,7 @@
   import {
     ApiError,
     fetchDashboardSummary,
+    saveWeeklyGoal,
     type DashboardSummary
   } from '$lib/api/client';
   import ActivityRow from '$lib/components/ActivityRow.svelte';
@@ -13,6 +14,7 @@
   import NextWorkoutCard from '$lib/components/NextWorkoutCard.svelte';
   import Section from '$lib/components/Section.svelte';
   import StatCard from '$lib/components/StatCard.svelte';
+  import WeeklyGoalCard from '$lib/components/WeeklyGoalCard.svelte';
   import {
     COROS_DASHBOARD_URL,
     HRV_LOW_MS,
@@ -37,6 +39,11 @@
   let error = $state<string | null>(null);
   let online = $state(true);
   let requestId = 0;
+
+  let goalDialog = $state<HTMLDialogElement | null>(null);
+  let goalKm = $state('');
+  let goalError = $state<string | null>(null);
+  let savingGoal = $state(false);
 
   let empty = $derived(
     summary !== null &&
@@ -92,6 +99,42 @@
 
   function retry() {
     void load();
+  }
+
+  function openGoalEditor() {
+    const target = summary?.weekly_goal.target_distance_meters ?? null;
+    goalKm = target === null ? '' : String(target / 1000);
+    goalError = null;
+    goalDialog?.showModal();
+  }
+
+  function closeGoalEditor() {
+    goalDialog?.close();
+  }
+
+  async function saveGoal() {
+    const parsed = Number(goalKm.replace(',', '.'));
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      goalError = 'Ingresá un objetivo mayor que cero.';
+      return;
+    }
+
+    savingGoal = true;
+    goalError = null;
+    try {
+      const updated = await saveWeeklyGoal(Math.round(parsed * 1000));
+      if (summary) {
+        summary = { ...summary, weekly_goal: updated };
+      }
+      goalDialog?.close();
+    } catch (cause) {
+      goalError =
+        cause instanceof ApiError
+          ? cause.message
+          : 'No se pudo guardar el objetivo. Intentá de nuevo.';
+    } finally {
+      savingGoal = false;
+    }
   }
 
   onMount(() => {
@@ -238,6 +281,8 @@
         </p>
       </div>
 
+      <WeeklyGoalCard goal={summary.weekly_goal} onEdit={openGoalEditor} />
+
       {#if empty}
         <div
           class="rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-600"
@@ -336,6 +381,64 @@
   <footer class="border-t border-stone-200 py-6 text-center text-xs text-stone-400">
     Mamayo · datos de tu cuenta
   </footer>
+
+  <dialog
+    bind:this={goalDialog}
+    class="m-auto w-[min(92vw,28rem)] rounded-2xl border border-stone-200 bg-white p-0 shadow-xl backdrop:bg-stone-900/40"
+    aria-labelledby="goal-title"
+    aria-describedby="goal-help"
+  >
+    <form
+      class="p-5"
+      onsubmit={(event) => {
+        event.preventDefault();
+        void saveGoal();
+      }}
+    >
+      <p class="text-xs font-semibold uppercase tracking-[0.2em] text-orange-600">
+        Objetivo semanal
+      </p>
+      <h2 id="goal-title" class="mt-1 text-lg font-semibold text-stone-900">
+        Kilómetros de running
+      </h2>
+      <p id="goal-help" class="mt-2 text-sm text-stone-600">
+        Se aplica de lunes a domingo. Podés cambiarlo cuando quieras.
+      </p>
+
+      <label for="goal-km" class="mt-4 block text-sm font-medium text-stone-700">
+        Objetivo semanal (km)
+      </label>
+      <input
+        id="goal-km"
+        type="text"
+        inputmode="decimal"
+        bind:value={goalKm}
+        class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        placeholder="40"
+      />
+
+      {#if goalError}
+        <p role="alert" class="mt-2 text-sm text-red-700">{goalError}</p>
+      {/if}
+
+      <div class="mt-5 flex justify-end gap-2">
+        <button
+          type="button"
+          onclick={closeGoalEditor}
+          class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          disabled={savingGoal}
+          class="rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {savingGoal ? 'Guardando…' : 'Guardar'}
+        </button>
+      </div>
+    </form>
+  </dialog>
 
   <FloatingActions />
 </div>

@@ -5,6 +5,7 @@ from datetime import date, datetime
 from pydantic import BaseModel, Field
 
 from ..models import Activity, Competition, HealthDaily, ScheduledWorkout, TrainingPlan
+from ..goals.schemas import WeeklyGoalRead
 
 
 class DashboardPeriod(BaseModel):
@@ -169,6 +170,7 @@ class DashboardCompetitions(BaseModel):
 
 class DashboardSummary(BaseModel):
     period: DashboardPeriod
+    weekly_goal: WeeklyGoalRead
     activities: DashboardActivities
     health: DashboardHealth
     training: DashboardTraining

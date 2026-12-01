@@ -54,9 +54,14 @@ src/
 
 ## Dashboard, actividades y competencias
 
-El dashboard muestra dos grupos de cuatro métricas, tres actividades recientes y
-tres competencias recientes. Los enlaces a COROS abren en una pestaña nueva; las
-listas internas navegan a `/activities` y `/competitions`.
+El dashboard muestra el objetivo semanal sobre las tarjetas, dos grupos de cuatro
+métricas, tres actividades recientes y tres competencias recientes. Los enlaces a
+COROS abren en una pestaña nueva; las listas internas navegan a `/activities` y
+`/competitions`.
+
+El widget de objetivo semanal muestra acumulado, objetivo, porcentaje, barra y semana
+anterior. “Definir objetivo” abre un formulario en kilómetros y guarda en metros vía
+`PUT /goals/weekly-running`. Las semanas van de lunes a domingo en UTC.
 
 Ambas tablas usan paginación de servidor (`limit`/`offset`), “Cargar más” e infinite
 scrolling. En móvil se muestran como cards de 2–3 columnas sin scroll horizontal.
@@ -86,9 +91,10 @@ producción.
 
 ## Alcance actual
 
-- Dashboard de lectura y tablas paginadas de actividades y competencias.
+- Dashboard de lectura, objetivo semanal y tablas paginadas de actividades y
+  competencias.
 - Acciones de notas e IA como entry points visuales.
 - Sin autenticación ni multiusuario.
-- Sin CRUD de actividades, grabación, transcripción, escrituras offline, Dexie,
-  historial, gráficos ni push.
+- Sin perfil, historial visible de objetivos, CRUD de actividades, grabación,
+  transcripción, escrituras offline, Dexie, gráficos ni push.
 - Sin Dockerfile/nginx; el despliegue se agrega en un cambio posterior.

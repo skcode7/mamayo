@@ -84,6 +84,20 @@ Los atajos abren COROS en una pestaña nueva:
 Los datos se piden en cada consulta. No se cachean respuestas de la API porque son
 datos personales y el dashboard prioriza frescura.
 
+## Objetivo semanal
+
+Sobre las tarjetas, el home muestra el objetivo semanal de running:
+
+- Acumulado de la semana actual vs objetivo, porcentaje y barra de progreso.
+- Resultado de la semana anterior.
+- Acción “Definir objetivo” o “Editar objetivo” que abre un formulario en kilómetros.
+- Si no hay objetivo, muestra “Sin objetivo definido” y la acción para crearlo.
+
+Al guardar, la web convierte kilómetros a metros y hace `PUT
+/goals/weekly-running`; actualiza el widget sin recargar la página. Un valor menor o
+igual a cero se rechaza antes de enviar. Las semanas van de lunes a domingo en UTC.
+Ver [`docs/goals.md`](goals.md).
+
 ## Competencias
 
 `/competitions` muestra una tabla de solo lectura con fecha, competencia, disciplina,
@@ -143,6 +157,7 @@ sin conexión usa el estado del navegador y no bloquea el shell.
 Incluido:
 
 - Dashboard de solo lectura.
+- Objetivo semanal de running con progreso y semana anterior.
 - Tablas paginadas de competencias y actividades con infinite scrolling.
 - Acciones de notas e IA como entry points visuales en actividades.
 - SPA estática y PWA instalable.

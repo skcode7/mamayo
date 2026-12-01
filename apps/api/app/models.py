@@ -4,6 +4,7 @@ from datetime import date, datetime
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     Float,
@@ -327,5 +328,25 @@ class ChangelogEvent(Base):
     )
 
     watch: Mapped[SourceWatch] = relationship(back_populates="events")
+
+
+class WeeklyRunningGoal(Base):
+    __tablename__ = "weekly_running_goal"
+    __table_args__ = (
+        UniqueConstraint("effective_from", name="uq_weekly_running_goal_effective_from"),
+        CheckConstraint(
+            "target_distance_meters > 0",
+            name="ck_weekly_running_goal_target_positive",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    effective_from: Mapped[date] = mapped_column(Date)
+    target_distance_meters: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
 
 

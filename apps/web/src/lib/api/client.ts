@@ -12,6 +12,7 @@ export type ScheduledWorkoutSummary =
 export type CompetitionSummary = components['schemas']['CompetitionSummary'];
 export type Competition = components['schemas']['CompetitionRead'];
 export type CompetitionPage = components['schemas']['CompetitionList'];
+export type WeeklyGoal = components['schemas']['WeeklyGoalRead'];
 
 export const apiBaseUrl = (
   env.PUBLIC_API_URL || 'http://localhost:8000'
@@ -80,6 +81,28 @@ export async function fetchActivities(
 ): Promise<ActivityPage> {
   const { data, response } = await client.GET('/activities', {
     params: { query: { limit, offset } }
+  });
+
+  if (!response.ok) {
+    throw new ApiError(
+      `La API respondió ${response.status}. Revisá que esté disponible en ${apiBaseUrl}.`,
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError(
+      'La API devolvió una respuesta vacía.',
+      response.status
+    );
+  }
+  return data;
+}
+
+export async function saveWeeklyGoal(
+  targetDistanceMeters: number
+): Promise<WeeklyGoal> {
+  const { data, response } = await client.PUT('/goals/weekly-running', {
+    body: { target_distance_meters: targetDistanceMeters }
   });
 
   if (!response.ok) {

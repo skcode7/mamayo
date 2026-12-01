@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from sqlalchemy.orm import Session
 
 from ..time import utcnow
+from ..goals.service import WeeklyGoalService
 from .repository import DashboardRepository
 from .schemas import (
     ActivitySummary,
@@ -42,6 +43,7 @@ class DashboardService:
         active_plan = self.repository.active_plan()
         upcoming = self.repository.upcoming_workouts(end)
         competitions = self.repository.recent_competitions()
+        weekly_goal = WeeklyGoalService(self.session).progress(today=end)
 
         pace = None
         if activities.pace_distance_meters:
@@ -52,6 +54,7 @@ class DashboardService:
 
         return DashboardSummary(
             period=DashboardPeriod(from_date=start, to_date=end, days=days),
+            weekly_goal=weekly_goal,
             activities=DashboardActivities(
                 count=activities.count,
                 distance_meters=activities.distance_meters,

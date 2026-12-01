@@ -23,6 +23,20 @@ curl "http://localhost:8000/dashboard/summary?days=28"
 ```json
 {
   "period": { "from": "2026-11-03", "to": "2026-11-30", "days": 28 },
+  "weekly_goal": {
+    "target_distance_meters": 40000,
+    "current_week": {
+      "from": "2026-11-30",
+      "to": "2026-12-06",
+      "distance_meters": 28000
+    },
+    "previous_week": {
+      "from": "2026-11-23",
+      "to": "2026-11-29",
+      "distance_meters": 19200
+    },
+    "updated_at": "2026-12-01T12:00:00Z"
+  },
   "activities": {
     "count": 5,
     "distance_meters": 19200,
@@ -124,6 +138,8 @@ curl "http://localhost:8000/dashboard/summary?days=28"
   del periodo.
 - **Competencias recientes:** las 3 últimas por fecha, aunque estén fuera del
   periodo.
+- **Objetivo semanal:** objetivo vigente, distancia de running de la semana actual y
+  de la anterior, con semanas lunes–domingo en UTC. Ver `docs/goals.md`.
 
 ## Límites
 
@@ -132,6 +148,8 @@ curl "http://localhost:8000/dashboard/summary?days=28"
 - Los promedios de salud son descriptivos, no médicos ni un diagnóstico.
 - No expone payloads crudos, claves S3, URLs firmadas ni contenido FIT.
 - No hay caché: cada consulta agrega en PostgreSQL.
+- El objetivo semanal se calcula en UTC; la zona horaria local queda para cuando
+  exista perfil.
 
 ## Consultas internas
 

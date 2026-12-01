@@ -365,6 +365,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/goals/weekly-running": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Weekly Running Goal */
+        get: operations["get_weekly_running_goal_goals_weekly_running_get"];
+        /** Set Weekly Running Goal */
+        put: operations["set_weekly_running_goal_goals_weekly_running_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -689,6 +707,7 @@ export interface components {
         /** DashboardSummary */
         DashboardSummary: {
             period: components["schemas"]["DashboardPeriod"];
+            weekly_goal: components["schemas"]["WeeklyGoalRead"];
             activities: components["schemas"]["DashboardActivities"];
             health: components["schemas"]["DashboardHealth"];
             training: components["schemas"]["DashboardTraining"];
@@ -1059,6 +1078,35 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WeekProgress */
+        WeekProgress: {
+            /**
+             * From
+             * Format: date
+             */
+            from: string;
+            /**
+             * To
+             * Format: date
+             */
+            to: string;
+            /** Distance Meters */
+            distance_meters: number;
+        };
+        /** WeeklyGoalRead */
+        WeeklyGoalRead: {
+            /** Target Distance Meters */
+            target_distance_meters: number | null;
+            current_week: components["schemas"]["WeekProgress"];
+            previous_week: components["schemas"]["WeekProgress"];
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /** WeeklyGoalUpdate */
+        WeeklyGoalUpdate: {
+            /** Target Distance Meters */
+            target_distance_meters: number;
         };
     };
     responses: never;
@@ -1804,6 +1852,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_weekly_running_goal_goals_weekly_running_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyGoalRead"];
+                };
+            };
+        };
+    };
+    set_weekly_running_goal_goals_weekly_running_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeeklyGoalUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyGoalRead"];
                 };
             };
             /** @description Validation Error */

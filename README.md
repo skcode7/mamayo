@@ -212,6 +212,8 @@ La API expone el ciclo OAuth de producción:
 | `GET /integrations/coros/changelog/events` | Eventos de cambio detectados |
 | `GET /integrations/coros/changelog/status` | Estado de cada fuente vigilada |
 | `GET /dashboard/summary` | Resumen agregado del periodo |
+| `GET /goals/weekly-running` | Objetivo semanal de running y progreso |
+| `PUT /goals/weekly-running` | Define o cambia el objetivo semanal |
 
 La sincronización de actividades guarda el payload crudo de COROS y los FIT en S3
 (`coros/fit/{sport_type}/{external_id}.fit`). La cuota de COROS es de 50 archivos por
@@ -231,6 +233,10 @@ curl -X POST "http://localhost:8000/competitions/import" -F "file=@competencias.
 curl -X POST "http://localhost:8000/integrations/coros/changelog/check"
 curl "http://localhost:8000/integrations/coros/changelog/events"
 curl "http://localhost:8000/dashboard/summary?days=28"
+curl "http://localhost:8000/goals/weekly-running"
+curl -X PUT "http://localhost:8000/goals/weekly-running" \
+  -H "Content-Type: application/json" \
+  -d '{"target_distance_meters":40000}'
 ```
 
 Para omitir el FIT en una sincronización: `?days=7&include_fit=false`.
@@ -253,8 +259,9 @@ de carga avanzadas. Ver [`docs/dashboard.md`](docs/dashboard.md).
 
 La PWA muestra ese resumen en dos grupos de métricas, enlaza al dashboard y al
 calendario de COROS, e incluye `/activities` y `/competitions` con tablas paginadas
-e infinite scrolling. Las acciones de notas y planificación IA todavía son entry
-points “Próximamente”. Ver [`docs/web.md`](docs/web.md).
+e infinite scrolling. Sobre las tarjetas muestra el objetivo semanal de running con
+progreso y resultado de la semana anterior. Las acciones de notas y planificación IA
+todavía son entry points “Próximamente”. Ver [`docs/web.md`](docs/web.md).
 
 En producción:
 
@@ -374,6 +381,7 @@ antes de adoptarlas como convención del repo.
 | `docs/competitions.md` | Resultados oficiales e importación CSV |
 | `docs/changelog.md` | Vigilancia del changelog del MCP de COROS |
 | `docs/dashboard.md` | Resumen agregado para la pantalla principal |
+| `docs/goals.md` | Objetivo semanal de running y progreso |
 | `docs/web.md` | PWA, dashboard y desarrollo del frontend |
 | `docs/production.md` | Despliegue en Coolify y variables de producción |
 | `tools/coros-mcp-probe/README.md` | Uso de la sonda de COROS |
