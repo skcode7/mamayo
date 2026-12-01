@@ -39,7 +39,7 @@ export async function fetchDashboardSummary(
 
   if (!response.ok) {
     throw new ApiError(
-      `La API respondió ${response.status}. Revisá que esté disponible en ${apiBaseUrl}.`,
+      `La API respondió ${response.status}. Revisa que esté disponible en ${apiBaseUrl}.`,
       response.status
     );
   }
@@ -62,7 +62,7 @@ export async function fetchCompetitions(
 
   if (!response.ok) {
     throw new ApiError(
-      `La API respondió ${response.status}. Revisá que esté disponible en ${apiBaseUrl}.`,
+      `La API respondió ${response.status}. Revisa que esté disponible en ${apiBaseUrl}.`,
       response.status
     );
   }
@@ -85,7 +85,7 @@ export async function fetchActivities(
 
   if (!response.ok) {
     throw new ApiError(
-      `La API respondió ${response.status}. Revisá que esté disponible en ${apiBaseUrl}.`,
+      `La API respondió ${response.status}. Revisa que esté disponible en ${apiBaseUrl}.`,
       response.status
     );
   }
@@ -107,7 +107,7 @@ export async function saveWeeklyGoal(
 
   if (!response.ok) {
     throw new ApiError(
-      `La API respondió ${response.status}. Revisá que esté disponible en ${apiBaseUrl}.`,
+      `La API respondió ${response.status}. Revisa que esté disponible en ${apiBaseUrl}.`,
       response.status
     );
   }

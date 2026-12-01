@@ -25,6 +25,10 @@ export default defineConfig({
           {
             url: '_app/version.json',
             revision: buildRevision
+          },
+          {
+            url: 'uicons/uicons.woff2',
+            revision: buildRevision
           }
         ],
         kit: {

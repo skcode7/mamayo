@@ -83,7 +83,7 @@
       error =
         cause instanceof ApiError
           ? cause.message
-          : 'No se pudo conectar con la API. Revisá que esté levantada y que CORS permita este origen.';
+          : 'No se pudo conectar con la API. Revisa que esté levantada y que CORS permita este origen.';
     } finally {
       if (current === requestId) {
         loading = false;
@@ -115,7 +115,7 @@
   async function saveGoal() {
     const parsed = Number(goalKm.replace(',', '.'));
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      goalError = 'Ingresá un objetivo mayor que cero.';
+      goalError = 'Ingresa un objetivo mayor que cero.';
       return;
     }
 
@@ -131,7 +131,7 @@
       goalError =
         cause instanceof ApiError
           ? cause.message
-          : 'No se pudo guardar el objetivo. Intentá de nuevo.';
+          : 'No se pudo guardar el objetivo. Intenta de nuevo.';
     } finally {
       savingGoal = false;
     }
@@ -288,7 +288,7 @@
           class="rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-600"
         >
           Todavía no hay actividades, salud, planes ni competencias para mostrar.
-          Sincronizá COROS o cargá datos para empezar.
+          Sincroniza COROS o carga datos para empezar.
         </div>
       {/if}
 
@@ -379,7 +379,15 @@
   </main>
 
   <footer class="border-t border-stone-200 py-6 text-center text-xs text-stone-400">
-    Mamayo · datos de tu cuenta
+    Mamayo · datos de tu cuenta ·
+    <a
+      href="https://www.flaticon.es/uicons"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="underline decoration-stone-300 underline-offset-2 hover:text-stone-600"
+    >
+      Iconos: Flaticon UIcons
+    </a>
   </footer>
 
   <dialog
@@ -402,7 +410,7 @@
         Kilómetros de running
       </h2>
       <p id="goal-help" class="mt-2 text-sm text-stone-600">
-        Se aplica de lunes a domingo. Podés cambiarlo cuando quieras.
+        Se aplica de lunes a domingo. Puedes cambiarlo cuando quieras.
       </p>
 
       <label for="goal-km" class="mt-4 block text-sm font-medium text-stone-700">

@@ -47,16 +47,24 @@
           Sin objetivo definido
         </p>
         <p class="mt-1 text-sm text-stone-500">
-          Definí cuántos kilómetros querés correr por semana.
+          Define cuántos kilómetros quieres correr por semana.
         </p>
       {/if}
     </div>
     <button
       type="button"
       onclick={onEdit}
-      class="shrink-0 self-start rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
+      aria-label={hasTarget ? 'Editar objetivo' : 'Definir objetivo'}
+      title={hasTarget ? 'Editar objetivo' : 'Definir objetivo'}
+      class="flex shrink-0 items-center gap-2 self-start rounded-xl border border-stone-300 bg-white p-2.5 text-sm font-medium text-stone-700 transition hover:bg-stone-50 sm:px-3 sm:py-2"
     >
-      {hasTarget ? 'Editar objetivo' : 'Definir objetivo'}
+      <i
+        class="fi {hasTarget ? 'fi-rr-edit' : 'fi-rr-add'} text-base"
+        aria-hidden="true"
+      ></i>
+      <span class="hidden sm:inline">
+        {hasTarget ? 'Editar objetivo' : 'Definir objetivo'}
+      </span>
     </button>
   </div>
 

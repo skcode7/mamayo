@@ -1,0 +1,27 @@
+/* Subconjunto de Flaticon UIcons: https://www.flaticon.es/uicons */
+@font-face {
+  font-family: 'uicons-subset';
+  src: url('./uicons.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+.fi {
+  font-family: 'uicons-subset' !important;
+  font-style: normal;
+  font-weight: normal !important;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.fi-rr-add::before {
+  content: '\f111';
+}
+
+.fi-rr-edit::before {
+  content: '\f43d';
+}

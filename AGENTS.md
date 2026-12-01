@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Este archivo solo agrega reglas operativas para agentes. El contexto del proyecto
-está en `README.md`; no repetirlo acá.
+está en `README.md`; no repetirlo aquí.
 
 ## Antes de empezar
 

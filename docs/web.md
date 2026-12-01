@@ -96,7 +96,8 @@ Sobre las tarjetas, el home muestra el objetivo semanal de running:
 Al guardar, la web convierte kilómetros a metros y hace `PUT
 /goals/weekly-running`; actualiza el widget sin recargar la página. Un valor menor o
 igual a cero se rechaza antes de enviar. Las semanas van de lunes a domingo en UTC.
-Ver [`docs/goals.md`](goals.md).
+En móvil, el botón de definir/editar es un icono de Flaticon UIcons, con atribución
+en el footer. Ver [`docs/goals.md`](goals.md).
 
 ## Competencias
 

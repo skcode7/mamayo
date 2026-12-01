@@ -61,7 +61,8 @@ COROS abren en una pestaña nueva; las listas internas navegan a `/activities` y
 
 El widget de objetivo semanal muestra acumulado, objetivo, porcentaje, barra y semana
 anterior. “Definir objetivo” abre un formulario en kilómetros y guarda en metros vía
-`PUT /goals/weekly-running`. Las semanas van de lunes a domingo en UTC.
+`PUT /goals/weekly-running`. Las semanas van de lunes a domingo en UTC. En móvil, el
+botón es un icono de Flaticon UIcons; la atribución está en el footer.
 
 Ambas tablas usan paginación de servidor (`limit`/`offset`), “Cargar más” e infinite
 scrolling. En móvil se muestran como cards de 2–3 columnas sin scroll horizontal.
