@@ -59,7 +59,8 @@ tres competencias recientes. Los enlaces a COROS abren en una pestaña nueva; la
 listas internas navegan a `/activities` y `/competitions`.
 
 Ambas tablas usan paginación de servidor (`limit`/`offset`), “Cargar más” e infinite
-scrolling. Las páginas se acumulan sin duplicados y se detienen al llegar al total.
+scrolling. En móvil se muestran como cards de 2–3 columnas sin scroll horizontal.
+Las páginas se acumulan sin duplicados y se detienen al llegar al total.
 
 `/activities` incluye acciones por fila para notas y análisis con IA. Son entry
 points visuales: muestran “Próximamente” y no graban audio, guardan notas ni llaman a

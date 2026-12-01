@@ -34,5 +34,7 @@ está en `README.md`; no repetirlo acá.
   acciones. El título principal no se desplaza por acciones secundarias.
 - En listados, la acción “Volver” va en la zona derecha del encabezado, en lugar del
   contador de registros.
+- En móvil, los listados muestran 2–3 columnas por card (título destacado y
+  metadatos) en lugar de una tabla con scroll horizontal.
 - Antes de dar una interfaz por terminada, revisar 360 px, escritorio y consistencia
   entre pantallas.

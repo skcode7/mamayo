@@ -144,7 +144,7 @@
         </button>
       </div>
     {:else}
-      <div class="overflow-x-auto rounded-2xl border border-stone-200 bg-white shadow-sm">
+      <div class="hidden overflow-x-auto rounded-2xl border border-stone-200 bg-white shadow-sm md:block">
         <table class="w-full min-w-[720px] text-left text-sm" aria-label="Historial de competencias">
           <thead class="bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
             <tr>
@@ -197,6 +197,41 @@
             {/if}
           </tbody>
         </table>
+      </div>
+
+      <div class="space-y-3 md:hidden">
+        {#if loading}
+          {#each [1, 2, 3] as row (row)}
+            <div class="h-28 animate-pulse rounded-2xl border border-stone-200 bg-white"></div>
+          {/each}
+        {:else if items.length === 0}
+          <p class="rounded-2xl border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-500">
+            Todavía no hay competencias registradas.
+          </p>
+        {:else}
+          <ul class="space-y-3">
+            {#each items as competition (competition.id)}
+              <li class="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+                <p class="font-semibold text-stone-900">{competition.name}</p>
+                <div class="mt-3 grid grid-cols-2 gap-3">
+                  <div>
+                    <p class="text-xs uppercase tracking-wide text-stone-500">Fecha</p>
+                    <p class="tabular mt-1 text-sm text-stone-700">{formatDate(competition.date)}</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-xs uppercase tracking-wide text-stone-500">Ritmo</p>
+                    <p class="tabular mt-1 text-sm text-stone-700">{formatPace(competition.pace_seconds_per_km)}</p>
+                  </div>
+                </div>
+                <p class="mt-3 text-xs text-stone-500">
+                  {competition.discipline ?? '—'}
+                  · {formatDistance(competition.distance_meters)}
+                  · {formatDuration(competition.official_time_seconds)}
+                </p>
+              </li>
+            {/each}
+          </ul>
+        {/if}
       </div>
 
       <div bind:this={sentinel} class="h-1"></div>

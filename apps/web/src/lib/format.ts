@@ -68,13 +68,17 @@ export function formatPercent(value: number | null | undefined): string {
 
 export function formatDate(value: string | null | undefined): string {
   if (!value) return EMPTY;
-  const date = new Date(`${value}T12:00:00`);
+  const date = value.includes('T')
+    ? new Date(value)
+    : new Date(`${value}T12:00:00`);
   return Number.isNaN(date.getTime()) ? EMPTY : DAY_FORMATTER.format(date);
 }
 
 export function formatShortDate(value: string | null | undefined): string {
   if (!value) return EMPTY;
-  const date = new Date(`${value}T12:00:00`);
+  const date = value.includes('T')
+    ? new Date(value)
+    : new Date(`${value}T12:00:00`);
   return Number.isNaN(date.getTime())
     ? EMPTY
     : SHORT_DATE_FORMATTER.format(date);

@@ -7,6 +7,7 @@
     type Activity
   } from '$lib/api/client';
   import {
+    formatDate,
     formatDateTime,
     formatDistance,
     formatDuration,
@@ -120,6 +121,52 @@
   <title>Mamayo · Actividades</title>
 </svelte:head>
 
+{#snippet activityActions(activity: Activity)}
+  <div class="flex justify-end gap-1">
+    <button
+      type="button"
+      onclick={() => openAction(activity, 'notes')}
+      aria-label="Agregar notas a {activity.sport_name} del {formatDateTime(activity.started_at)}"
+      title="Agregar notas"
+      class="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 text-stone-600 transition hover:bg-stone-100"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        class="h-4 w-4"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M4 20h4l10-10-4-4L4 16v4zM13 5l4 4" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      onclick={() => openAction(activity, 'analysis')}
+      aria-label="Generar análisis IA de {activity.sport_name} del {formatDateTime(activity.started_at)}"
+      title="Análisis con IA"
+      class="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 text-stone-600 transition hover:bg-stone-100"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        class="h-4 w-4"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M12 3v3M12 18v3M4.2 7.2l2.1 2.1M17.7 14.7l2.1 2.1M3 12h3M18 12h3M4.2 16.8l2.1-2.1M17.7 9.3l2.1-2.1" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+    </button>
+  </div>
+{/snippet}
+
 <div class="min-h-screen">
   <header class="border-b border-stone-200 bg-white">
     <div class="mx-auto max-w-6xl px-4 py-4">
@@ -160,7 +207,7 @@
         </button>
       </div>
     {:else}
-      <div class="overflow-x-auto rounded-2xl border border-stone-200 bg-white shadow-sm">
+      <div class="hidden overflow-x-auto rounded-2xl border border-stone-200 bg-white shadow-sm md:block">
         <table class="w-full min-w-[980px] text-left text-sm" aria-label="Historial de actividades">
           <thead class="bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
             <tr>
@@ -220,55 +267,55 @@
                     {/if}
                   </td>
                   <td class="px-4 py-3">
-                    <div class="flex justify-end gap-1">
-                      <button
-                        type="button"
-                        onclick={() => openAction(activity, 'notes')}
-                        aria-label="Agregar notas a {activity.sport_name} del {formatDateTime(activity.started_at)}"
-                        title="Agregar notas"
-                        class="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 text-stone-600 transition hover:bg-stone-100"
-                      >
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 24 24"
-                          class="h-4 w-4"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="1.8"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="M4 20h4l10-10-4-4L4 16v4zM13 5l4 4" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        onclick={() => openAction(activity, 'analysis')}
-                        aria-label="Generar análisis IA de {activity.sport_name} del {formatDateTime(activity.started_at)}"
-                        title="Análisis con IA"
-                        class="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 text-stone-600 transition hover:bg-stone-100"
-                      >
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 24 24"
-                          class="h-4 w-4"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="1.8"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="M12 3v3M12 18v3M4.2 7.2l2.1 2.1M17.7 14.7l2.1 2.1M3 12h3M18 12h3M4.2 16.8l2.1-2.1M17.7 9.3l2.1-2.1" />
-                          <circle cx="12" cy="12" r="3" />
-                        </svg>
-                      </button>
-                    </div>
+                    {@render activityActions(activity)}
                   </td>
                 </tr>
               {/each}
             {/if}
           </tbody>
         </table>
+      </div>
+
+      <div class="space-y-3 md:hidden">
+        {#if loading}
+          {#each [1, 2, 3] as row (row)}
+            <div class="h-32 animate-pulse rounded-2xl border border-stone-200 bg-white"></div>
+          {/each}
+        {:else if items.length === 0}
+          <p class="rounded-2xl border border-stone-200 bg-white px-4 py-10 text-center text-sm text-stone-500">
+            Todavía no hay actividades registradas.
+          </p>
+        {:else}
+          <ul class="space-y-3">
+            {#each items as activity (activity.id)}
+              <li class="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+                <div class="flex items-start justify-between gap-3">
+                  <p class="font-semibold text-stone-900">{activity.sport_name}</p>
+                  {@render activityActions(activity)}
+                </div>
+                <div class="mt-3 grid grid-cols-3 gap-3">
+                  <div>
+                    <p class="text-xs uppercase tracking-wide text-stone-500">Fecha</p>
+                    <p class="tabular mt-1 text-sm text-stone-700">{formatDate(activity.started_at)}</p>
+                  </div>
+                  <div class="text-center">
+                    <p class="text-xs uppercase tracking-wide text-stone-500">Distancia</p>
+                    <p class="tabular mt-1 text-sm text-stone-700">{formatDistance(activity.distance_meters)}</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-xs uppercase tracking-wide text-stone-500">Ritmo</p>
+                    <p class="tabular mt-1 text-sm text-stone-700">{formatPace(activity.avg_pace_seconds_per_km)}</p>
+                  </div>
+                </div>
+                <p class="mt-3 text-xs text-stone-500">
+                  {formatDuration(activity.duration_seconds)}
+                  · {formatHeartRate(activity.avg_hr)}
+                  · FIT {activity.has_fit_file ? 'Sí' : '—'}
+                </p>
+              </li>
+            {/each}
+          </ul>
+        {/if}
       </div>
 
       <div bind:this={sentinel} class="h-1"></div>

@@ -85,7 +85,8 @@ datos personales y el dashboard prioriza frescura.
 ## Competencias
 
 `/competitions` muestra una tabla de solo lectura con fecha, competencia, disciplina,
-distancia, tiempo y ritmo. Usa paginación de servidor con `GET
+distancia, tiempo y ritmo. En móvil se reemplaza por cards de dos columnas (fecha y
+ritmo) con el nombre como título. Usa paginación de servidor con `GET
 /competitions?limit=20&offset=N`:
 
 - Al abrir solicita la primera página.
@@ -100,7 +101,8 @@ de la web deben reutilizar este patrón y no pedir todos los datos de una vez.
 ## Actividades
 
 `/activities` muestra una tabla de solo lectura de las actividades migradas, con
-fecha, deporte, distancia, duración, ritmo, FC y si tiene FIT. Usa paginación de
+fecha, deporte, distancia, duración, ritmo, FC y si tiene FIT. En móvil usa cards con
+el deporte como título y tres columnas (fecha, distancia y ritmo). Usa paginación de
 servidor con `GET /activities?limit=20&offset=N`, “Cargar más” e infinite scrolling
 con la misma mecánica que competencias.
 
