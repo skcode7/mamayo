@@ -123,13 +123,9 @@
 <div class="min-h-screen">
   <header class="border-b border-stone-200 bg-white">
     <div class="mx-auto max-w-6xl px-4 py-4">
-      <a
-        href="/"
-        class="text-sm font-medium text-orange-700 hover:text-orange-800"
+      <div
+        class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
       >
-        ← Volver al dashboard
-      </a>
-      <div class="mt-3 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p class="text-xs font-semibold uppercase tracking-[0.2em] text-orange-600">
             Mamayo
@@ -138,9 +134,12 @@
             Actividades
           </h1>
         </div>
-        <p class="text-sm text-stone-500">
-          {total} {total === 1 ? 'registrada' : 'registradas'}
-        </p>
+        <a
+          href="/"
+          class="shrink-0 text-sm font-medium text-orange-700 hover:text-orange-800"
+        >
+          ← Volver al dashboard
+        </a>
       </div>
     </div>
   </header>

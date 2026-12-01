@@ -30,3 +30,9 @@ está en `README.md`; no repetirlo acá.
 - Diseñar siempre mobile first; verificar primero en 360 px y luego en escritorio.
 - Mantener estados de carga, error, vacío y sin conexión, con foco visible y
   controles operables por teclado.
+- Cuidar los detalles de composición: alineación, jerarquía, espaciado y ubicación de
+  acciones. El título principal no se desplaza por acciones secundarias.
+- En listados, la acción “Volver” va en la zona derecha del encabezado, en lugar del
+  contador de registros.
+- Antes de dar una interfaz por terminada, revisar 360 px, escritorio y consistencia
+  entre pantallas.
