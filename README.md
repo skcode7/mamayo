@@ -198,6 +198,7 @@ La API expone el ciclo OAuth de producción:
 | `POST /integrations/coros/sync?days=7` | Importa actividades y descarga FIT |
 | `POST /integrations/coros/sync/health?days=7` | Importa salud, sueño, HRV, FC, estrés y recuperación |
 | `GET /activities` | Historial paginado de actividades |
+| `GET/PATCH/DELETE /activities/{id}` | Detalle, edición y borrado lógico |
 | `GET /activities/{id}/fit` | URL firmada temporal del FIT |
 | `GET /health/daily` | Salud diaria normalizada |
 | `GET /health/hrv` | HRV diario y evaluación |
@@ -259,9 +260,11 @@ de carga avanzadas. Ver [`docs/dashboard.md`](docs/dashboard.md).
 
 La PWA muestra ese resumen en dos grupos de métricas, enlaza al dashboard y al
 calendario de COROS, e incluye `/activities` y `/competitions` con tablas paginadas
-e infinite scrolling. Sobre las tarjetas muestra el objetivo semanal de running con
-progreso y resultado de la semana anterior. Las acciones de notas y planificación IA
-todavía son entry points “Próximamente”. Ver [`docs/web.md`](docs/web.md).
+e infinite scrolling. Las actividades migradas se pueden editar y eliminar de forma
+lógica; la sincronización respeta ambos cambios. Sobre las tarjetas muestra el
+objetivo semanal de running con progreso y resultado de la semana anterior. Las
+acciones de notas y planificación IA todavía son entry points “Próximamente”. Ver
+[`docs/web.md`](docs/web.md).
 
 En producción:
 
@@ -382,6 +385,7 @@ antes de adoptarlas como convención del repo.
 | `docs/changelog.md` | Vigilancia del changelog del MCP de COROS |
 | `docs/dashboard.md` | Resumen agregado para la pantalla principal |
 | `docs/goals.md` | Objetivo semanal de running y progreso |
+| `docs/activities.md` | Edición y borrado lógico de actividades |
 | `docs/web.md` | PWA, dashboard y desarrollo del frontend |
 | `docs/production.md` | Despliegue en Coolify y variables de producción |
 | `tools/coros-mcp-probe/README.md` | Uso de la sonda de COROS |

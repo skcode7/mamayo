@@ -9,7 +9,7 @@ from ..deps import get_db
 from ..storage.s3 import S3NotConfigured, S3Storage
 from .deps import get_s3_storage, get_sync_service
 from .repository import ActivityRepository
-from .schemas import ActivityList, ActivityRead, FitUrlRead, SyncRead
+from .schemas import ActivityList, ActivityRead, ActivityUpdate, FitUrlRead, SyncRead
 from .sync import SyncError, SyncService
 
 router = APIRouter(tags=["activities"])
@@ -50,6 +50,37 @@ def list_activities(
         limit=limit,
         offset=offset,
     )
+
+
+@router.get("/activities/{activity_id}", response_model=ActivityRead)
+def get_activity(
+    activity_id: int, db: Session = Depends(get_db)
+) -> ActivityRead:
+    activity = ActivityRepository(db).get(activity_id)
+    if activity is None:
+        raise HTTPException(status_code=404, detail="Actividad no encontrada.")
+    return ActivityRead.from_activity(activity)
+
+
+@router.patch("/activities/{activity_id}", response_model=ActivityRead)
+def update_activity(
+    activity_id: int,
+    payload: ActivityUpdate,
+    db: Session = Depends(get_db),
+) -> ActivityRead:
+    values = payload.model_dump(exclude_unset=True)
+    if not values:
+        raise HTTPException(status_code=422, detail="No hay cambios para aplicar.")
+    activity = ActivityRepository(db).update(activity_id, values)
+    if activity is None:
+        raise HTTPException(status_code=404, detail="Actividad no encontrada.")
+    return ActivityRead.from_activity(activity)
+
+
+@router.delete("/activities/{activity_id}", status_code=204)
+def delete_activity(activity_id: int, db: Session = Depends(get_db)) -> None:
+    if not ActivityRepository(db).soft_delete(activity_id):
+        raise HTTPException(status_code=404, detail="Actividad no encontrada.")
 
 
 @router.get("/activities/{activity_id}/fit", response_model=FitUrlRead)

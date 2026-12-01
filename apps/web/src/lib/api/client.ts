@@ -7,6 +7,7 @@ export type DashboardSummary = components['schemas']['DashboardSummary'];
 export type ActivitySummary = components['schemas']['ActivitySummary'];
 export type Activity = components['schemas']['ActivityRead'];
 export type ActivityPage = components['schemas']['ActivityList'];
+export type ActivityUpdate = components['schemas']['ActivityUpdate'];
 export type ScheduledWorkoutSummary =
   components['schemas']['ScheduledWorkoutSummary'];
 export type CompetitionSummary = components['schemas']['CompetitionSummary'];
@@ -96,6 +97,43 @@ export async function fetchActivities(
     );
   }
   return data;
+}
+
+export async function updateActivity(
+  activityId: number,
+  body: ActivityUpdate
+): Promise<Activity> {
+  const { data, response } = await client.PATCH('/activities/{activity_id}', {
+    params: { path: { activity_id: activityId } },
+    body
+  });
+
+  if (!response.ok) {
+    throw new ApiError(
+      `La API respondió ${response.status}. Revisa los datos e intenta de nuevo.`,
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError(
+      'La API devolvió una respuesta vacía.',
+      response.status
+    );
+  }
+  return data;
+}
+
+export async function deleteActivity(activityId: number): Promise<void> {
+  const { response } = await client.DELETE('/activities/{activity_id}', {
+    params: { path: { activity_id: activityId } }
+  });
+
+  if (!response.ok) {
+    throw new ApiError(
+      `La API respondió ${response.status}. Revisa la actividad e intenta de nuevo.`,
+      response.status
+    );
+  }
 }
 
 export async function saveWeeklyGoal(

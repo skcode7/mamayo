@@ -68,9 +68,11 @@ Ambas tablas usan paginación de servidor (`limit`/`offset`), “Cargar más” 
 scrolling. En móvil se muestran como cards de 2–3 columnas sin scroll horizontal.
 Las páginas se acumulan sin duplicados y se detienen al llegar al total.
 
-`/activities` incluye acciones por fila para notas y análisis con IA. Son entry
-points visuales: muestran “Próximamente” y no graban audio, guardan notas ni llaman a
-un proveedor.
+`/activities` incluye acciones por fila para editar, eliminar, agregar notas y
+análisis con IA. Editar abre un formulario y guarda con `PATCH`; eliminar pide
+confirmación y hace un borrado lógico. Las notas e IA siguen como entry points
+visuales: muestran “Próximamente” y no graban audio, guardan notas ni llaman a un
+proveedor.
 
 ## PWA
 
@@ -94,8 +96,9 @@ producción.
 
 - Dashboard de lectura, objetivo semanal y tablas paginadas de actividades y
   competencias.
+- Edición y borrado lógico de actividades migradas.
 - Acciones de notas e IA como entry points visuales.
 - Sin autenticación ni multiusuario.
-- Sin perfil, historial visible de objetivos, CRUD de actividades, grabación,
-  transcripción, escrituras offline, Dexie, gráficos ni push.
+- Sin alta manual/externa, restauración, perfil, historial visible de objetivos,
+  grabación, transcripción, escrituras offline, Dexie, gráficos ni push.
 - Sin Dockerfile/nginx; el despliegue se agrega en un cambio posterior.

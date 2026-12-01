@@ -3,8 +3,11 @@
 
   import {
     ApiError,
+    deleteActivity,
     fetchActivities,
-    type Activity
+    updateActivity,
+    type Activity,
+    type ActivityUpdate
   } from '$lib/api/client';
   import {
     formatDate,
@@ -30,6 +33,23 @@
   let dialog = $state<HTMLDialogElement | null>(null);
   let dialogTitle = $state('');
   let dialogDescription = $state('');
+
+  let editDialog = $state<HTMLDialogElement | null>(null);
+  let deleteDialog = $state<HTMLDialogElement | null>(null);
+  let editing = $state<Activity | null>(null);
+  let editSport = $state('');
+  let editLocation = $state('');
+  let editStartedAt = $state('');
+  let editDistanceKm = $state('');
+  let editDurationMin = $state('');
+  let editAvgHr = $state('');
+  let editCalories = $state('');
+  let editSets = $state('');
+  let editError = $state<string | null>(null);
+  let savingEdit = $state(false);
+  let deleteTarget = $state<Activity | null>(null);
+  let deleteError = $state<string | null>(null);
+  let deleting = $state(false);
 
   let hasMore = $derived(offset < total);
 
@@ -97,6 +117,164 @@
     dialog?.close();
   }
 
+  function toDateTimeLocal(value: string | null): string {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    const local = new Date(
+      date.getTime() - date.getTimezoneOffset() * 60000
+    );
+    return local.toISOString().slice(0, 16);
+  }
+
+  function openEdit(activity: Activity) {
+    editing = activity;
+    editSport = activity.sport_name;
+    editLocation = activity.location ?? '';
+    editStartedAt = toDateTimeLocal(activity.started_at);
+    editDistanceKm = activity.distance_meters
+      ? String(activity.distance_meters / 1000)
+      : '';
+    editDurationMin = activity.duration_seconds
+      ? String(Math.round(activity.duration_seconds / 60))
+      : '';
+    editAvgHr = activity.avg_hr === null ? '' : String(activity.avg_hr);
+    editCalories = activity.calories === null ? '' : String(activity.calories);
+    editSets = activity.sets === null ? '' : String(activity.sets);
+    editError = null;
+    editDialog?.showModal();
+  }
+
+  function closeEdit() {
+    editDialog?.close();
+  }
+
+  async function saveEdit() {
+    if (!editing) return;
+    const sport = editSport.trim();
+    if (!sport) {
+      editError = 'El deporte es obligatorio.';
+      return;
+    }
+
+    const distanceValue = editDistanceKm.trim();
+    const durationValue = editDurationMin.trim();
+    const hrValue = editAvgHr.trim();
+    const caloriesValue = editCalories.trim();
+    const setsValue = editSets.trim();
+
+    let distance: number | null = null;
+    let duration: number | null = null;
+    let hr: number | null = null;
+    let calories: number | null = null;
+    let sets: number | null = null;
+
+    if (distanceValue) {
+      const parsed = Number(distanceValue.replace(',', '.'));
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        editError = 'La distancia debe ser un número mayor o igual a cero.';
+        return;
+      }
+      distance = Math.round(parsed * 1000);
+    }
+    if (durationValue) {
+      const parsed = Number(durationValue.replace(',', '.'));
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        editError = 'La duración debe ser un número mayor o igual a cero.';
+        return;
+      }
+      duration = Math.round(parsed * 60);
+    }
+    if (hrValue) {
+      const parsed = Number(hrValue);
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        editError = 'La FC media debe ser un número mayor o igual a cero.';
+        return;
+      }
+      hr = Math.round(parsed);
+    }
+    if (caloriesValue) {
+      const parsed = Number(caloriesValue);
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        editError = 'Las calorías deben ser un número mayor o igual a cero.';
+        return;
+      }
+      calories = Math.round(parsed);
+    }
+    if (setsValue) {
+      const parsed = Number(setsValue);
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        editError = 'Las series deben ser un número mayor o igual a cero.';
+        return;
+      }
+      sets = Math.round(parsed);
+    }
+
+    let startedAt: string | null = null;
+    if (editStartedAt) {
+      const date = new Date(editStartedAt);
+      if (Number.isNaN(date.getTime())) {
+        editError = 'La fecha y hora no son válidas.';
+        return;
+      }
+      startedAt = date.toISOString();
+    }
+
+    const body: ActivityUpdate = {
+      sport_name: sport,
+      location: editLocation.trim() || null,
+      started_at: startedAt,
+      distance_meters: distance,
+      duration_seconds: duration,
+      avg_hr: hr,
+      calories: calories,
+      sets: sets
+    };
+
+    savingEdit = true;
+    editError = null;
+    try {
+      await updateActivity(editing.id, body);
+      editDialog?.close();
+      await loadPage(true);
+    } catch (cause) {
+      editError =
+        cause instanceof ApiError
+          ? cause.message
+          : 'No se pudo guardar la actividad. Intenta de nuevo.';
+    } finally {
+      savingEdit = false;
+    }
+  }
+
+  function openDelete(activity: Activity) {
+    deleteTarget = activity;
+    deleteError = null;
+    deleteDialog?.showModal();
+  }
+
+  function closeDelete() {
+    deleteDialog?.close();
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    deleting = true;
+    deleteError = null;
+    try {
+      await deleteActivity(deleteTarget.id);
+      deleteDialog?.close();
+      await loadPage(true);
+    } catch (cause) {
+      deleteError =
+        cause instanceof ApiError
+          ? cause.message
+          : 'No se pudo eliminar la actividad. Intenta de nuevo.';
+    } finally {
+      deleting = false;
+    }
+  }
+
   onMount(() => {
     void loadPage(true);
   });
@@ -125,6 +303,46 @@
   <div class="flex justify-end gap-1">
     <button
       type="button"
+      onclick={() => openEdit(activity)}
+      aria-label="Editar {activity.sport_name} del {formatDateTime(activity.started_at)}"
+      title="Editar actividad"
+      class="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 text-stone-600 transition hover:bg-stone-100"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        class="h-4 w-4"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M4 20h4l10-10-4-4L4 16v4zM13 5l4 4" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      onclick={() => openDelete(activity)}
+      aria-label="Eliminar {activity.sport_name} del {formatDateTime(activity.started_at)}"
+      title="Eliminar actividad"
+      class="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 text-red-600 transition hover:bg-red-50"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        class="h-4 w-4"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+      </svg>
+    </button>
+    <button
+      type="button"
       onclick={() => openAction(activity, 'notes')}
       aria-label="Agregar notas a {activity.sport_name} del {formatDateTime(activity.started_at)}"
       title="Agregar notas"
@@ -140,7 +358,7 @@
         stroke-linecap="round"
         stroke-linejoin="round"
       >
-        <path d="M4 20h4l10-10-4-4L4 16v4zM13 5l4 4" />
+        <path d="M5 4h9l4 4v12H5zM13 4v5h5M8 12h6M8 16h4" />
       </svg>
     </button>
     <button
@@ -351,6 +569,172 @@
     {/if}
   </main>
 </div>
+
+<dialog
+  bind:this={editDialog}
+  class="m-auto w-[min(94vw,34rem)] rounded-2xl border border-stone-200 bg-white p-0 shadow-xl backdrop:bg-stone-900/40"
+  aria-label="Editar actividad"
+>
+  <form
+    class="p-5"
+    onsubmit={(event) => {
+      event.preventDefault();
+      void saveEdit();
+    }}
+  >
+    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-orange-600">
+      Editar actividad
+    </p>
+    <h2 id="edit-activity-title" class="mt-1 text-lg font-semibold text-stone-900">
+      {editing?.sport_name ?? 'Actividad'}
+    </h2>
+    <p class="mt-1 text-sm text-stone-500">
+      Los cambios se conservan aunque COROS vuelva a sincronizar.
+    </p>
+
+    <div class="mt-4 grid gap-3 sm:grid-cols-2">
+      <label for="edit-sport" class="block text-sm font-medium text-stone-700">
+        Deporte
+        <input
+          id="edit-sport"
+          type="text"
+          bind:value={editSport}
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label for="edit-location" class="block text-sm font-medium text-stone-700">
+        Ubicación
+        <input
+          id="edit-location"
+          type="text"
+          bind:value={editLocation}
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label for="edit-started" class="block text-sm font-medium text-stone-700">
+        Fecha y hora
+        <input
+          id="edit-started"
+          type="datetime-local"
+          bind:value={editStartedAt}
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label for="edit-distance" class="block text-sm font-medium text-stone-700">
+        Distancia (km)
+        <input
+          id="edit-distance"
+          type="text"
+          inputmode="decimal"
+          bind:value={editDistanceKm}
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label for="edit-duration" class="block text-sm font-medium text-stone-700">
+        Duración (min)
+        <input
+          id="edit-duration"
+          type="text"
+          inputmode="numeric"
+          bind:value={editDurationMin}
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label for="edit-hr" class="block text-sm font-medium text-stone-700">
+        FC media (ppm)
+        <input
+          id="edit-hr"
+          type="text"
+          inputmode="numeric"
+          bind:value={editAvgHr}
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label for="edit-calories" class="block text-sm font-medium text-stone-700">
+        Calorías
+        <input
+          id="edit-calories"
+          type="text"
+          inputmode="numeric"
+          bind:value={editCalories}
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label for="edit-sets" class="block text-sm font-medium text-stone-700">
+        Series
+        <input
+          id="edit-sets"
+          type="text"
+          inputmode="numeric"
+          bind:value={editSets}
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+    </div>
+
+    {#if editError}
+      <p role="alert" class="mt-3 text-sm text-red-700">{editError}</p>
+    {/if}
+
+    <div class="mt-5 flex justify-end gap-2">
+      <button
+        type="button"
+        onclick={closeEdit}
+        class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
+      >
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        disabled={savingEdit}
+        class="rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {savingEdit ? 'Guardando…' : 'Guardar'}
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<dialog
+  bind:this={deleteDialog}
+  class="m-auto w-[min(92vw,28rem)] rounded-2xl border border-stone-200 bg-white p-0 shadow-xl backdrop:bg-stone-900/40"
+  aria-labelledby="delete-activity-title"
+>
+  <div class="p-5">
+    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-red-600">
+      Eliminar actividad
+    </p>
+    <h2 id="delete-activity-title" class="mt-1 text-lg font-semibold text-stone-900">
+      ¿Eliminar {deleteTarget?.sport_name ?? 'actividad'}?
+    </h2>
+    <p class="mt-2 text-sm text-stone-600">
+      Del {formatDateTime(deleteTarget?.started_at ?? null)}. Dejará de aparecer en
+      el listado y la sincronización no la revivirá.
+    </p>
+
+    {#if deleteError}
+      <p role="alert" class="mt-3 text-sm text-red-700">{deleteError}</p>
+    {/if}
+
+    <div class="mt-5 flex justify-end gap-2">
+      <button
+        type="button"
+        onclick={closeDelete}
+        class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
+      >
+        Cancelar
+      </button>
+      <button
+        type="button"
+        onclick={() => void confirmDelete()}
+        disabled={deleting}
+        class="rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {deleting ? 'Eliminando…' : 'Eliminar'}
+      </button>
+    </div>
+  </div>
+</dialog>
 
 <dialog
   bind:this={dialog}

@@ -102,6 +102,10 @@ class Activity(Base):
     calories: Mapped[int | None] = mapped_column(Integer, nullable=True)
     sets: Mapped[int | None] = mapped_column(Integer, nullable=True)
     source: Mapped[str] = mapped_column(String(32), default="coros")
+    manual_override: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     raw_payload_id: Mapped[int | None] = mapped_column(
         ForeignKey("coros_raw_payload.id", ondelete="SET NULL"), nullable=True
     )

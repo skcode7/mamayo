@@ -31,6 +31,8 @@ class ActivityRepository:
                 sport_name=record.sport_name,
             )
             self.session.add(row)
+        elif row.manual_override or row.deleted_at is not None:
+            return row, False
 
         row.sport_name = record.sport_name
         row.location = record.location
@@ -48,6 +50,46 @@ class ActivityRepository:
         self.session.refresh(row)
         return row, created
 
+    def update(self, activity_id: int, values: dict) -> Activity | None:
+        row = self.get(activity_id)
+        if row is None:
+            return None
+        allowed = {
+            "sport_name",
+            "location",
+            "started_at",
+            "ended_at",
+            "duration_seconds",
+            "distance_meters",
+            "avg_hr",
+            "calories",
+            "sets",
+        }
+        for key, value in values.items():
+            if key in allowed:
+                setattr(row, key, value)
+        if "distance_meters" in values or "duration_seconds" in values:
+            if row.distance_meters and row.duration_seconds:
+                row.avg_pace_seconds_per_km = round(
+                    row.duration_seconds / (row.distance_meters / 1000)
+                )
+            else:
+                row.avg_pace_seconds_per_km = None
+        row.manual_override = True
+        row.updated_at = utcnow()
+        self.session.commit()
+        self.session.refresh(row)
+        return row
+
+    def soft_delete(self, activity_id: int) -> bool:
+        row = self.get(activity_id)
+        if row is None:
+            return False
+        row.deleted_at = utcnow()
+        row.updated_at = utcnow()
+        self.session.commit()
+        return True
+
     def list(
         self,
         *,
@@ -57,7 +99,7 @@ class ActivityRepository:
         to_date: date | None = None,
         sport_type: int | None = None,
     ) -> tuple[list[Activity], int]:
-        filters = []
+        filters = [Activity.deleted_at.is_(None)]
         if from_date is not None:
             filters.append(
                 Activity.started_at
@@ -87,7 +129,7 @@ class ActivityRepository:
     def get(self, activity_id: int) -> Activity | None:
         return self.session.scalar(
             select(Activity)
-            .where(Activity.id == activity_id)
+            .where(Activity.id == activity_id, Activity.deleted_at.is_(None))
             .options(selectinload(Activity.file))
         )
 

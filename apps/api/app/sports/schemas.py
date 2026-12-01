@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from ..models import Activity, SyncRun
 
@@ -48,6 +48,20 @@ class ActivityList(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class ActivityUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sport_name: str | None = Field(default=None, min_length=1, max_length=128)
+    location: str | None = Field(default=None, max_length=255)
+    started_at: datetime | None = None
+    ended_at: datetime | None = None
+    duration_seconds: int | None = Field(default=None, ge=0)
+    distance_meters: int | None = Field(default=None, ge=0)
+    avg_hr: int | None = Field(default=None, ge=0)
+    calories: int | None = Field(default=None, ge=0)
+    sets: int | None = Field(default=None, ge=0)
 
 
 class SyncRead(BaseModel):

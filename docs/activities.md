@@ -1,0 +1,61 @@
+# Actividades
+
+Listado y gestión de las actividades migradas desde COROS. El alta manual de
+actividades externas todavía no está incluida.
+
+## Endpoints
+
+| Método | Ruta | Uso |
+|---|---|---|
+| GET | `/activities` | Listado paginado |
+| GET | `/activities/{id}` | Detalle normalizado |
+| PATCH | `/activities/{id}` | Editar datos normalizados |
+| DELETE | `/activities/{id}` | Borrado lógico |
+| GET | `/activities/{id}/fit` | URL firmada del FIT |
+
+```bash
+curl "http://localhost:8000/activities?limit=20&offset=0"
+curl "http://localhost:8000/activities/1"
+curl -X PATCH "http://localhost:8000/activities/1" \
+  -H "Content-Type: application/json" \
+  -d '{"sport_name":"Trote suave","location":"Parque","distance_meters":10000,"duration_seconds":3600}'
+curl -X DELETE "http://localhost:8000/activities/1"
+```
+
+## Edición
+
+Campos editables: `sport_name`, `location`, `started_at`, `ended_at`,
+`duration_seconds`, `distance_meters`, `avg_hr`, `calories` y `sets`.
+
+- `external_id` y `sport_type` son inmutables; enviarlos responde `422`.
+- Si cambian distancia y duración, se recalcula el ritmo.
+- Una edición marca `manual_override=true`.
+- La sincronización de COROS no sobrescribe una actividad con `manual_override`;
+  conserva los valores editados.
+
+El costo es que esa actividad deja de recibir cambios de COROS. Si se quiere volver
+a la versión de COROS, hoy hay que hacerlo manualmente en la base.
+
+## Borrado lógico
+
+`DELETE /activities/{id}` marca `deleted_at` y responde `204`. La actividad:
+
+- Deja de aparecer en `GET /activities` y en `GET /activities/{id}`.
+- Su FIT responde `404`.
+- No se revive en la próxima sincronización.
+- Conserva la fila y el FIT en la base.
+
+Una segunda eliminación responde `404`. No hay restauración desde la UI todavía.
+
+## UI
+
+En `/activities`, cada fila/card ofrece editar, eliminar, agregar notas y análisis con
+IA. Editar abre un formulario con los campos permitidos; eliminar pide confirmación.
+Después de guardar o eliminar se recarga la primera página del listado sin recargar el
+navegador. Las notas e IA siguen como “Próximamente”.
+
+## Pendiente
+
+- Alta manual/externa de actividades.
+- Restauración de actividades eliminadas.
+- Notas persistentes y análisis con IA.

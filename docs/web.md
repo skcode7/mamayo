@@ -123,13 +123,18 @@ el deporte como título y tres columnas (fecha, distancia y ritmo). Usa paginaci
 servidor con `GET /activities?limit=20&offset=N`, “Cargar más” e infinite scrolling
 con la misma mecánica que competencias.
 
-Cada fila tiene dos acciones:
+Cada fila tiene cuatro acciones:
 
+- **Editar:** abre un formulario con deporte, ubicación, fecha, distancia, duración,
+  FC, calorías y series. Al guardar se marca `manual_override` y el sync no pisa los
+  cambios.
+- **Eliminar:** pide confirmación y hace un borrado lógico; la actividad deja de
+  aparecer y el sync no la revive.
 - **Agregar notas:** abre un diálogo “Próximamente”; no pide micrófono ni guarda.
 - **Análisis con IA:** abre un diálogo “Próximamente”; no llama a ningún proveedor.
 
-El CRUD completo, la persistencia de notas y el análisis real quedan para cambios
-posteriores. La ruta ya es el destino interno de “Ver todas” del dashboard.
+El alta manual, la restauración de eliminadas, las notas y el análisis real quedan
+para cambios posteriores. Ver [`docs/activities.md`](activities.md).
 
 ## Acciones flotantes
 
@@ -160,6 +165,7 @@ Incluido:
 - Dashboard de solo lectura.
 - Objetivo semanal de running con progreso y semana anterior.
 - Tablas paginadas de competencias y actividades con infinite scrolling.
+- Edición y borrado lógico de actividades migradas.
 - Acciones de notas e IA como entry points visuales en actividades.
 - SPA estática y PWA instalable.
 - Cliente tipado desde OpenAPI.
@@ -167,7 +173,8 @@ Incluido:
 Fuera de este cambio:
 
 - Autenticación, multiusuario y gestión de sesión.
-- CRUD de actividades, historial, calendario, diario, gráficos y coach.
+- Alta manual de actividades y restauración de eliminadas.
+- Historial, calendario, diario, gráficos y coach.
 - Grabación de notas, transcripción y planificación con IA.
 - Escrituras offline, Dexie, cola de sincronización y push.
 - Dockerfile, nginx y despliegue en Coolify.
