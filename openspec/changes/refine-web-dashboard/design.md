@@ -55,12 +55,22 @@ Se usa `training.upcoming[0]` para la tarjeta. El enlace “Ver todos” apunta 
 `https://t.coros.com/admin/views/activities`. Todos usan `target="_blank"` y
 `rel="noopener noreferrer"`.
 
-### Página interna de competencias
+### Página interna de competencias paginada
 
-`/competitions` usa el cliente tipado para `GET /competitions?limit=100`. Es una
-página de solo lectura con una tabla/lista responsive y un enlace de vuelta al
-dashboard. Si hay más de 100 competencias, la paginación queda para un cambio
-posterior; el historial personal esperado está muy por debajo de ese límite.
+`/competitions` usa el cliente tipado para `GET /competitions?limit=20&offset=N`. La
+página mantiene `items`, `total`, `loading`, `loadingMore` y los errores de la
+primera página y de las siguientes. “Cargar más” y un `IntersectionObserver` sobre
+un centinela al final de la tabla llaman a la misma función; un guard evita
+solicitudes simultáneas y las filas se agregan por `id` para no duplicar. Al llegar
+a `total` se oculta la acción y se deja de observar. El offset se toma de la
+cantidad ya cargada, no de un contador independiente.
+
+La API ya expone `limit`/`offset` en los endpoints de listado; no se agrega
+paginación nueva en el backend. Las próximas tablas de la web (historial, salud)
+deberán reutilizar este patrón en lugar de pedir todos los datos.
+
+La tabla es semántica y tiene scroll horizontal en móvil; el encabezado y las filas
+muestran fecha, competencia, disciplina, distancia, tiempo y ritmo.
 
 ### Acciones flotantes como entry points
 
@@ -72,8 +82,9 @@ principal recibe padding inferior para que los botones no tapen la última secci
 ### Verificación
 
 `pnpm check` y `pnpm build` para tipos y bundle. Playwright para comprobar hrefs,
-la ruta `/competitions`, los umbrales, los estados y los mensajes de las acciones.
-No se agregan tests unitarios de frontend en este cambio.
+la ruta `/competitions`, la paginación con “Cargar más” e infinite scrolling, los
+umbrales, los estados y los mensajes de las acciones. No se agregan tests unitarios
+de frontend en este cambio.
 
 ## Risks / Trade-offs
 
@@ -83,8 +94,8 @@ No se agregan tests unitarios de frontend en este cambio.
   constantes y tests.
 - **Botones flotantes pueden tapar contenido** → padding inferior y diálogo con
   cierre por teclado.
-- **“Ver todas” de competencias limitado a 100** → suficiente para el historial
-  personal; paginación en un cambio posterior si hace falta.
+- **“Cargar más” e infinite scrolling** → un guard de carga y offset por cantidad
+  cargada evitan duplicados; el botón queda como respaldo del observer.
 - **Umbrales clínicos percibidos** → se presentan como señal descriptiva, no
   diagnóstico; el detalle sigue en COROS.
 

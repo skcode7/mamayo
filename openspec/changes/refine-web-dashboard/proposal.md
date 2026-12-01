@@ -18,7 +18,8 @@ entrada claros para notas y planificación con IA.
 - Agregar un botón en el encabezado que abra el dashboard de COROS.
 - Agregar “Ver todas” en actividades recientes hacia COROS y en competencias
   recientes hacia una página interna.
-- Crear `/competitions` con el listado completo de competencias.
+- Crear `/competitions` con una tabla paginada en servidor, infinite scrolling y
+  acción “Cargar más”. El listado no se carga completo de una vez.
 - Agregar dos botones flotantes: grabar notas y entrar a planificación con IA.
   En esta iteración son entry points visuales que muestran “Próximamente”; no graban
   audio ni ejecutan IA.

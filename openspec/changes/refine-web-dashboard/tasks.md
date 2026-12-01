@@ -9,7 +9,8 @@
 ## 2. Atajos y navegación
 
 - [ ] 2.1 Agregar el botón de COROS en el encabezado y los enlaces “Ver todos” de próximo workout y actividades recientes; verificar URL, pestaña nueva y `rel="noopener noreferrer"`.
-- [ ] 2.2 Agregar “Ver todas” en competencias, la función de cliente para `GET /competitions` y la ruta `/competitions`; verificar listado, vacío, error, reintento y vuelta al dashboard.
+- [ ] 2.2 Agregar “Ver todas” en competencias, la función de cliente para `GET /competitions` y la ruta `/competitions` con tabla semántica y primera página vía `limit`/`offset`; verificar filas, vacío, error y vuelta al dashboard.
+- [ ] 2.3 Implementar “Cargar más” e infinite scrolling con `IntersectionObserver`, guard de carga y offset por cantidad cargada; verificar que agregue páginas sin duplicados, que conserve filas si falla una página y que se detenga al llegar al total.
 
 ## 3. Acciones flotantes
 
@@ -17,9 +18,9 @@
 
 ## 4. Documentación y verificación final
 
-- [ ] 4.1 Actualizar `docs/web.md`, `apps/web/README.md` y el README principal con el dashboard conciso, los atajos, `/competitions` y las acciones pendientes; verificar que los comandos y rutas documentados existan.
+- [ ] 4.1 Actualizar `docs/web.md`, `apps/web/README.md` y el README principal con el dashboard conciso, los atajos, la tabla paginada de `/competitions` y las acciones pendientes; verificar que los comandos y rutas documentados existan.
 - [ ] 4.2 Ejecutar `pnpm check` y `pnpm build`; verificar que no haya errores de tipos ni de build.
-- [ ] 4.3 Ejecutar las verificaciones de Playwright para enlaces, umbrales, ruta de competencias, estados y acciones flotantes; verificar que todas pasen.
+- [ ] 4.3 Ejecutar las verificaciones de Playwright para enlaces, umbrales, ruta de competencias, paginación, estados y acciones flotantes; verificar que todas pasen.
 - [ ] 4.4 Verificar que la PWA siga sirviendo el shell, el manifest y el service worker después de los cambios.
 - [ ] 4.5 Ejecutar `openspec validate refine-web-dashboard --strict` y verificar que el cambio es válido.
 
