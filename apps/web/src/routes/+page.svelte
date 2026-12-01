@@ -9,19 +9,24 @@
   import ActivityRow from '$lib/components/ActivityRow.svelte';
   import CompetitionRow from '$lib/components/CompetitionRow.svelte';
   import EmptyNote from '$lib/components/EmptyNote.svelte';
+  import FloatingActions from '$lib/components/FloatingActions.svelte';
+  import NextWorkoutCard from '$lib/components/NextWorkoutCard.svelte';
   import Section from '$lib/components/Section.svelte';
   import StatCard from '$lib/components/StatCard.svelte';
-  import WorkoutRow from '$lib/components/WorkoutRow.svelte';
   import {
-    EMPTY,
-    formatDate,
+    COROS_ACTIVITIES_URL,
+    COROS_DASHBOARD_URL,
+    HRV_LOW_MS,
+    SLEEP_LOW_MINUTES,
+    runningDistance
+  } from '$lib/dashboard';
+  import {
     formatDateTime,
     formatDistance,
     formatDuration,
     formatHeartRate,
     formatMetric,
     formatPace,
-    formatPercent,
     formatRange
   } from '$lib/format';
 
@@ -42,6 +47,19 @@
       summary.training.active_plan === null &&
       summary.training.upcoming.length === 0 &&
       summary.competitions.recent.length === 0
+  );
+
+  let nextWorkout = $derived(summary?.training.upcoming[0] ?? null);
+  let sleepAverage = $derived(
+    summary?.health.averages.sleep_total_minutes ?? null
+  );
+  let hrvAverage = $derived(summary?.health.averages.hrv_avg_ms ?? null);
+  let sleepLow = $derived(
+    sleepAverage !== null && sleepAverage < SLEEP_LOW_MINUTES
+  );
+  let hrvLow = $derived(hrvAverage !== null && hrvAverage < HRV_LOW_MS);
+  let runningMeters = $derived(
+    summary ? runningDistance(summary.activities.by_sport) : 0
   );
 
   async function load() {
@@ -148,11 +166,19 @@
         >
           {loading ? 'Actualizando…' : 'Actualizar'}
         </button>
+        <a
+          href={COROS_DASHBOARD_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="rounded-xl bg-stone-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-stone-800"
+        >
+          Abrir COROS
+        </a>
       </div>
     </div>
   </header>
 
-  <main class="mx-auto max-w-6xl space-y-6 px-4 py-6">
+  <main class="mx-auto max-w-6xl space-y-6 px-4 py-6 pb-28">
     {#if !online}
       <div
         role="status"
@@ -182,6 +208,13 @@
       <div class="space-y-6" aria-hidden="true">
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {#each [1, 2, 3, 4] as block (block)}
+            <div
+              class="h-28 animate-pulse rounded-2xl border border-stone-200 bg-white"
+            ></div>
+          {/each}
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {#each [5, 6, 7, 8] as block (block)}
             <div
               class="h-28 animate-pulse rounded-2xl border border-stone-200 bg-white"
             ></div>
@@ -219,7 +252,7 @@
         <StatCard
           label="Actividades"
           value={String(summary.activities.count)}
-          hint="{summary.activities.by_sport.length} deportes"
+          hint="En el periodo"
         />
         <StatCard
           label="Distancia"
@@ -238,35 +271,38 @@
         />
       </div>
 
-      <Section title="Por deporte" subtitle="Sesiones y distancia del periodo">
-        {#if summary.activities.by_sport.length}
-          <ul class="divide-y divide-stone-100">
-            {#each summary.activities.by_sport as sport (sport.sport_type)}
-              <li class="flex items-center justify-between gap-4 py-2">
-                <div class="min-w-0">
-                  <p class="truncate font-medium text-stone-900">
-                    {sport.sport_name}
-                  </p>
-                  <p class="text-sm text-stone-500">
-                    {sport.count}
-                    {sport.count === 1 ? 'sesión' : 'sesiones'}
-                  </p>
-                </div>
-                <p class="tabular shrink-0 text-sm text-stone-600">
-                  {formatDistance(sport.distance_meters)}
-                </p>
-              </li>
-            {/each}
-          </ul>
-        {:else}
-          <EmptyNote text="Sin actividades en este periodo." />
-        {/if}
-      </Section>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <NextWorkoutCard workout={nextWorkout} />
+        <StatCard
+          label="Sueño promedio"
+          value={formatDuration(
+            sleepAverage === null ? null : sleepAverage * 60
+          )}
+          hint="Promedio del periodo"
+          tone={sleepLow ? 'danger' : 'default'}
+          badge={sleepLow ? 'Bajo' : ''}
+        />
+        <StatCard
+          label="VFC/HRV promedio"
+          value={formatMetric(hrvAverage, 'ms')}
+          hint="Promedio del periodo"
+          tone={hrvLow ? 'danger' : 'default'}
+          badge={hrvLow ? 'Bajo' : ''}
+        />
+        <StatCard
+          label="Running"
+          value={formatDistance(runningMeters)}
+          hint="Distancia del periodo"
+        />
+      </div>
 
       <div class="grid gap-6 lg:grid-cols-2">
         <Section
           title="Actividades recientes"
           subtitle="Las últimas cinco, aunque estén fuera del periodo"
+          actionLabel="Ver todas"
+          actionHref={COROS_ACTIVITIES_URL}
+          external
         >
           {#if summary.activities.recent.length}
             <ul>
@@ -280,125 +316,10 @@
         </Section>
 
         <Section
-          title="Salud"
-          subtitle={summary.health.latest
-            ? `Último registro: ${formatDate(summary.health.latest.date)}`
-            : 'Sin registros de salud en el periodo'}
-        >
-          {#if summary.health.latest}
-            {@const latest = summary.health.latest}
-            <dl class="grid grid-cols-2 gap-3 text-sm">
-              <div class="rounded-xl bg-stone-50 p-3">
-                <dt class="text-stone-500">HRV</dt>
-                <dd class="tabular mt-1 font-medium text-stone-900">
-                  {formatMetric(latest.hrv_avg_ms, 'ms')}
-                </dd>
-              </div>
-              <div class="rounded-xl bg-stone-50 p-3">
-                <dt class="text-stone-500">FC en reposo</dt>
-                <dd class="tabular mt-1 font-medium text-stone-900">
-                  {formatHeartRate(latest.resting_hr)}
-                </dd>
-              </div>
-              <div class="rounded-xl bg-stone-50 p-3">
-                <dt class="text-stone-500">Sueño</dt>
-                <dd class="tabular mt-1 font-medium text-stone-900">
-                  {formatDuration(latest.sleep_total_minutes == null
-                    ? null
-                    : latest.sleep_total_minutes * 60)}
-                </dd>
-              </div>
-              <div class="rounded-xl bg-stone-50 p-3">
-                <dt class="text-stone-500">Recuperación</dt>
-                <dd class="tabular mt-1 font-medium text-stone-900">
-                  {formatPercent(latest.recovery_pct)}
-                </dd>
-              </div>
-              <div class="rounded-xl bg-stone-50 p-3">
-                <dt class="text-stone-500">Estrés</dt>
-                <dd class="tabular mt-1 font-medium text-stone-900">
-                  {latest.stress_avg ?? EMPTY}
-                </dd>
-              </div>
-              <div class="rounded-xl bg-stone-50 p-3">
-                <dt class="text-stone-500">Score de sueño</dt>
-                <dd class="tabular mt-1 font-medium text-stone-900">
-                  {latest.sleep_score ?? EMPTY}
-                </dd>
-              </div>
-            </dl>
-            <div class="mt-4 rounded-xl border border-stone-100 p-3">
-              <p class="text-xs font-medium uppercase tracking-wide text-stone-500">
-                Promedios del periodo
-              </p>
-              <dl class="mt-2 grid grid-cols-2 gap-2 text-sm text-stone-600">
-                <div class="flex justify-between gap-2">
-                  <dt>HRV</dt>
-                  <dd class="tabular">
-                    {formatMetric(summary.health.averages.hrv_avg_ms, 'ms')}
-                  </dd>
-                </div>
-                <div class="flex justify-between gap-2">
-                  <dt>FC reposo</dt>
-                  <dd class="tabular">
-                    {formatHeartRate(summary.health.averages.resting_hr)}
-                  </dd>
-                </div>
-                <div class="flex justify-between gap-2">
-                  <dt>Sueño</dt>
-                  <dd class="tabular">
-                    {formatDuration(summary.health.averages.sleep_total_minutes ==
-                    null
-                      ? null
-                      : summary.health.averages.sleep_total_minutes * 60)}
-                  </dd>
-                </div>
-                <div class="flex justify-between gap-2">
-                  <dt>Recuperación</dt>
-                  <dd class="tabular">
-                    {formatPercent(summary.health.averages.recovery_pct)}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          {:else}
-            <EmptyNote text="No hay salud registrada en este periodo." />
-          {/if}
-        </Section>
-      </div>
-
-      <div class="grid gap-6 lg:grid-cols-2">
-        <Section
-          title="Plan y próximas sesiones"
-          subtitle={summary.training.active_plan
-            ? `${summary.training.active_plan.name} · ${summary.training.active_plan.status ?? ''}`
-            : 'Sin plan en progreso'}
-        >
-          {#if summary.training.active_plan}
-            {@const plan = summary.training.active_plan}
-            <div class="mb-3 rounded-xl bg-stone-50 p-3 text-sm">
-              <p class="font-medium text-stone-900">{plan.name}</p>
-              <p class="mt-1 text-stone-500">
-                {formatDate(plan.start_date)} – {formatDate(plan.end_date)}
-                · {plan.weeks ?? EMPTY} semanas
-              </p>
-            </div>
-          {/if}
-
-          {#if summary.training.upcoming.length}
-            <ul>
-              {#each summary.training.upcoming as workout (workout.id)}
-                <WorkoutRow {workout} />
-              {/each}
-            </ul>
-          {:else}
-            <EmptyNote text="No hay sesiones agendadas desde hoy." />
-          {/if}
-        </Section>
-
-        <Section
           title="Competencias recientes"
           subtitle="Las últimas tres, aunque estén fuera del periodo"
+          actionLabel="Ver todas"
+          actionHref="/competitions"
         >
           {#if summary.competitions.recent.length}
             <ul>
@@ -417,4 +338,6 @@
   <footer class="border-t border-stone-200 py-6 text-center text-xs text-stone-400">
     Mamayo · datos de tu cuenta
   </footer>
+
+  <FloatingActions />
 </div>

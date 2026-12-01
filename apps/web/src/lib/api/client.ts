@@ -8,6 +8,8 @@ export type ActivitySummary = components['schemas']['ActivitySummary'];
 export type ScheduledWorkoutSummary =
   components['schemas']['ScheduledWorkoutSummary'];
 export type CompetitionSummary = components['schemas']['CompetitionSummary'];
+export type Competition = components['schemas']['CompetitionRead'];
+export type CompetitionPage = components['schemas']['CompetitionList'];
 
 export const apiBaseUrl = (
   env.PUBLIC_API_URL || 'http://localhost:8000'
@@ -30,6 +32,29 @@ export async function fetchDashboardSummary(
 ): Promise<DashboardSummary> {
   const { data, response } = await client.GET('/dashboard/summary', {
     params: { query: { days } }
+  });
+
+  if (!response.ok) {
+    throw new ApiError(
+      `La API respondió ${response.status}. Revisá que esté disponible en ${apiBaseUrl}.`,
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError(
+      'La API devolvió una respuesta vacía.',
+      response.status
+    );
+  }
+  return data;
+}
+
+export async function fetchCompetitions(
+  limit: number,
+  offset: number
+): Promise<CompetitionPage> {
+  const { data, response } = await client.GET('/competitions', {
+    params: { query: { limit, offset } }
   });
 
   if (!response.ok) {

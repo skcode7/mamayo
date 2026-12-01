@@ -1,7 +1,7 @@
 # Mamayo Web
 
-PWA en SvelteKit que muestra el resumen deportivo. Consume la API de Mamayo y no
-guarda datos personales en caché.
+PWA en SvelteKit que muestra el resumen deportivo y el listado de competencias.
+Consume la API de Mamayo y no guarda datos personales en caché.
 
 ## Requisitos
 
@@ -41,13 +41,28 @@ cuando cambie el contrato.
 src/
 ├── lib/
 │   ├── api/          # cliente openapi-fetch y schema generado
-│   ├── components/   # tarjetas, secciones y filas
+│   ├── components/   # tarjetas, secciones, acciones y filas
+│   ├── dashboard.ts  # URLs de COROS, tipos de running y umbrales
 │   └── format.ts     # distancias, tiempos, ritmos y fechas
 └── routes/
     ├── +layout.svelte
     ├── +layout.ts
-    └── +page.svelte  # dashboard
+    ├── +page.svelte              # dashboard
+    └── competitions/+page.svelte # tabla paginada
 ```
+
+## Dashboard y competencias
+
+El dashboard muestra dos grupos de cuatro métricas, actividades recientes y
+competencias recientes. Los enlaces abren COROS o `/competitions` en una pestaña
+nueva cuando corresponde.
+
+`/competitions` usa paginación de servidor (`limit`/`offset`), “Cargar más” e
+infinite scrolling. Las páginas se acumulan sin duplicados y se detienen al llegar
+al total.
+
+Las acciones flotantes de notas y planificación IA son entry points visuales:
+muestran “Próximamente” y no graban audio ni inician sesiones.
 
 ## PWA
 
@@ -69,7 +84,8 @@ producción.
 
 ## Alcance actual
 
-- Solo dashboard de lectura.
+- Dashboard de lectura y tabla paginada de competencias.
+- Acciones de notas e IA como entry points visuales.
 - Sin autenticación ni multiusuario.
-- Sin escrituras offline, Dexie, historial, gráficos ni push.
+- Sin grabación, transcripción, escrituras offline, Dexie, historial, gráficos ni push.
 - Sin Dockerfile/nginx; el despliegue se agrega en un cambio posterior.

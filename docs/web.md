@@ -1,8 +1,8 @@
 # Web
 
-PWA en SvelteKit que muestra el resumen deportivo de `GET /dashboard/summary`.
-Es la primera pantalla de la plataforma; el resto de las rutas se agregan en cambios
-posteriores.
+PWA en SvelteKit que muestra el resumen deportivo de `GET /dashboard/summary` y el
+listado de competencias. Es la primera superficie de la plataforma; el resto de las
+rutas se agregan en cambios posteriores.
 
 ## Requisitos
 
@@ -61,13 +61,51 @@ pnpm generate:api
 
 - Periodo predeterminado: 28 días.
 - Selector: 7, 28 o 90 días.
-- Secciones: actividades y desglose por deporte, actividades recientes, salud y
-  promedios, plan activo y próximas sesiones, competencias recientes.
+- Primer grupo: actividades, distancia, duración y ritmo promedio.
+- Segundo grupo: próximo workout, sueño promedio, VFC/HRV promedio y distancia de
+  running del periodo.
+- El sueño menor a 7 h y la VFC/HRV menor a 50 ms se muestran en rojo con la
+  etiqueta “Bajo”.
+- Listas: actividades recientes y competencias recientes.
 - Estados: carga, error con reintento, base vacía y sin conexión.
 - Los valores nulos se muestran con `—`, no como cero.
 
+Los atajos abren COROS en una pestaña nueva:
+
+| Acción | Destino |
+|---|---|
+| Abrir COROS | `https://t.coros.com/admin/views/dash-board` |
+| Ver todos (próximo workout) | `https://t.coros.com/admin/views/schedule` |
+| Ver todas (actividades) | `https://t.coros.com/admin/views/activities` |
+| Ver todas (competencias) | `/competitions` |
+
 Los datos se piden en cada consulta. No se cachean respuestas de la API porque son
 datos personales y el dashboard prioriza frescura.
+
+## Competencias
+
+`/competitions` muestra una tabla de solo lectura con fecha, competencia, disciplina,
+distancia, tiempo y ritmo. Usa paginación de servidor con `GET
+/competitions?limit=20&offset=N`:
+
+- Al abrir solicita la primera página.
+- “Cargar más” e infinite scrolling piden la siguiente página.
+- Las filas se acumulan sin duplicados.
+- Al llegar al total se oculta “Cargar más” y se detiene el observer.
+- Si falla una página adicional, se conservan las filas y se ofrece reintentar.
+
+La API ya expone `limit` y `offset` en los endpoints de listado. Las próximas tablas
+de la web deben reutilizar este patrón y no pedir todos los datos de una vez.
+
+## Acciones flotantes
+
+El dashboard muestra dos botones fijos:
+
+- **Grabar notas:** abre un diálogo “Próximamente”; no pide micrófono ni graba.
+- **Planificación con IA:** abre un diálogo “Próximamente”; no inicia sesiones ni
+  consulta proveedores de IA.
+
+La grabación real y el coach quedan para cambios del Hito 3.
 
 ## PWA
 
@@ -86,6 +124,7 @@ sin conexión usa el estado del navegador y no bloquea el shell.
 Incluido:
 
 - Dashboard de solo lectura.
+- Tabla paginada de competencias con infinite scrolling.
 - SPA estática y PWA instalable.
 - Cliente tipado desde OpenAPI.
 
@@ -93,6 +132,7 @@ Fuera de este cambio:
 
 - Autenticación, multiusuario y gestión de sesión.
 - Historial, calendario, diario, gráficos y coach.
+- Grabación de notas, transcripción y planificación con IA.
 - Escrituras offline, Dexie, cola de sincronización y push.
 - Dockerfile, nginx y despliegue en Coolify.
 
