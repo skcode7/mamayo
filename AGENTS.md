@@ -23,6 +23,11 @@ está en `README.md`; no repetirlo aquí.
 - Al actualizar este archivo, no duplicar contenido del README: enlazar a la
   sección correspondiente.
 
+## Idioma
+
+- Escribir la interfaz, los mensajes y la documentación en español de Ecuador: tú
+  (define, quieres, revisa), no voseo (definí, querés).
+
 ## Interfaz
 
 - Priorizar interfaces limpias y bien organizadas: jerarquía visual clara, secciones
