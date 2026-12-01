@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ScheduledWorkoutSummary } from '$lib/api/client';
-  import { COROS_SCHEDULE_URL } from '$lib/dashboard';
+  import { COROS_SCHEDULE_URL, scheduledWorkoutLabel } from '$lib/dashboard';
   import { formatDate, formatDuration } from '$lib/format';
 
   let { workout }: { workout: ScheduledWorkoutSummary | null } = $props();
@@ -12,7 +12,7 @@
   </p>
   {#if workout}
     <p class="mt-2 truncate text-lg font-semibold text-stone-900">
-      {workout.name}
+      {scheduledWorkoutLabel(workout.name, workout.sport_type)}
     </p>
     <p class="mt-1 text-sm text-stone-500">
       {formatDate(workout.date)}

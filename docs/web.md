@@ -64,6 +64,8 @@ pnpm generate:api
 - Primer grupo: actividades, distancia, duración y ritmo promedio.
 - Segundo grupo: próximo workout, sueño promedio, VFC/HRV promedio y distancia de
   running del periodo.
+- Si el MCP devuelve solo un código para el próximo workout, la tarjeta muestra el
+  deporte (`Strength`) como fallback; no inventa una descripción.
 - El sueño menor a 7 h y la VFC/HRV menor a 50 ms se muestran en rojo con la
   etiqueta “Bajo”.
 - Listas: actividades recientes (3) y competencias recientes (3).
