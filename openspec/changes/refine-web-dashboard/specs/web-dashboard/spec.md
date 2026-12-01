@@ -5,9 +5,10 @@
 ### Requirement: Secciones del dashboard
 
 La pantalla SHALL mostrar dos grupos de métricas clave y las listas de actividades y
-competencias recientes. No SHALL mostrar el desglose por deporte, el detalle de salud
-ni la sección de plan y próximas sesiones. Los valores ausentes SHALL mostrarse con un
-marcador vacío, no como cero.
+competencias recientes. La lista de actividades SHALL mostrar tres elementos y su
+enlace “Ver todas” SHALL navegar a la ruta interna `/activities`. No SHALL mostrar el
+desglose por deporte, el detalle de salud ni la sección de plan y próximas sesiones.
+Los valores ausentes SHALL mostrarse con un marcador vacío, no como cero.
 
 #### Scenario: Datos disponibles
 
@@ -20,6 +21,12 @@ marcador vacío, no como cero.
 - **WHEN** la API devuelve datos
 - **THEN** la pantalla muestra el primer grupo con actividades, distancia, duración y ritmo
 - **AND** muestra el segundo grupo con próximo workout, sueño, VFC/HRV y distancia de running
+
+#### Scenario: Actividades recientes
+
+- **WHEN** la API devuelve más de tres actividades recientes
+- **THEN** el dashboard muestra solo las tres más recientes
+- **AND** “Ver todas” navega a `/activities`
 
 #### Scenario: Secciones retiradas
 
@@ -70,9 +77,9 @@ resaltarse en rojo cuando sea menor a 7 horas y la VFC/HRV cuando sea menor a 50
 
 ### Requirement: Atajos a COROS
 
-La interfaz SHALL ofrecer atajos al dashboard, al calendario y a las actividades de
-COROS. Los atajos SHALL abrir en una pestaña nueva con `rel="noopener noreferrer"` y
-no SHALL requerir una sesión propia de la plataforma.
+La interfaz SHALL ofrecer atajos al dashboard y al calendario de COROS. Los atajos
+SHALL abrir en una pestaña nueva con `rel="noopener noreferrer"` y no SHALL requerir
+una sesión propia de la plataforma.
 
 #### Scenario: Dashboard de COROS
 
@@ -83,11 +90,6 @@ no SHALL requerir una sesión propia de la plataforma.
 
 - **WHEN** el usuario activa “Ver todos” en el próximo workout
 - **THEN** se abre `https://t.coros.com/admin/views/schedule` en una pestaña nueva
-
-#### Scenario: Actividades de COROS
-
-- **WHEN** el usuario activa “Ver todas” en actividades recientes
-- **THEN** se abre `https://t.coros.com/admin/views/activities` en una pestaña nueva
 
 ### Requirement: Acciones flotantes
 

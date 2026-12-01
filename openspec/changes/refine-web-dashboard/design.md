@@ -12,13 +12,14 @@ resumen ya incluye `by_sport`, `health.averages` y `training.upcoming`. Ver
 **Goals:**
 
 - Reducir el dashboard a dos grupos de cuatro métricas y dos listas.
-- Ofrecer atajos claros a COROS y una página interna de competencias.
+- Ofrecer atajos claros a COROS y páginas internas de competencias y actividades.
 - Dejar visibles, pero no funcionales, las acciones de notas e IA.
 
 **Non-Goals:**
 
 - Grabar audio, transcribir, enviar notas o ejecutar un coach de IA.
-- Crear notas, planes o competencias desde la web.
+- Crear notas, planes, competencias o actividades desde la web.
+- CRUD de actividades en esta iteración; solo el listado y los entry points.
 - Cambiar la API, el esquema o las dependencias.
 - Autenticación o sesión propia de la plataforma.
 
@@ -51,26 +52,37 @@ consideran bajos.
 
 Se usa `training.upcoming[0]` para la tarjeta. El enlace “Ver todos” apunta a
 `https://t.coros.com/admin/views/schedule`. El botón del encabezado abre
-`https://t.coros.com/admin/views/dash-board` y el de actividades recientes abre
-`https://t.coros.com/admin/views/activities`. Todos usan `target="_blank"` y
+`https://t.coros.com/admin/views/dash-board`. Ambos usan `target="_blank"` y
 `rel="noopener noreferrer"`.
 
-### Página interna de competencias paginada
+Las actividades recientes muestran solo las tres más nuevas y “Ver todas” navega a
+`/activities`, no a COROS. Actividades y competencias tienen páginas internas para
+que el usuario no salga de la plataforma al revisar sus datos migrados.
 
-`/competitions` usa el cliente tipado para `GET /competitions?limit=20&offset=N`. La
+### Tablas internas paginadas
+
+`/competitions` y `/activities` usan el cliente tipado con `limit=20&offset=N`. Cada
 página mantiene `items`, `total`, `loading`, `loadingMore` y los errores de la
-primera página y de las siguientes. “Cargar más” y un `IntersectionObserver` sobre
-un centinela al final de la tabla llaman a la misma función; un guard evita
-solicitudes simultáneas y las filas se agregan por `id` para no duplicar. Al llegar
-a `total` se oculta la acción y se deja de observar. El offset se toma de la
-cantidad ya cargada, no de un contador independiente.
+primera página y de las siguientes. “Cargar más” y un `IntersectionObserver` sobre un
+centinela al final de la tabla llaman a la misma función; un guard evita solicitudes
+simultáneas y las filas se agregan por `id` para no duplicar. Al llegar a `total` se
+oculta la acción y se deja de observar. El offset se toma de la cantidad ya cargada,
+no de un contador independiente.
 
 La API ya expone `limit`/`offset` en los endpoints de listado; no se agrega
 paginación nueva en el backend. Las próximas tablas de la web (historial, salud)
 deberán reutilizar este patrón en lugar de pedir todos los datos.
 
-La tabla es semántica y tiene scroll horizontal en móvil; el encabezado y las filas
-muestran fecha, competencia, disciplina, distancia, tiempo y ritmo.
+Las tablas son semánticas y tienen scroll horizontal en móvil. Competencias muestra
+fecha, nombre, disciplina, distancia, tiempo y ritmo. Actividades muestra fecha,
+deporte, distancia, duración, ritmo, FC y si tiene FIT.
+
+### Acciones por actividad como entry points
+
+Cada fila de `/activities` agrega dos acciones: notas y análisis con IA. Abren un
+diálogo accesible “Próximamente” con el nombre de la actividad. No piden micrófono,
+no guardan notas y no llaman a ningún proveedor de IA. Son la base visual de los
+cambios del Hito 3; el CRUD y la persistencia quedan fuera de este cambio.
 
 ### Acciones flotantes como entry points
 
@@ -82,9 +94,9 @@ principal recibe padding inferior para que los botones no tapen la última secci
 ### Verificación
 
 `pnpm check` y `pnpm build` para tipos y bundle. Playwright para comprobar hrefs,
-la ruta `/competitions`, la paginación con “Cargar más” e infinite scrolling, los
-umbrales, los estados y los mensajes de las acciones. No se agregan tests unitarios
-de frontend en este cambio.
+las rutas `/competitions` y `/activities`, la paginación con “Cargar más” e infinite
+scrolling, los umbrales, los estados y los mensajes de las acciones. No se agregan
+tests unitarios de frontend en este cambio.
 
 ## Risks / Trade-offs
 
@@ -96,6 +108,8 @@ de frontend en este cambio.
   cierre por teclado.
 - **“Cargar más” e infinite scrolling** → un guard de carga y offset por cantidad
   cargada evitan duplicados; el botón queda como respaldo del observer.
+- **Acciones de notas/IA percibidas como funcionales** → el diálogo dice
+  explícitamente “Próximamente”, no pide micrófono y no hace peticiones.
 - **Umbrales clínicos percibidos** → se presentan como señal descriptiva, no
   diagnóstico; el detalle sigue en COROS.
 

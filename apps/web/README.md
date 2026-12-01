@@ -48,21 +48,22 @@ src/
     ├── +layout.svelte
     ├── +layout.ts
     ├── +page.svelte              # dashboard
+    ├── activities/+page.svelte   # tabla paginada
     └── competitions/+page.svelte # tabla paginada
 ```
 
-## Dashboard y competencias
+## Dashboard, actividades y competencias
 
-El dashboard muestra dos grupos de cuatro métricas, actividades recientes y
-competencias recientes. Los enlaces abren COROS o `/competitions` en una pestaña
-nueva cuando corresponde.
+El dashboard muestra dos grupos de cuatro métricas, tres actividades recientes y
+tres competencias recientes. Los enlaces a COROS abren en una pestaña nueva; las
+listas internas navegan a `/activities` y `/competitions`.
 
-`/competitions` usa paginación de servidor (`limit`/`offset`), “Cargar más” e
-infinite scrolling. Las páginas se acumulan sin duplicados y se detienen al llegar
-al total.
+Ambas tablas usan paginación de servidor (`limit`/`offset`), “Cargar más” e infinite
+scrolling. Las páginas se acumulan sin duplicados y se detienen al llegar al total.
 
-Las acciones flotantes de notas y planificación IA son entry points visuales:
-muestran “Próximamente” y no graban audio ni inician sesiones.
+`/activities` incluye acciones por fila para notas y análisis con IA. Son entry
+points visuales: muestran “Próximamente” y no graban audio, guardan notas ni llaman a
+un proveedor.
 
 ## PWA
 
@@ -84,8 +85,9 @@ producción.
 
 ## Alcance actual
 
-- Dashboard de lectura y tabla paginada de competencias.
+- Dashboard de lectura y tablas paginadas de actividades y competencias.
 - Acciones de notas e IA como entry points visuales.
 - Sin autenticación ni multiusuario.
-- Sin grabación, transcripción, escrituras offline, Dexie, historial, gráficos ni push.
+- Sin CRUD de actividades, grabación, transcripción, escrituras offline, Dexie,
+  historial, gráficos ni push.
 - Sin Dockerfile/nginx; el despliegue se agrega en un cambio posterior.

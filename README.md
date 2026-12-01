@@ -251,10 +251,10 @@ El dashboard entrega en una sola respuesta los agregados de actividades, salud, 
 próximas sesiones y competencias recientes. Es de solo lectura y no incluye métricas
 de carga avanzadas. Ver [`docs/dashboard.md`](docs/dashboard.md).
 
-La PWA muestra ese resumen en dos grupos de métricas, enlaza al dashboard, calendario
-y actividades de COROS, e incluye `/competitions` con tabla paginada e infinite
-scrolling. Las acciones de notas y planificación IA todavía son entry points
-“Próximamente”. Ver [`docs/web.md`](docs/web.md).
+La PWA muestra ese resumen en dos grupos de métricas, enlaza al dashboard y al
+calendario de COROS, e incluye `/activities` y `/competitions` con tablas paginadas
+e infinite scrolling. Las acciones de notas y planificación IA todavía son entry
+points “Próximamente”. Ver [`docs/web.md`](docs/web.md).
 
 En producción:
 

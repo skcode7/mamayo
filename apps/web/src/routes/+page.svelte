@@ -14,7 +14,6 @@
   import Section from '$lib/components/Section.svelte';
   import StatCard from '$lib/components/StatCard.svelte';
   import {
-    COROS_ACTIVITIES_URL,
     COROS_DASHBOARD_URL,
     HRV_LOW_MS,
     SLEEP_LOW_MINUTES,
@@ -299,14 +298,13 @@
       <div class="grid gap-6 lg:grid-cols-2">
         <Section
           title="Actividades recientes"
-          subtitle="Las últimas cinco, aunque estén fuera del periodo"
+          subtitle="Las últimas tres, aunque estén fuera del periodo"
           actionLabel="Ver todas"
-          actionHref={COROS_ACTIVITIES_URL}
-          external
+          actionHref="/activities"
         >
           {#if summary.activities.recent.length}
             <ul>
-              {#each summary.activities.recent as activity (activity.id)}
+              {#each summary.activities.recent.slice(0, 3) as activity (activity.id)}
                 <ActivityRow {activity} />
               {/each}
             </ul>

@@ -5,6 +5,8 @@ import type { components, paths } from './schema';
 
 export type DashboardSummary = components['schemas']['DashboardSummary'];
 export type ActivitySummary = components['schemas']['ActivitySummary'];
+export type Activity = components['schemas']['ActivityRead'];
+export type ActivityPage = components['schemas']['ActivityList'];
 export type ScheduledWorkoutSummary =
   components['schemas']['ScheduledWorkoutSummary'];
 export type CompetitionSummary = components['schemas']['CompetitionSummary'];
@@ -54,6 +56,29 @@ export async function fetchCompetitions(
   offset: number
 ): Promise<CompetitionPage> {
   const { data, response } = await client.GET('/competitions', {
+    params: { query: { limit, offset } }
+  });
+
+  if (!response.ok) {
+    throw new ApiError(
+      `La API respondió ${response.status}. Revisá que esté disponible en ${apiBaseUrl}.`,
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError(
+      'La API devolvió una respuesta vacía.',
+      response.status
+    );
+  }
+  return data;
+}
+
+export async function fetchActivities(
+  limit: number,
+  offset: number
+): Promise<ActivityPage> {
+  const { data, response } = await client.GET('/activities', {
     params: { query: { limit, offset } }
   });
 

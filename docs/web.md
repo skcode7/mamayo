@@ -66,7 +66,7 @@ pnpm generate:api
   running del periodo.
 - El sueño menor a 7 h y la VFC/HRV menor a 50 ms se muestran en rojo con la
   etiqueta “Bajo”.
-- Listas: actividades recientes y competencias recientes.
+- Listas: actividades recientes (3) y competencias recientes (3).
 - Estados: carga, error con reintento, base vacía y sin conexión.
 - Los valores nulos se muestran con `—`, no como cero.
 
@@ -76,7 +76,7 @@ Los atajos abren COROS en una pestaña nueva:
 |---|---|
 | Abrir COROS | `https://t.coros.com/admin/views/dash-board` |
 | Ver todos (próximo workout) | `https://t.coros.com/admin/views/schedule` |
-| Ver todas (actividades) | `https://t.coros.com/admin/views/activities` |
+| Ver todas (actividades) | `/activities` |
 | Ver todas (competencias) | `/competitions` |
 
 Los datos se piden en cada consulta. No se cachean respuestas de la API porque son
@@ -96,6 +96,21 @@ distancia, tiempo y ritmo. Usa paginación de servidor con `GET
 
 La API ya expone `limit` y `offset` en los endpoints de listado. Las próximas tablas
 de la web deben reutilizar este patrón y no pedir todos los datos de una vez.
+
+## Actividades
+
+`/activities` muestra una tabla de solo lectura de las actividades migradas, con
+fecha, deporte, distancia, duración, ritmo, FC y si tiene FIT. Usa paginación de
+servidor con `GET /activities?limit=20&offset=N`, “Cargar más” e infinite scrolling
+con la misma mecánica que competencias.
+
+Cada fila tiene dos acciones:
+
+- **Agregar notas:** abre un diálogo “Próximamente”; no pide micrófono ni guarda.
+- **Análisis con IA:** abre un diálogo “Próximamente”; no llama a ningún proveedor.
+
+El CRUD completo, la persistencia de notas y el análisis real quedan para cambios
+posteriores. La ruta ya es el destino interno de “Ver todas” del dashboard.
 
 ## Acciones flotantes
 
@@ -124,14 +139,15 @@ sin conexión usa el estado del navegador y no bloquea el shell.
 Incluido:
 
 - Dashboard de solo lectura.
-- Tabla paginada de competencias con infinite scrolling.
+- Tablas paginadas de competencias y actividades con infinite scrolling.
+- Acciones de notas e IA como entry points visuales en actividades.
 - SPA estática y PWA instalable.
 - Cliente tipado desde OpenAPI.
 
 Fuera de este cambio:
 
 - Autenticación, multiusuario y gestión de sesión.
-- Historial, calendario, diario, gráficos y coach.
+- CRUD de actividades, historial, calendario, diario, gráficos y coach.
 - Grabación de notas, transcripción y planificación con IA.
 - Escrituras offline, Dexie, cola de sincronización y push.
 - Dockerfile, nginx y despliegue en Coolify.
