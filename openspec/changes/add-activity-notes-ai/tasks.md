@@ -34,6 +34,12 @@
 - [x] 6.5 Verificar que la PWA siga sirviendo el shell, el manifest y el service worker.
 - [x] 6.6 Ejecutar `openspec validate add-activity-notes-ai --strict` y verificar que el cambio es válido.
 
+## 7. Ajuste de prompt por modelo
+
+- [x] 7.1 Agregar `prompt_append` a `ai_model_config` con migración; verificar upgrade/downgrade.
+- [x] 7.2 Incluir `prompt_append` en schemas, API y system prompt; verificar con un test de servicio.
+- [x] 7.3 Documentar el campo y su uso; verificar que el prompt base se conserve.
+
 ## Workflow follow-up
 
 - Archivar el cambio después de revisar notas y análisis en el navegador.

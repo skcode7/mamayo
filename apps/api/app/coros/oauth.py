@@ -155,7 +155,7 @@ class CorosOAuthService:
         )
         if response.status_code != 401:
             raise DiscoveryError(
-                "COROS no respondió 401. Revisá la URL del MCP o la región."
+                "COROS no respondió 401. Revisa la URL del MCP o la región."
             )
 
         candidates: list[str] = []

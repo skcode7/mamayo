@@ -59,6 +59,7 @@ class AIModelRepository:
             "enabled",
             "is_default",
             "settings",
+            "prompt_append",
         }
         for key, value in values.items():
             if key in allowed:

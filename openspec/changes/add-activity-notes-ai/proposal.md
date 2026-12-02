@@ -9,7 +9,8 @@ configuración de proveedor/modelo que permita cambiarlo sin reescribir la integ
 ## What Changes
 
 - Nueva tabla `ai_model_config` con proveedor, modelo, tipo de uso, URL base, estado,
-  default y configuración extra.
+  default, configuración extra y un `prompt_append` opcional para direccionar al
+  modelo.
 - Capa de proveedores de IA con interfaz propia y adaptador OpenRouter.
 - Nueva tabla `activity_notes` y endpoints para agregar, listar, editar y borrar notas
   de texto por actividad.

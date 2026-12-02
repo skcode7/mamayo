@@ -15,8 +15,16 @@ from .repository import AnalysisRepository
 
 SYSTEM_PROMPT = (
     "Eres un asistente de entrenamiento. Analiza datos deportivos con lenguaje "
-    "claro y práctico. No des diagnósticos médicos ni inventes información."
+    "claro y práctico. Escribe en español de Ecuador usando tú; no uses voseo "
+    "(por ejemplo, escribe 'cuida', no 'cuidá'). No des diagnósticos médicos ni "
+    "inventes información."
 )
+
+
+def build_system_prompt(prompt_append: str | None) -> str:
+    if prompt_append and prompt_append.strip():
+        return f"{SYSTEM_PROMPT}\n\n{prompt_append.strip()}"
+    return SYSTEM_PROMPT
 
 
 class ActivityNotFoundError(RuntimeError):
@@ -48,9 +56,9 @@ def build_prompt(activity: Activity, notes: list[str]) -> str:
         + "\n".join(values)
         + "\n\nNotas del usuario:\n"
         + note_text
-        + "\n\nResponde en español de Ecuador, en 4 a 6 frases: esfuerzo, "
-        "ejecución, qué cuidar y una recomendación concreta. No des diagnóstico "
-        "médico ni inventes datos."
+        + "\n\nResponde en español de Ecuador con tú y sin voseo, en 4 a 6 frases: "
+        "esfuerzo, ejecución, qué cuidar y una recomendación concreta. No des "
+        "diagnóstico médico ni inventes datos."
     )
 
 
@@ -96,7 +104,10 @@ class AnalysisService:
             result = provider.generate_text(
                 model=model.model,
                 messages=[
-                    AIMessage(role="system", content=SYSTEM_PROMPT),
+                    AIMessage(
+                        role="system",
+                        content=build_system_prompt(model.prompt_append),
+                    ),
                     AIMessage(role="user", content=prompt),
                 ],
                 settings=model.settings,

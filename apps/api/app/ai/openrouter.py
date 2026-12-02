@@ -83,6 +83,11 @@ class OpenRouterProvider:
                 "El proveedor de IA devolvió una respuesta inválida."
             ) from exc
         if not isinstance(content, str) or not content.strip():
+            if body.get("choices", [{}])[0].get("finish_reason") == "length":
+                raise AIProviderError(
+                    "El modelo agotó el límite de tokens antes de responder. "
+                    "Aumenta max_tokens o cambia de modelo."
+                )
             raise AIProviderError("El proveedor de IA devolvió un texto vacío.")
 
         usage = body.get("usage") or {}

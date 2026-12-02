@@ -30,7 +30,6 @@ por tipo de uso. La clave de API no SHALL guardarse en la base.
 - **AND** no expone claves ni secretos
 
 ### Requirement: Generación de texto con proveedor intercambiable
-
 El dominio SHALL depender de una interfaz de generación de texto, no del formato de un
 proveedor. El adaptador inicial SHALL ser OpenRouter con timeout y errores
 controlados. Un proveedor desconocido o sin clave SHALL producir un error explícito.
@@ -52,3 +51,20 @@ controlados. Un proveedor desconocido o sin clave SHALL producir un error explí
 - **WHEN** OpenRouter responde con error o timeout
 - **THEN** la API devuelve un error controlado
 - **AND** no expone la clave ni el cuerpo sensible
+
+### Requirement: Ajuste de instrucciones por modelo
+
+La configuración SHALL incluir un `prompt_append` opcional. El servicio SHALL
+agregarlo al system prompt antes de llamar al proveedor, sin reemplazar las reglas
+base de idioma, brevedad y ausencia de diagnóstico médico.
+
+#### Scenario: Ajuste configurado
+
+- **WHEN** el modelo tiene `prompt_append`
+- **THEN** el system prompt incluye ese texto
+- **AND** conserva las reglas base del análisis
+
+#### Scenario: Sin ajuste
+
+- **WHEN** `prompt_append` es nulo o vacío
+- **THEN** se usa solo el system prompt base

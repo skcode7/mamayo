@@ -412,7 +412,8 @@ export interface paths {
         /** List Models */
         get: operations["list_models_ai_models_get"];
         put?: never;
-        post?: never;
+        /** Create Model */
+        post: operations["create_model_ai_models_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -511,6 +512,35 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AIModelCreate */
+        AIModelCreate: {
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /** Use Type */
+            use_type: string;
+            /** Display Name */
+            display_name: string;
+            /** Base Url */
+            base_url?: string | null;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default: boolean;
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            } | null;
+            /** Prompt Append */
+            prompt_append?: string | null;
+        };
         /** AIModelList */
         AIModelList: {
             /** Items */
@@ -540,6 +570,8 @@ export interface components {
             settings: {
                 [key: string]: unknown;
             } | null;
+            /** Prompt Append */
+            prompt_append: string | null;
         };
         /** AIModelUpdate */
         AIModelUpdate: {
@@ -555,6 +587,8 @@ export interface components {
             settings?: {
                 [key: string]: unknown;
             } | null;
+            /** Prompt Append */
+            prompt_append?: string | null;
         };
         /** ActivityList */
         ActivityList: {
@@ -2266,6 +2300,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AIModelList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_model_ai_models_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIModelCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIModelRead"];
                 };
             };
             /** @description Validation Error */

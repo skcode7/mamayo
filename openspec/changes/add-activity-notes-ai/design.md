@@ -64,6 +64,14 @@ IA abre un diálogo con el último análisis, un botón para generar/regenerar y
 de carga/error. No se inicia automáticamente al abrir. Ambos diálogos son accesibles
 y mobile-first.
 
+### Ajuste de prompt por modelo
+
+`ai_model_config.prompt_append` guarda instrucciones adicionales para ese modelo. El
+servicio las agrega al system prompt base separadas por una línea en blanco. No
+reemplazan las reglas de español de Ecuador, brevedad y ausencia de diagnóstico
+médico; solo las complementan. Es útil para probar estilos o prioridades sin cambiar
+código.
+
 ### Verificación
 
 Tests del adaptador con `httpx.MockTransport`, repositorios, servicio con proveedor

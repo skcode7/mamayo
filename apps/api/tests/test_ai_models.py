@@ -47,11 +47,13 @@ def test_router_lists_and_updates_models(session, client) -> None:
             "base_url": "https://openrouter.ai/api/v1",
             "enabled": True,
             "is_default": False,
-            "settings": {"temperature": 0.3}
+            "settings": {"temperature": 0.3},
+            "prompt_append": "Prioriza señales de recuperación."
         },
     )
     assert created.status_code == 201
     assert created.json()["model"] == "google/gemini-3.7-flash"
+    assert created.json()["prompt_append"] == "Prioriza señales de recuperación."
 
     listing = client.get("/ai/models?use_type=text")
     assert listing.status_code == 200

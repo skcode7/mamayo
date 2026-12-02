@@ -18,6 +18,7 @@ Tabla `ai_model_config`:
 | `enabled` | Si se puede usar |
 | `is_default` | Default del tipo de uso |
 | `settings` | Temperatura, tokens máximos u opciones del adaptador |
+| `prompt_append` | Instrucciones extra para el system prompt de ese modelo |
 
 La clave de API **no** se guarda en la tabla. OpenRouter la toma de
 `OPENROUTER_API_KEY`.
@@ -27,6 +28,11 @@ La migración siembra un modelo de texto con descuento:
 ```text
 openrouter / deepseek/deepseek-v4.1-flash
 ```
+
+Usa `max_tokens=2500` porque el modelo consume tokens razonando antes de responder.
+Si cambias a otro modelo con razonamiento, mantén un presupuesto suficiente; si el
+proveedor devuelve contenido vacío con `finish_reason=length`, sube `max_tokens` o
+elige un modelo sin razonamiento.
 
 ## Endpoints
 
@@ -49,7 +55,8 @@ curl -X POST "http://localhost:8000/ai/models" \
     "base_url":"https://openrouter.ai/api/v1",
     "enabled":true,
     "is_default":true,
-    "settings":{"temperature":0.2,"max_tokens":800}
+    "settings":{"temperature":0.2,"max_tokens":2500},
+    "prompt_append":"Prioriza señales de recuperación y evita tecnicismos."
   }'
 
 curl -X PATCH "http://localhost:8000/ai/models/2" \
@@ -75,6 +82,50 @@ La colección de modelos con descuento está en
 <https://openrouter.ai/collections/discounted-models>. Para cambiar el modelo local,
 crear o marcar otro como default. No hace falta tocar código si el proveedor ya tiene
 adaptador.
+
+## Cómo se arma el prompt
+
+El servicio envía dos mensajes:
+
+**System prompt base:**
+
+```text
+Eres un asistente de entrenamiento. Analiza datos deportivos con lenguaje claro y
+práctico. Escribe en español de Ecuador usando tú; no uses voseo (por ejemplo, escribe
+'cuida', no 'cuidá'). No des diagnósticos médicos ni inventes información.
+```
+
+Si el modelo tiene `prompt_append`, se agrega al final del system prompt separado por
+una línea en blanco. Sirve para direccionar el estilo o las prioridades de ese
+modelo, sin reemplazar las reglas base. El modelo sembrado incluye un append que
+refuerza el español de Ecuador y evita el voseo.
+
+**User prompt:**
+
+```text
+Analiza esta actividad de entrenamiento.
+
+Deporte: <sport_name>
+Fecha: <started_at>
+Distancia: <distance_meters> metros
+Duración: <duration_seconds> segundos
+Ritmo: <avg_pace_seconds_per_km> s/km
+FC media: <avg_hr> ppm
+Calorías: <calories>
+Series: <sets>
+
+Notas del usuario:
+- <nota 1>
+- <nota 2>
+
+Responde en español de Ecuador con tú y sin voseo, en 4 a 6 frases: esfuerzo,
+ejecución, qué cuidar y una recomendación concreta. No des diagnóstico médico ni
+inventes datos.
+```
+
+El resultado se guarda en `activity_analysis` junto con el modelo, el proveedor, el
+prompt y los tokens. El prompt base y el append buscan un análisis breve; si cambias
+mucho el append, revisa que el modelo siga devolviendo texto útil.
 
 ## Análisis de actividad
 

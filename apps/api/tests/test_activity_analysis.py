@@ -69,7 +69,9 @@ def seed_activity(session) -> Activity:
 
 def test_generate_analysis_with_notes(session, settings) -> None:
     activity = seed_activity(session)
-    seed_model(session)
+    model = seed_model(session)
+    model.prompt_append = "Usa un tono directo y menciona la recuperación."
+    session.commit()
     session.add(ActivityNote(activity_id=activity.id, content="Me sentí fuerte."))
     session.commit()
     fake = FakeProvider()
@@ -84,6 +86,7 @@ def test_generate_analysis_with_notes(session, settings) -> None:
     assert row.input_tokens == 10
     assert "Me sentí fuerte." in row.prompt
     assert fake.calls[0]["model"] == "deepseek/deepseek-v4.1-flash"
+    assert "Usa un tono directo" in fake.calls[0]["messages"][0].content
     assert service.latest(activity.id).id == row.id
 
 

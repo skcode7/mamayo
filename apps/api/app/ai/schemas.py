@@ -18,6 +18,7 @@ class AIModelCreate(BaseModel):
     enabled: bool = True
     is_default: bool = False
     settings: dict[str, Any] | None = None
+    prompt_append: str | None = Field(default=None, max_length=4000)
 
 
 class AIModelRead(BaseModel):
@@ -30,6 +31,7 @@ class AIModelRead(BaseModel):
     enabled: bool
     is_default: bool
     settings: dict[str, Any] | None
+    prompt_append: str | None
 
     @classmethod
     def from_row(cls, row: AIModelConfig) -> AIModelRead:
@@ -43,6 +45,7 @@ class AIModelRead(BaseModel):
             enabled=row.enabled,
             is_default=row.is_default,
             settings=row.settings,
+            prompt_append=row.prompt_append,
         )
 
 
@@ -59,3 +62,4 @@ class AIModelUpdate(BaseModel):
     enabled: bool | None = None
     is_default: bool | None = None
     settings: dict[str, Any] | None = None
+    prompt_append: str | None = Field(default=None, max_length=4000)
