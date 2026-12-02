@@ -206,7 +206,7 @@
           disabled={loading}
           class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {loading ? 'Actualizando…' : 'Actualizar'}
+          {loading ? 'Recargando…' : 'Recargar'}
         </button>
         <a
           href={COROS_DASHBOARD_URL}

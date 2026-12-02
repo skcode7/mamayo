@@ -15,8 +15,10 @@
     type Activity,
     type ActivityAnalysis,
     type ActivityNote,
-    type ActivityUpdate
+    type ActivityUpdate,
+    type SyncResult
   } from '$lib/api/client';
+  import SyncButton from '$lib/components/SyncButton.svelte';
   import {
     formatDate,
     formatDateTime,
@@ -35,6 +37,10 @@
   let loadingMore = $state(false);
   let error = $state<string | null>(null);
   let pageError = $state<string | null>(null);
+  let syncNotice = $state<{
+    tone: 'success' | 'error';
+    text: string;
+  } | null>(null);
   let sentinel = $state<HTMLDivElement | null>(null);
   let inFlight = false;
 
@@ -120,6 +126,50 @@
 
   function retry() {
     void loadPage(true);
+  }
+
+  function startSync() {
+    syncNotice = null;
+  }
+
+  function formatSyncResult(result: SyncResult): string {
+    if (result.found === 0) {
+      return 'COROS no devolvió actividades en los últimos 7 días.';
+    }
+
+    const created =
+      result.created === 0
+        ? 'Sin actividades nuevas'
+        : `${result.created} ${result.created === 1 ? 'nueva' : 'nuevas'}`;
+    const updated = `${result.updated} ${
+      result.updated === 1 ? 'actualizada' : 'actualizadas'
+    }`;
+    const fit =
+      result.files_downloaded > 0
+        ? `; ${result.files_downloaded} FIT ${
+            result.files_downloaded === 1 ? 'descargado' : 'descargados'
+          }`
+        : '';
+    const warning = result.warnings?.[0]
+      ? ` ${result.warnings[0]}${
+          result.warnings.length > 1
+            ? ` (+${result.warnings.length - 1} aviso${
+                result.warnings.length - 1 === 1 ? '' : 's'
+              })`
+            : ''
+        }`
+      : '';
+
+    return `${created}; ${updated}${fit}.${warning}`;
+  }
+
+  function handleSynced(result: SyncResult) {
+    syncNotice = { tone: 'success', text: formatSyncResult(result) };
+    void loadPage(true);
+  }
+
+  function handleSyncError(message: string) {
+    syncNotice = { tone: 'error', text: message };
   }
 
   async function loadNotes(activityId: number) {
@@ -528,17 +578,50 @@
             Actividades
           </h1>
         </div>
-        <a
-          href="/"
-          class="shrink-0 text-sm font-medium text-orange-700 hover:text-orange-800"
-        >
-          ← Volver al dashboard
-        </a>
+        <div class="flex items-center justify-between gap-3 sm:justify-end">
+          <SyncButton
+            onstart={startSync}
+            onsynced={handleSynced}
+            onerror={handleSyncError}
+          />
+          <a
+            href="/"
+            class="shrink-0 text-sm font-medium text-orange-700 hover:text-orange-800"
+          >
+            ← Volver al dashboard
+          </a>
+        </div>
       </div>
     </div>
   </header>
 
   <main class="mx-auto max-w-6xl px-4 py-6">
+    {#if syncNotice}
+      <div
+        class="mb-4 flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm {syncNotice.tone ===
+        'error'
+          ? 'border-red-200 bg-red-50 text-red-900'
+          : 'border-emerald-200 bg-emerald-50 text-emerald-900'}"
+      >
+        <p
+          role={syncNotice.tone === 'error' ? 'alert' : 'status'}
+          aria-live="polite"
+        >
+          {syncNotice.text}
+        </p>
+        <button
+          type="button"
+          onclick={() => (syncNotice = null)}
+          class="shrink-0 rounded-lg border px-3 py-1.5 font-medium transition {syncNotice.tone ===
+          'error'
+            ? 'border-red-300 bg-white text-red-800 hover:bg-red-100'
+            : 'border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-100'}"
+        >
+          Cerrar
+        </button>
+      </div>
+    {/if}
+
     {#if error}
       <div
         role="alert"

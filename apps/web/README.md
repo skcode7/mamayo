@@ -57,7 +57,8 @@ src/
 El dashboard muestra el objetivo semanal sobre las tarjetas, dos grupos de cuatro
 métricas, tres actividades recientes y tres competencias recientes. Los enlaces a
 COROS abren en una pestaña nueva; las listas internas navegan a `/activities` y
-`/competitions`.
+`/competitions`. El botón **Recargar** vuelve a consultar la API local; no sincroniza
+con COROS.
 
 El widget de objetivo semanal muestra acumulado, objetivo, porcentaje, barra y semana
 anterior. “Definir objetivo” abre un formulario en kilómetros y guarda en metros vía
@@ -68,10 +69,16 @@ Ambas tablas usan paginación de servidor (`limit`/`offset`), “Cargar más” 
 scrolling. En móvil se muestran como cards de 2–3 columnas sin scroll horizontal.
 Las páginas se acumulan sin duplicados y se detienen al llegar al total.
 
-`/activities` incluye acciones por fila para editar, eliminar, agregar notas y
-analizar con IA. Editar abre un formulario y guarda con `PATCH`; eliminar pide
-confirmación y hace un borrado lógico. Notas abre un diálogo para alta, edición y
-borrado de texto; Análisis IA muestra el último resultado y permite generar otro.
+`/activities` incluye una acción **Sincronizar** en el encabezado. Llama a
+`POST /integrations/coros/sync?days=7&include_fit=true`, se deshabilita mientras corre
+y recarga la primera página al terminar. Muestra un aviso con las actividades
+encontradas, nuevas, actualizadas y los FIT descargados; si falla, conserva el listado
+y muestra el error de la API. Solo sincroniza actividades.
+
+Cada fila incluye acciones para editar, eliminar, agregar notas y analizar con IA.
+Editar abre un formulario y guarda con `PATCH`; eliminar pide confirmación y hace un
+borrado lógico. Notas abre un diálogo para alta, edición y borrado de texto; Análisis
+IA muestra el último resultado y permite generar otro.
 
 El análisis usa el modelo de texto default de `ai_model_config`. En local requiere
 `OPENROUTER_API_KEY` en `.env`. Ver [`docs/ai.md`](../../docs/ai.md).
@@ -98,6 +105,7 @@ producción.
 
 - Dashboard de lectura, objetivo semanal y tablas paginadas de actividades y
   competencias.
+- Sincronización manual de actividades desde el listado.
 - Edición y borrado lógico de actividades migradas.
 - Notas de texto y análisis con IA.
 - Sin autenticación ni multiusuario.

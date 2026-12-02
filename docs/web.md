@@ -71,6 +71,8 @@ pnpm generate:api
 - Listas: actividades recientes (3) y competencias recientes (3).
 - Estados: carga, error con reintento, base vacía y sin conexión.
 - Los valores nulos se muestran con `—`, no como cero.
+- El botón **Recargar** vuelve a consultar los datos locales de la API; no sincroniza
+  con COROS. La sincronización manual vive en `/activities`.
 
 Los atajos abren COROS en una pestaña nueva:
 
@@ -123,6 +125,16 @@ el deporte como título y tres columnas (fecha, distancia y ritmo). Usa paginaci
 servidor con `GET /activities?limit=20&offset=N`, “Cargar más” e infinite scrolling
 con la misma mecánica que competencias.
 
+### Sincronización manual
+
+El encabezado de `/activities` incluye **Sincronizar**. Al activarlo envía
+`POST /integrations/coros/sync?days=7&include_fit=true`, muestra “Sincronizando…” y
+deshabilita el botón mientras corre. Al terminar recarga la primera página y muestra
+cuántas actividades se encontraron, crearon y actualizaron, los FIT descargados y los
+avisos de cuota. Si falla, conserva el listado y muestra el mensaje de la API. Solo
+sincroniza actividades; salud y planes quedan para cambios posteriores. Sin conexión
+no envía la petición.
+
 Cada fila tiene cuatro acciones:
 
 - **Editar:** abre un formulario con deporte, ubicación, fecha, distancia, duración,
@@ -168,6 +180,7 @@ Incluido:
 - Dashboard de solo lectura.
 - Objetivo semanal de running con progreso y semana anterior.
 - Tablas paginadas de competencias y actividades con infinite scrolling.
+- Sincronización manual de actividades desde el listado.
 - Edición y borrado lógico de actividades migradas.
 - Notas de texto y análisis con IA en actividades.
 - Configuración de proveedor/modelo con OpenRouter como adaptador inicial.

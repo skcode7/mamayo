@@ -17,6 +17,7 @@ export type CompetitionSummary = components['schemas']['CompetitionSummary'];
 export type Competition = components['schemas']['CompetitionRead'];
 export type CompetitionPage = components['schemas']['CompetitionList'];
 export type WeeklyGoal = components['schemas']['WeeklyGoalRead'];
+export type SyncResult = components['schemas']['SyncRead'];
 
 export const apiBaseUrl = (
   env.PUBLIC_API_URL || 'http://localhost:8000'
@@ -250,6 +251,38 @@ export async function generateAnalysis(
   if (!response.ok) {
     throw new ApiError(
       `La API respondió ${response.status}. No se pudo generar el análisis.`,
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+function errorDetail(error: unknown, fallback: string): string {
+  if (error && typeof error === 'object' && 'detail' in error) {
+    const detail = (error as { detail?: unknown }).detail;
+    if (typeof detail === 'string') return detail;
+  }
+  return fallback;
+}
+
+export async function syncActivities(
+  days = 7,
+  includeFit = true
+): Promise<SyncResult> {
+  const { data, error, response } = await client.POST(
+    '/integrations/coros/sync',
+    { params: { query: { days, include_fit: includeFit } } }
+  );
+
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(
+        error,
+        `La API respondió ${response.status}. No se pudo sincronizar con COROS.`
+      ),
       response.status
     );
   }
