@@ -23,13 +23,14 @@ COROS no expone el email; el perfil muestra el email de auth como solo lectura.
 
 ## Perfil
 
-`/profile` organiza la información en tres tabs:
+`/profile` organiza la información en cuatro tabs:
 
 | Tab | Contenido |
 |---|---|
 | Datos | Datos personales editables, condición física y zonas de FC |
 | Peso | Peso actual, historial y medidas de bioimpedancia |
 | Sueño-HRV-FC | Grilla de registros diarios con **Ver más** |
+| Predicciones | Tiempos estimados por COROS para 5 km, 10 km, media y maratón |
 
 Campos editables:
 
@@ -47,8 +48,9 @@ El peso actual es la última medición de `body_measurements`.
 
 ### Sincronizar con COROS
 
-El tab **Datos** siempre muestra **Sincronizar con COROS**. La consulta devuelve un
-borrador y la PWA lo presenta junto al dato actual, campo por campo:
+El tab **Datos** siempre muestra **Sincronizar con COROS** junto a **Guardar datos**.
+La consulta devuelve un borrador y la PWA lo presenta debajo del formulario, junto al
+dato actual, campo por campo:
 
 - Altura, nacimiento, género, nickname y peso.
 - VO2max, running level y threshold pace.
@@ -79,7 +81,14 @@ tabla. Las métricas sin dato no se inventan.
 ### Sueño, HRV y FC de reposo
 
 La grilla carga 10 registros y el botón **Ver más** agrega los siguientes 10. Los días
-sin dato quedan vacíos.
+sin dato quedan vacíos. Si no hay filas, el tab pide sincronizar desde el menú de
+usuario.
+
+### Predicciones
+
+El tab muestra cada snapshot de condición física con las predicciones que COROS
+calculó: 5 km, 10 km, media maratón y maratón. En móvil se usan tarjetas; en escritorio,
+una tabla.
 
 ## Endpoints
 
@@ -112,7 +121,8 @@ Si hay FC máxima, se proponen cinco zonas:
 | Z4 | 80–90 % |
 | Z5 | 90–100 % |
 
-Sin FC máxima no se inventan zonas. El usuario puede ajustarlas.
+Sin FC máxima no se inventan zonas. El usuario puede ajustarlas. Las tarjetas usan un
+color por zona: azul, cian, verde, naranja y rojo, de Z1 a Z5.
 
 ## Historial
 

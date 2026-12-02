@@ -37,6 +37,9 @@
 - [x] 5.5 Agregar el modal de nueva medida con bioimpedancia; verificar guardado, actualización del peso actual y error visible.
 - [x] 5.6 Cargar la salud en grilla de 10 con **Ver más**; verificar 10 → 20 y contador total.
 - [x] 5.7 Actualizar `docs/profile.md`, `docs/web.md` y README de API; verificar comandos y enlaces.
+- [x] 5.8 Mover **Sincronizar con COROS** junto a **Guardar datos** y el borrador debajo del formulario; verificar 360 px y escritorio.
+- [x] 5.9 Agregar el tab **Predicciones** con 5 km, 10 km, media y maratón; verificar tarjetas en móvil y tabla en escritorio.
+- [x] 5.10 Colorear las zonas de FC y quitar “Actual:” del tab Peso; verificar contraste, colores y sin desbordes.
 
 ## 6. Verificación final
 

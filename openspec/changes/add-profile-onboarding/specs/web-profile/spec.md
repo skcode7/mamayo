@@ -44,11 +44,12 @@ guardar el perfil.
 
 ### Requirement: Página de perfil
 
-La PWA SHALL exponer `/profile` organizado en tres tabs: **Datos**, **Peso** y
-**Sueño-HRV-FC**. **Datos** SHALL incluir los datos editables, la condición física, las
-zonas de FC y la sincronización con COROS. **Peso** SHALL mostrar el historial y
-permitir agregar medidas de bioimpedancia. **Sueño-HRV-FC** SHALL mostrar una grilla
-paginada del historial diario.
+La PWA SHALL exponer `/profile` organizado en cuatro tabs: **Datos**, **Peso**,
+**Sueño-HRV-FC** y **Predicciones**. **Datos** SHALL incluir los datos editables, la
+condición física, las zonas de FC y la sincronización con COROS. **Peso** SHALL mostrar
+el historial y permitir agregar medidas de bioimpedancia. **Sueño-HRV-FC** SHALL mostrar
+una grilla paginada del historial diario. **Predicciones** SHALL mostrar los tiempos
+calculados por COROS.
 
 #### Scenario: Editar datos
 
@@ -58,9 +59,10 @@ paginada del historial diario.
 
 #### Scenario: Sincronizar y aceptar
 
-- **WHEN** el usuario activa **Sincronizar con COROS**
-- **THEN** la web consulta el borrador y lo muestra junto al dato actual, campo por
-  campo
+- **WHEN** el usuario activa **Sincronizar con COROS**, ubicado junto a **Guardar
+  datos**
+- **THEN** la web consulta el borrador y lo muestra debajo del formulario, junto al
+  dato actual, campo por campo
 - **AND** el usuario puede aceptar un campo o **Aceptar todo**
 - **AND** solo los campos aceptados se aplican
 - **AND** los campos descartados no cambian el perfil
@@ -86,10 +88,18 @@ paginada del historial diario.
 - **AND** el botón **Ver más** agrega los siguientes registros
 - **AND** los días sin dato aparecen vacíos
 
+#### Scenario: Predicciones
+
+- **WHEN** existen snapshots con predicciones
+- **THEN** el tab **Predicciones** muestra 5 km, 10 km, media maratón y maratón
+- **AND** usa tarjetas en móvil y tabla en escritorio
+- **AND** sin predicciones muestra un estado vacío que invita a sincronizar
+
 #### Scenario: Zonas
 
 - **WHEN** el usuario revisa sus zonas de FC
 - **THEN** ve las zonas guardadas o la acción para calcularlas
+- **AND** cada zona usa su color: azul, cian, verde, naranja y rojo
 - **AND** no se inventan zonas sin FC máxima
 
 ### Requirement: Menú de usuario

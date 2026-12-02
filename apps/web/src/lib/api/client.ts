@@ -29,6 +29,7 @@ export type WeightRead = components['schemas']['WeightRead'];
 export type ProfileHistory = components['schemas']['HistoryRead'];
 export type ProfileImport = components['schemas']['ImportRead'];
 export type FitnessInput = components['schemas']['FitnessInput'];
+export type FitnessRead = components['schemas']['FitnessRead'];
 export type ApplyImportRequest = components['schemas']['ApplyImportRequest'];
 export type HealthPage = components['schemas']['HealthPageRead'];
 

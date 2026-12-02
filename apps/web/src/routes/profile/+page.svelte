@@ -14,6 +14,7 @@
     updateProfile,
     type ApplyImportRequest,
     type FitnessInput,
+    type FitnessRead,
     type HealthPage,
     type Profile,
     type WeightRead
@@ -26,7 +27,7 @@
     formatPace
   } from '$lib/format';
 
-  type Tab = 'datos' | 'peso' | 'salud';
+  type Tab = 'datos' | 'peso' | 'salud' | 'predicciones';
   type ProposalKey =
     | 'nickname'
     | 'height_cm'
@@ -51,7 +52,23 @@
   const TABS: { id: Tab; label: string }[] = [
     { id: 'datos', label: 'Datos' },
     { id: 'peso', label: 'Peso' },
-    { id: 'salud', label: 'Sueño-HRV-FC' }
+    { id: 'salud', label: 'Sueño-HRV-FC' },
+    { id: 'predicciones', label: 'Predicciones' }
+  ];
+
+  const ZONE_COLORS: Record<number, string> = {
+    1: '#3B82F6',
+    2: '#22D3EE',
+    3: '#22C55E',
+    4: '#FB923C',
+    5: '#E11D48'
+  };
+
+  const PREDICTIONS: { key: string; label: string }[] = [
+    { key: 'five_k', label: '5 km' },
+    { key: 'ten_k', label: '10 km' },
+    { key: 'half_marathon', label: 'Media maratón' },
+    { key: 'marathon', label: 'Maratón' }
   ];
 
   let tab = $state<Tab>('datos');
@@ -67,6 +84,7 @@
   let profile = $state<Profile | null>(null);
   let weights = $state<WeightRead[]>([]);
   let fitness = $state<FitnessInput | null>(null);
+  let fitnessHistory = $state<FitnessRead[]>([]);
   let draft = $state<Awaited<ReturnType<typeof importCorosProfile>> | null>(
     null
   );
@@ -100,6 +118,11 @@
 
   let hrZones = $derived((profile?.hr_zones ?? []) as unknown as HrZone[]);
   let proposals = $derived(buildProposals(draft, profile, fitness));
+  let predictionSnapshots = $derived(
+    fitnessHistory.filter(
+      (row) => row.predictions && Object.keys(row.predictions).length > 0
+    )
+  );
 
   function messageFor(cause: unknown): string {
     return cause instanceof ApiError
@@ -123,6 +146,10 @@
     return parsed == null ? null : Math.round(parsed);
   }
 
+  function zoneColor(zone: number): string {
+    return ZONE_COLORS[zone] ?? '#78716c';
+  }
+
   function formatWeight(value: number | null | undefined): string {
     return value == null ? '—' : `${value.toFixed(1).replace('.', ',')} kg`;
   }
@@ -136,6 +163,25 @@
     if (value === 'female') return 'Femenino';
     if (value === 'other') return 'Otro';
     return '—';
+  }
+
+  function formatRaceTime(seconds: number | null | undefined): string {
+    if (seconds == null) return '—';
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const rest = Math.round(seconds % 60);
+    if (hours > 0) {
+      return `${hours}:${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`;
+    }
+    return `${minutes}:${String(rest).padStart(2, '0')}`;
+  }
+
+  function predictionSeconds(
+    predictions: Record<string, unknown> | null | undefined,
+    key: string
+  ): number | null {
+    const value = predictions?.[key];
+    return typeof value === 'number' ? value : null;
   }
 
   function fitnessLabel(value: FitnessInput | null): string {
@@ -230,6 +276,7 @@
     ]);
     fill(row);
     weights = weightRows;
+    fitnessHistory = history.fitness;
     fitness = history.fitness[0] ?? null;
   }
 
@@ -464,7 +511,7 @@
     <div
       role="tablist"
       aria-label="Secciones del perfil"
-      class="mt-6 grid grid-cols-3 gap-1 rounded-xl border border-stone-200 bg-stone-50 p-1"
+      class="mt-6 grid grid-cols-2 gap-1 rounded-xl border border-stone-200 bg-stone-50 p-1 sm:grid-cols-4"
     >
       {#each TABS as item (item.id)}
         <button
@@ -491,79 +538,12 @@
       hidden={tab !== 'datos'}
       class="mt-4"
     >
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-base font-semibold text-stone-900">Datos personales</h2>
-          <p class="text-sm text-stone-500">
-            Lo que COROS aporte se muestra junto al dato actual para que decidas.
-          </p>
-        </div>
-        <button
-          type="button"
-          onclick={() => void syncCoros()}
-          disabled={importing}
-          class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50 disabled:opacity-50"
-        >
-          {importing ? 'Consultando COROS…' : 'Sincronizar con COROS'}
-        </button>
+      <div>
+        <h2 class="text-base font-semibold text-stone-900">Datos personales</h2>
+        <p class="text-sm text-stone-500">
+          Lo que COROS aporte se muestra junto al dato actual para que decidas.
+        </p>
       </div>
-
-      {#if proposals.length}
-        <div class="mt-4 rounded-2xl border border-orange-200 bg-orange-50/60 p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-semibold text-stone-900">Datos de COROS</h3>
-            <div class="flex items-center gap-2">
-              <button
-                type="button"
-                onclick={() => void acceptProposal('all')}
-                disabled={accepting !== null}
-                class="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-stone-800 disabled:opacity-50"
-              >
-                {accepting === 'all' ? 'Aplicando…' : 'Aceptar todo'}
-              </button>
-              <button
-                type="button"
-                onclick={() => (draft = null)}
-                disabled={accepting !== null}
-                class="rounded-lg px-2 py-1.5 text-xs font-medium text-stone-500 transition hover:text-stone-800 disabled:opacity-50"
-              >
-                Descartar
-              </button>
-            </div>
-          </div>
-
-          <ul class="mt-3 divide-y divide-orange-200/70">
-            {#each proposals as proposal (proposal.key)}
-              <li class="grid gap-2 py-3 sm:grid-cols-[1fr_auto] sm:items-center">
-                <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
-                  <div>
-                    <p class="text-xs font-medium uppercase tracking-wide text-stone-500">
-                      {proposal.label}
-                    </p>
-                    <p class="mt-0.5 text-sm text-stone-500">
-                      Actual: <span class="text-stone-700">{proposal.current}</span>
-                    </p>
-                  </div>
-                  <div class="rounded-lg bg-white/70 px-2 py-1">
-                    <p class="text-xs text-stone-500">COROS</p>
-                    <p class="text-sm font-medium text-stone-900">
-                      {proposal.incoming}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onclick={() => void acceptProposal(proposal.key)}
-                  disabled={accepting !== null}
-                  class="justify-self-start rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50 disabled:opacity-50 sm:justify-self-end"
-                >
-                  {accepting === proposal.key ? 'Aplicando…' : 'Aceptar'}
-                </button>
-              </li>
-            {/each}
-          </ul>
-        </div>
-      {/if}
 
       <form
         class="mt-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm"
@@ -643,14 +623,81 @@
             />
           </label>
         </div>
-        <button
-          type="submit"
-          disabled={saving}
-          class="mt-4 rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-800 disabled:opacity-50"
-        >
-          {saving ? 'Guardando…' : 'Guardar datos'}
-        </button>
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <button
+            type="submit"
+            disabled={saving}
+            class="min-h-10 whitespace-nowrap rounded-xl bg-stone-900 px-2.5 py-2 text-xs font-medium text-white transition hover:bg-stone-800 disabled:opacity-50 sm:px-4 sm:text-sm"
+          >
+            {saving ? 'Guardando…' : 'Guardar datos'}
+          </button>
+          <button
+            type="button"
+            onclick={() => void syncCoros()}
+            disabled={importing}
+            class="min-h-10 whitespace-nowrap rounded-xl border border-stone-300 bg-white px-2.5 py-2 text-xs font-medium text-stone-700 transition hover:bg-stone-50 disabled:opacity-50 sm:px-4 sm:text-sm"
+          >
+            {importing ? 'Consultando…' : 'Sincronizar con COROS'}
+          </button>
+        </div>
       </form>
+
+      {#if proposals.length}
+        <div class="mt-4 rounded-2xl border border-orange-200 bg-orange-50/60 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-stone-900">Datos de COROS</h3>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                onclick={() => void acceptProposal('all')}
+                disabled={accepting !== null}
+                class="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-stone-800 disabled:opacity-50"
+              >
+                {accepting === 'all' ? 'Aplicando…' : 'Aceptar todo'}
+              </button>
+              <button
+                type="button"
+                onclick={() => (draft = null)}
+                disabled={accepting !== null}
+                class="rounded-lg px-2 py-1.5 text-xs font-medium text-stone-500 transition hover:text-stone-800 disabled:opacity-50"
+              >
+                Descartar
+              </button>
+            </div>
+          </div>
+
+          <ul class="mt-3 divide-y divide-orange-200/70">
+            {#each proposals as proposal (proposal.key)}
+              <li class="grid gap-2 py-3 sm:grid-cols-[1fr_auto] sm:items-center">
+                <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+                  <div>
+                    <p class="text-xs font-medium uppercase tracking-wide text-stone-500">
+                      {proposal.label}
+                    </p>
+                    <p class="mt-0.5 text-sm text-stone-500">
+                      Actual: <span class="text-stone-700">{proposal.current}</span>
+                    </p>
+                  </div>
+                  <div class="rounded-lg bg-white/70 px-2 py-1">
+                    <p class="text-xs text-stone-500">COROS</p>
+                    <p class="text-sm font-medium text-stone-900">
+                      {proposal.incoming}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onclick={() => void acceptProposal(proposal.key)}
+                  disabled={accepting !== null}
+                  class="justify-self-start rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50 disabled:opacity-50 sm:justify-self-end"
+                >
+                  {accepting === proposal.key ? 'Aplicando…' : 'Aceptar'}
+                </button>
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
 
       <div class="mt-4 grid gap-4 lg:grid-cols-2">
         <section class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
@@ -689,8 +736,16 @@
           {#if hrZones.length}
             <div class="mt-3 grid grid-cols-5 gap-1.5">
               {#each hrZones as zone}
-                <div class="rounded-lg bg-stone-50 px-1 py-2 text-center">
-                  <p class="text-[11px] font-semibold text-stone-500">
+                <div
+                  class="rounded-lg border px-1 py-2 text-center"
+                  style={`border-color:${zoneColor(zone.zone)}55;background-color:${zoneColor(zone.zone)}14;`}
+                  title={zone.label}
+                >
+                  <span
+                    class="mx-auto mb-1 block h-2 w-2 rounded-full"
+                    style={`background-color:${zoneColor(zone.zone)}`}
+                  ></span>
+                  <p class="text-[11px] font-semibold text-stone-600">
                     Z{zone.zone}
                   </p>
                   <p class="tabular text-[11px] text-stone-700">
@@ -716,11 +771,11 @@
       class="mt-4"
     >
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div class="flex flex-wrap items-center gap-2">
           <h2 class="text-base font-semibold text-stone-900">Peso y composición</h2>
-          <p class="mt-1 text-sm text-stone-500">
-            Actual: <span class="font-medium text-stone-800">{formatWeight(profile?.current_weight_kg)}</span>
-          </p>
+          <span class="rounded-full bg-stone-100 px-3 py-1 text-sm font-medium text-stone-800">
+            {formatWeight(profile?.current_weight_kg)}
+          </span>
         </div>
         <button
           type="button"
@@ -848,7 +903,8 @@
 
       {#if healthItems.length === 0}
         <p class="mt-6 rounded-2xl border border-stone-200 bg-white px-4 py-6 text-center text-sm text-stone-500 shadow-sm">
-          Sin datos de salud.
+          Sin datos de salud sincronizados. Usa Sincronizar en el menú de usuario
+          para traerlos desde COROS.
         </p>
       {:else}
         <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -887,6 +943,77 @@
             </button>
           </div>
         {/if}
+      {/if}
+    </div>
+
+    <div
+      id="panel-predicciones"
+      role="tabpanel"
+      aria-labelledby="tab-predicciones"
+      hidden={tab !== 'predicciones'}
+      class="mt-4"
+    >
+      <div>
+        <h2 class="text-base font-semibold text-stone-900">Predicciones</h2>
+        <p class="mt-1 text-sm text-stone-500">
+          Tiempos estimados por COROS a partir de tus evaluaciones.
+        </p>
+      </div>
+
+      {#if predictionSnapshots.length}
+        <div class="mt-4 grid gap-2 sm:hidden">
+          {#each predictionSnapshots as row (row.id)}
+            <article class="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+              <p class="text-sm font-medium text-stone-900">
+                {formatDate(row.captured_on)}
+              </p>
+              <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                {#each PREDICTIONS as item (item.key)}
+                  {#if predictionSeconds(row.predictions, item.key) != null}
+                    <div class="flex justify-between gap-2">
+                      <dt class="text-xs text-stone-500">{item.label}</dt>
+                      <dd class="tabular font-medium text-stone-800">
+                        {formatRaceTime(predictionSeconds(row.predictions, item.key))}
+                      </dd>
+                    </div>
+                  {/if}
+                {/each}
+              </dl>
+            </article>
+          {/each}
+        </div>
+
+        <div class="mt-4 hidden overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm sm:block">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-stone-50 text-stone-500">
+              <tr>
+                <th class="px-4 py-2 font-medium">Fecha</th>
+                {#each PREDICTIONS as item (item.key)}
+                  <th class="px-4 py-2 font-medium">{item.label}</th>
+                {/each}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-100">
+              {#each predictionSnapshots as row (row.id)}
+                <tr class="text-stone-700">
+                  <td class="whitespace-nowrap px-4 py-2">
+                    {formatDate(row.captured_on)}
+                  </td>
+                  {#each PREDICTIONS as item (item.key)}
+                    <td class="tabular px-4 py-2">
+                      {formatRaceTime(predictionSeconds(row.predictions, item.key))}
+                    </td>
+                  {/each}
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {:else}
+        <p class="mt-6 rounded-2xl border border-stone-200 bg-white px-4 py-6 text-center text-sm text-stone-500 shadow-sm">
+          Sin predicciones guardadas. Sincroniza con COROS desde Datos para
+          traerlas.
+        </p>
       {/if}
     </div>
   {/if}

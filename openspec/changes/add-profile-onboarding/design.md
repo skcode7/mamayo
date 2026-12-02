@@ -140,16 +140,21 @@ fitness, sueño, HRV y FC de reposo en el rango; los días sin dato quedan vací
 
 - **Datos**:
   - Encabezado con nickname y email.
-  - **Sincronizar con COROS** siempre visible; el borrador se compara con el dato
-    actual y se acepta por campo o con **Aceptar todo**.
-  - Formulario editable, zonas de FC y snapshot de condición física.
+  - Formulario editable con **Guardar datos** y **Sincronizar con COROS** juntos.
+  - El borrador de COROS se compara con el dato actual debajo del formulario y se
+    acepta por campo o con **Aceptar todo**.
+  - Zonas de FC con color por zona y snapshot de condición física.
 - **Peso**:
-  - Peso actual y acción **+** para abrir el modal de nueva medida.
+  - Peso actual como valor destacado, sin el prefijo “Actual:”.
+  - Acción **+** para abrir el modal de nueva medida.
   - Historial de peso y bioimpedancia: tarjetas de dos columnas en móvil y tabla en
     escritorio.
 - **Sueño-HRV-FC**:
   - Grilla de 10 registros con **Ver más** para paginar.
   - Días sin dato vacíos, sin interpolar.
+- **Predicciones**:
+  - Tiempos de 5 km, 10 km, media maratón y maratón por snapshot.
+  - Tarjetas en móvil y tabla en escritorio.
 
 Se usan listas y tarjetas; no se agrega una librería de gráficos.
 
