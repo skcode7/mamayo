@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
 
   import {
     ApiError,
     fetchDashboardSummary,
+    logoutAuth,
     saveWeeklyGoal,
     type DashboardSummary,
     type ManualSyncResult
@@ -43,6 +45,7 @@
     tone: 'success' | 'warning' | 'error';
     text: string;
   } | null>(null);
+  let loggingOut = $state(false);
   let online = $state(true);
   let requestId = 0;
 
@@ -144,6 +147,25 @@
 
   function handleSyncError(message: string) {
     syncNotice = { tone: 'error', text: message };
+  }
+
+  async function logout() {
+    if (loggingOut) return;
+    loggingOut = true;
+    try {
+      await logoutAuth();
+      await goto('/login', { replaceState: true });
+    } catch (cause) {
+      syncNotice = {
+        tone: 'error',
+        text:
+          cause instanceof ApiError
+            ? cause.message
+            : 'No se pudo cerrar la sesión.'
+      };
+    } finally {
+      loggingOut = false;
+    }
   }
 
   function openGoalEditor() {
@@ -264,6 +286,14 @@
         >
           Abrir COROS
         </a>
+        <button
+          type="button"
+          onclick={() => void logout()}
+          disabled={loggingOut}
+          class="rounded-xl px-2 py-2 text-sm font-medium text-stone-500 transition hover:text-stone-800 disabled:opacity-50"
+        >
+          {loggingOut ? 'Saliendo…' : 'Salir'}
+        </button>
       </div>
     </div>
   </header>

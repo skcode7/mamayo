@@ -23,6 +23,12 @@ curl http://localhost:8000/health
 | Método | Ruta | Uso |
 |---|---|---|
 | GET | `/health` | Estado de la API |
+| GET | `/auth/status` | Estado de sesión y bootstrap |
+| POST | `/auth/setup` | Configura el email del dueño |
+| POST | `/auth/request-code` | Envía un OTP |
+| POST | `/auth/verify` | Valida el OTP y crea sesión |
+| GET | `/auth/session` | Sesión actual |
+| POST | `/auth/logout` | Revoca la sesión |
 | GET | `/integrations/coros/authorize` | Inicia OAuth y redirige a COROS |
 | GET | `/integrations/coros/callback` | Recibe el código y guarda la conexión |
 | GET | `/integrations/coros/status` | Estado de la conexión |

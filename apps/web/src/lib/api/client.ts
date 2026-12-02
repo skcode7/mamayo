@@ -19,12 +19,29 @@ export type CompetitionPage = components['schemas']['CompetitionList'];
 export type WeeklyGoal = components['schemas']['WeeklyGoalRead'];
 export type SyncResult = components['schemas']['SyncRead'];
 export type ManualSyncResult = components['schemas']['ManualSyncRead'];
+export type AuthStatus = components['schemas']['AuthStatusRead'];
+export type AuthSession = components['schemas']['AuthSessionRead'];
 
 export const apiBaseUrl = (
   env.PUBLIC_API_URL || 'http://localhost:8000'
 ).replace(/\/$/, '');
 
-const client = createClient<paths>({ baseUrl: apiBaseUrl });
+const client = createClient<paths>({
+  baseUrl: apiBaseUrl,
+  credentials: 'include'
+});
+
+client.use({
+  onResponse({ response }) {
+    if (
+      response.status === 401 &&
+      typeof window !== 'undefined' &&
+      !new URL(response.url).pathname.startsWith('/auth/')
+    ) {
+      window.dispatchEvent(new CustomEvent('mamayo:unauthorized'));
+    }
+  }
+});
 
 export class ApiError extends Error {
   constructor(
@@ -33,6 +50,87 @@ export class ApiError extends Error {
   ) {
     super(message);
     this.name = 'ApiError';
+  }
+}
+
+export async function fetchAuthStatus(): Promise<AuthStatus> {
+  const { data, error, response } = await client.GET('/auth/status');
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo consultar el estado de la sesión.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function setupAuth(
+  email: string,
+  setupToken: string
+): Promise<string> {
+  const { data, error, response } = await client.POST('/auth/setup', {
+    body: { email, setup_token: setupToken }
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo configurar el acceso.'),
+      response.status
+    );
+  }
+  return data?.message ?? 'Código enviado.';
+}
+
+export async function requestAuthCode(): Promise<string> {
+  const { data, error, response } = await client.POST('/auth/request-code');
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo enviar el código.'),
+      response.status
+    );
+  }
+  return data?.message ?? 'Código enviado.';
+}
+
+export async function verifyAuthCode(code: number): Promise<AuthSession> {
+  const { data, error, response } = await client.POST('/auth/verify', {
+    body: { code }
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'El código no es válido.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function fetchAuthSession(): Promise<AuthSession> {
+  const { data, error, response } = await client.GET('/auth/session');
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'Sesión requerida.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function logoutAuth(): Promise<void> {
+  const { error, response } = await client.POST('/auth/logout');
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo cerrar la sesión.'),
+      response.status
+    );
   }
 }
 

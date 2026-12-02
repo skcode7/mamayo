@@ -57,6 +57,18 @@ contrato de la API:
 pnpm generate:api
 ```
 
+## Acceso
+
+La PWA usa `/login` para autenticarse con un OTP enviado por NoPass.me:
+
+- Si la instancia no tiene dueño, pide email y token de bootstrap.
+- Si ya tiene dueño, envía el código al email configurado.
+- Al validar, la API deja una cookie HttpOnly de 30 días.
+- El layout consulta `/auth/status` y redirige a `/login?next=...` cuando no hay sesión.
+- El dashboard ofrece **Salir**, que revoca la sesión y vuelve al login.
+
+Ver [`docs/auth.md`](auth.md).
+
 ## Dashboard
 
 - Periodo predeterminado: 7 días.
@@ -188,12 +200,13 @@ Incluido:
 - Edición y borrado lógico de actividades migradas.
 - Notas de texto y análisis con IA en actividades.
 - Configuración de proveedor/modelo con OpenRouter como adaptador inicial.
+- Auth OTP con sesión de 30 días.
 - SPA estática y PWA instalable.
 - Cliente tipado desde OpenAPI.
 
 Fuera de este cambio:
 
-- Autenticación, multiusuario y gestión de sesión.
+- Perfil, onboarding y multiusuario.
 - Alta manual de actividades y restauración de eliminadas.
 - Audio, transcripción, imágenes y procesamiento asíncrono de IA.
 - Historial, calendario, diario, gráficos y coach.

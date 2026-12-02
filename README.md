@@ -19,8 +19,8 @@ análisis y decisiones.
 ## Estado del proyecto
 
 > [!IMPORTANT]
-> El proyecto está en desarrollo activo: la API sincroniza COROS y ya existe la PWA
-> base con el dashboard. Faltan autenticación, historial y los módulos del roadmap.
+> El proyecto está en desarrollo activo: la API sincroniza COROS, tiene auth OTP y
+> la PWA base con dashboard. Faltan historial ampliado y los módulos del roadmap.
 
 La definición funcional y técnica vive en `info/` (local, fuera de Git). Este README
 resume lo necesario para entender y arrancar el proyecto.
@@ -134,6 +134,12 @@ Variables principales:
 | `S3_*` | Endpoint, bucket y credenciales para los FIT |
 | `OPENROUTER_API_KEY` | Clave para el análisis con IA vía OpenRouter |
 | `OPENROUTER_*` | URL base, nombre de app y sitio de OpenRouter |
+| `AUTH_EMAIL` | Email del dueño; desactiva el bootstrap |
+| `AUTH_SETUP_TOKEN` | Token del primer acceso si no hay `AUTH_EMAIL` |
+| `AUTH_SESSION_DAYS` | Duración de la sesión; por defecto 30 |
+| `AUTH_COOKIE_SECURE` | Cookie Secure; `true` en producción |
+| `NOPASSME_API_KEY` | Clave de NoPass.me |
+| `NOPASSME_API_URL` | URL de NoPass; por defecto `https://api.nopass.me/v1` |
 | `PUBLIC_API_URL` | URL de la API que consume la PWA (`apps/web/.env`) |
 
 ### 2. Levantar PostgreSQL, MinIO y la API
@@ -193,6 +199,12 @@ La API expone el ciclo OAuth de producción:
 
 | Endpoint | Uso |
 |---|---|
+| `GET /auth/status` | Estado de sesión y bootstrap |
+| `POST /auth/setup` | Configura el email del dueño y envía OTP |
+| `POST /auth/request-code` | Envía un OTP al email configurado |
+| `POST /auth/verify` | Valida el OTP y crea la sesión |
+| `GET /auth/session` | Sesión actual y vencimiento |
+| `POST /auth/logout` | Revoca la sesión |
 | `GET /integrations/coros/authorize` | Inicia el login y redirige a COROS |
 | `GET /integrations/coros/callback` | Recibe el código y guarda la conexión |
 | `GET /integrations/coros/status` | Indica `connected`, `needs_reauth` y vencimiento |
@@ -400,6 +412,7 @@ antes de adoptarlas como convención del repo.
 | `docs/goals.md` | Objetivo semanal de running y progreso |
 | `docs/activities.md` | Edición y borrado lógico de actividades |
 | `docs/activity-notes.md` | Notas de texto por actividad |
+| `docs/auth.md` | Autenticación OTP, sesión y bootstrap |
 | `docs/fit-metrics.md` | Métricas FIT, detalle de COROS y prompt por deporte |
 | `docs/ai.md` | Proveedores, modelos y análisis con IA |
 | `docs/web.md` | PWA, dashboard y desarrollo del frontend |

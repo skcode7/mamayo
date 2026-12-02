@@ -33,6 +33,12 @@ no permite fijar la imagen en su recurso de base de datos, usar un servicio Comp
 | `S3_SECRET_KEY` | Application key secret |
 | `S3_REGION` | Región del bucket |
 | `S3_AUTO_CREATE_BUCKET` | `false` en producción |
+| `AUTH_EMAIL` | Email del dueño |
+| `AUTH_SETUP_TOKEN` | Token del bootstrap si no usas `AUTH_EMAIL` |
+| `AUTH_SESSION_DAYS` | `30` |
+| `AUTH_COOKIE_SECURE` | `true` |
+| `NOPASSME_API_KEY` | Clave de NoPass.me |
+| `NOPASSME_API_URL` | `https://api.nopass.me/v1` |
 | `OPENROUTER_API_KEY` | Clave de OpenRouter para el análisis con IA |
 | `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` |
 | `OPENROUTER_APP_NAME` | `Mamayo` |
@@ -103,9 +109,9 @@ propia base y su propia `TOKEN_ENCRYPTION_KEY`.
 
 ## Seguridad
 
-- La API todavía no tiene autenticación de usuario; mantener los endpoints detrás de
-  Coolify y no exponerlos sin necesidad.
-- No registrar tokens ni cuerpos de token en logs.
+- La API usa auth OTP; configurar `AUTH_EMAIL` y `NOPASSME_API_KEY`, y usar
+  `AUTH_COOKIE_SECURE=true`. No exponer endpoints sin auth.
+- No registrar tokens, OTP ni cuerpos de token en logs.
 - Respaldar PostgreSQL, la clave de cifrado y el bucket de FIT por separado.
 - Mantener el bucket privado y usar credenciales S3 con permisos mínimos.
 - El `refresh_token` rota: no editarlo a mano en `.env`.

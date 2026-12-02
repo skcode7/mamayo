@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import os
+from datetime import timedelta
 from urllib.parse import parse_qs
 
 import httpx
@@ -18,10 +20,13 @@ os.environ.setdefault("CORS_ORIGINS", "http://localhost:5173")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app.auth.cookies import COOKIE_NAME  # noqa: E402
 from app.config import Settings  # noqa: E402
 from app.db import Base  # noqa: E402
 from app.deps import get_oauth_service  # noqa: E402
 from app.main import create_app  # noqa: E402
+from app.models import AuthSession  # noqa: E402
+from app.time import utcnow  # noqa: E402
 
 
 class FakeCoros:
@@ -118,12 +123,24 @@ def app(settings):
     application = create_app(settings)
     Base.metadata.create_all(application.state.engine)
     yield application
+    application.dependency_overrides.clear()
     Base.metadata.drop_all(application.state.engine)
 
 
 @pytest.fixture
 def client(app):
-    return TestClient(app)
+    token = "test-session-token"
+    with app.state.session_factory() as session:
+        session.add(
+            AuthSession(
+                token_hash=hashlib.sha256(token.encode()).hexdigest(),
+                expires_at=utcnow() + timedelta(days=30),
+            )
+        )
+        session.commit()
+    test_client = TestClient(app)
+    test_client.cookies.set(COOKIE_NAME, token)
+    return test_client
 
 
 @pytest.fixture

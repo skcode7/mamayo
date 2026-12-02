@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     openrouter_app_name: str = "Mamayo"
     openrouter_site_url: str | None = None
+    auth_email: str | None = None
+    auth_setup_token: str | None = None
+    auth_session_days: int = 30
+    auth_cookie_secure: bool = False
+    nopassme_api_key: str | None = None
+    nopassme_api_url: str = "https://api.nopass.me/v1"
 
     @field_validator("token_encryption_key")
     @classmethod
