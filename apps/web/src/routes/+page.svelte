@@ -5,22 +5,24 @@
   import {
     ApiError,
     fetchDashboardSummary,
+    fetchProfile,
     logoutAuth,
     saveWeeklyGoal,
+    syncAll,
     type DashboardSummary,
-    type ManualSyncResult
+    type ManualSyncResult,
+    type Profile
   } from '$lib/api/client';
   import ActivityRow from '$lib/components/ActivityRow.svelte';
   import CompetitionRow from '$lib/components/CompetitionRow.svelte';
   import EmptyNote from '$lib/components/EmptyNote.svelte';
   import FloatingActions from '$lib/components/FloatingActions.svelte';
-  import ManualSyncButton from '$lib/components/ManualSyncButton.svelte';
   import NextWorkoutCard from '$lib/components/NextWorkoutCard.svelte';
+  import UserMenu from '$lib/components/UserMenu.svelte';
   import Section from '$lib/components/Section.svelte';
   import StatCard from '$lib/components/StatCard.svelte';
   import WeeklyGoalCard from '$lib/components/WeeklyGoalCard.svelte';
   import {
-    COROS_DASHBOARD_URL,
     HRV_LOW_MS,
     SLEEP_LOW_MINUTES,
     runningDistance
@@ -45,7 +47,9 @@
     tone: 'success' | 'warning' | 'error';
     text: string;
   } | null>(null);
+  let syncingAll = $state(false);
   let loggingOut = $state(false);
+  let profile = $state<Profile | null>(null);
   let online = $state(true);
   let requestId = 0;
 
@@ -100,6 +104,14 @@
     }
   }
 
+  async function loadProfile() {
+    try {
+      profile = await fetchProfile();
+    } catch {
+      profile = null;
+    }
+  }
+
   function selectDays(option: number) {
     days = option;
     void load();
@@ -147,6 +159,28 @@
 
   function handleSyncError(message: string) {
     syncNotice = { tone: 'error', text: message };
+  }
+
+  async function runFullSync() {
+    if (syncingAll) return;
+    startSync();
+    if (!navigator.onLine) {
+      handleSyncError('Sin conexión. No se puede sincronizar con COROS.');
+      return;
+    }
+    syncingAll = true;
+    try {
+      const result = await syncAll();
+      handleSynced(result);
+    } catch (cause) {
+      handleSyncError(
+        cause instanceof ApiError
+          ? cause.message
+          : 'No se pudo sincronizar con COROS. Intenta de nuevo.'
+      );
+    } finally {
+      syncingAll = false;
+    }
   }
 
   async function logout() {
@@ -209,6 +243,7 @@
     const handleOnline = () => {
       online = true;
       void load();
+      void loadProfile();
     };
     const handleOffline = () => {
       online = false;
@@ -218,6 +253,7 @@
 
     if (navigator.onLine) {
       void load();
+      void loadProfile();
     } else {
       loading = false;
     }
@@ -273,27 +309,14 @@
             </button>
           {/each}
         </div>
-        <ManualSyncButton
-          onstart={startSync}
-          onsynced={handleSynced}
-          onerror={handleSyncError}
+        <UserMenu
+          nickname={profile?.nickname}
+          email={profile?.email}
+          syncing={syncingAll}
+          loggingOut={loggingOut}
+          onSync={() => void runFullSync()}
+          onLogout={() => void logout()}
         />
-        <a
-          href={COROS_DASHBOARD_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
-        >
-          Abrir COROS
-        </a>
-        <button
-          type="button"
-          onclick={() => void logout()}
-          disabled={loggingOut}
-          class="rounded-xl px-2 py-2 text-sm font-medium text-stone-500 transition hover:text-stone-800 disabled:opacity-50"
-        >
-          {loggingOut ? 'Saliendo…' : 'Salir'}
-        </button>
       </div>
     </div>
   </header>

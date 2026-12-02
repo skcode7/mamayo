@@ -21,6 +21,14 @@ export type SyncResult = components['schemas']['SyncRead'];
 export type ManualSyncResult = components['schemas']['ManualSyncRead'];
 export type AuthStatus = components['schemas']['AuthStatusRead'];
 export type AuthSession = components['schemas']['AuthSessionRead'];
+export type Profile = components['schemas']['ProfileRead'];
+export type ProfileUpdate = components['schemas']['ProfileUpdate'];
+export type OnboardingRequest = components['schemas']['OnboardingRequest'];
+export type WeightCreate = components['schemas']['WeightCreate'];
+export type WeightRead = components['schemas']['WeightRead'];
+export type ProfileHistory = components['schemas']['HistoryRead'];
+export type ProfileImport = components['schemas']['ImportRead'];
+export type FitnessInput = components['schemas']['FitnessInput'];
 
 export const apiBaseUrl = (
   env.PUBLIC_API_URL || 'http://localhost:8000'
@@ -132,6 +140,109 @@ export async function logoutAuth(): Promise<void> {
       response.status
     );
   }
+}
+
+export async function fetchProfile(): Promise<Profile> {
+  const { data, error, response } = await client.GET('/profile');
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo cargar el perfil.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function updateProfile(body: ProfileUpdate): Promise<Profile> {
+  const { data, error, response } = await client.PATCH('/profile', { body });
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo guardar el perfil.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function importCorosProfile(): Promise<ProfileImport> {
+  const { data, error, response } = await client.POST('/profile/import-coros');
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo importar el perfil de COROS.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function completeOnboarding(
+  body: OnboardingRequest
+): Promise<Profile> {
+  const { data, error, response } = await client.POST('/profile/onboarding', {
+    body
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo guardar el onboarding.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function addWeight(body: WeightCreate): Promise<WeightRead> {
+  const { data, error, response } = await client.POST('/profile/weight', {
+    body
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo guardar el peso.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function fetchWeights(): Promise<WeightRead[]> {
+  const { data, error, response } = await client.GET('/profile/weight');
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo cargar el historial de peso.'),
+      response.status
+    );
+  }
+  return data ?? [];
+}
+
+export async function fetchProfileHistory(days = 90): Promise<ProfileHistory> {
+  const { data, error, response } = await client.GET('/profile/history', {
+    params: { query: { days } }
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo cargar el historial del perfil.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
 }
 
 export async function fetchDashboardSummary(

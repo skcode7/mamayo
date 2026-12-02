@@ -1,22 +1,39 @@
 <script lang="ts">
   import { dev } from '$app/environment';
-  import { goto } from '$app/navigation';
+  import { afterNavigate, goto } from '$app/navigation';
   import { onMount } from 'svelte';
 
-  import { fetchAuthStatus } from '$lib/api/client';
+  import { fetchAuthStatus, fetchProfile } from '$lib/api/client';
   import '../app.css';
 
   let { children } = $props();
   let ready = $state(false);
 
   async function guardSession() {
+    const path = window.location.pathname;
+    if (path === '/login') {
+      ready = true;
+      return;
+    }
+    ready = false;
     try {
       const status = await fetchAuthStatus();
       if (!status.authenticated) {
-        const next = `${window.location.pathname}${window.location.search}`;
+        const next = `${path}${window.location.search}`;
         await goto(`/login?next=${encodeURIComponent(next)}`, {
           replaceState: true
         });
+        ready = true;
+        return;
+      }
+      const profile = await fetchProfile();
+      if (profile.onboarding_required && path !== '/onboarding') {
+        await goto('/onboarding', { replaceState: true });
+        ready = true;
+        return;
+      }
+      if (!profile.onboarding_required && path === '/onboarding') {
+        await goto('/', { replaceState: true });
         ready = true;
         return;
       }
@@ -26,13 +43,14 @@
     ready = true;
   }
 
+  afterNavigate(() => {
+    void guardSession();
+  });
+
   onMount(() => {
     if (window.location.pathname === '/login') {
       ready = true;
-    } else {
-      void guardSession();
     }
-
     const handleUnauthorized = () => {
       const next = `${window.location.pathname}${window.location.search}`;
       void goto(`/login?next=${encodeURIComponent(next)}`, {

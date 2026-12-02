@@ -22,6 +22,7 @@ from .goals.router import router as goals_router
 from .health.router import router as health_router
 from .manual_sync.router import router as manual_sync_router
 from .plans.router import router as plans_router
+from .profile.router import router as profile_router
 from .sports.router import router as sports_router
 
 
@@ -50,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router, dependencies=protected)
     app.include_router(manual_sync_router, dependencies=protected)
     app.include_router(plans_router, dependencies=protected)
+    app.include_router(profile_router, dependencies=protected)
     app.include_router(competitions_router, dependencies=protected)
     app.include_router(changelog_router, dependencies=protected)
     app.include_router(dashboard_router, dependencies=protected)

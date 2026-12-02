@@ -1,0 +1,161 @@
+from __future__ import annotations
+
+import asyncio
+from datetime import date
+
+from app.models import HealthDaily
+from app.profile.coros import parse_fitness_assessment, parse_user_info
+from app.profile.schemas import (
+    FitnessInput,
+    OnboardingRequest,
+    ProfileUpdate,
+    WeightCreate,
+)
+from app.profile.service import ProfileService, compute_hr_zones
+
+USER_INFO = """User Profile Information
+========================
+
+Height: 168.0 cm
+Weight: 75.2 kg
+Birthday: 1984-03-09 (Age: 42)
+Gender: Male
+Nickname: karlos"""
+
+FITNESS = """Fitness Assessment Overview
+========================
+
+VO2max: 42
+Running Level: 73
+Threshold Pace: 5:12 /km
+5 km Prediction: 24:57
+10 km Prediction: 52:11
+Half Marathon Prediction: 1:57:55
+Marathon Prediction: 4:10:47"""
+
+
+class FakeSource:
+    async def fetch_user_info(self) -> str:
+        return USER_INFO
+
+    async def fetch_fitness_assessment(self) -> str:
+        return FITNESS
+
+
+def test_parse_coros_profile() -> None:
+    user = parse_user_info(USER_INFO)
+    fitness = parse_fitness_assessment(FITNESS)
+
+    assert user == {
+        "nickname": "karlos",
+        "height_cm": 168.0,
+        "weight_kg": 75.2,
+        "birth_date": date(1984, 3, 9),
+        "gender": "male",
+    }
+    assert fitness["vo2max"] == 42
+    assert fitness["running_level"] == 73
+    assert fitness["threshold_pace_seconds_per_km"] == 312
+    assert fitness["predictions"]["five_k"] == 1497
+
+
+def test_compute_hr_zones() -> None:
+    zones = compute_hr_zones(200)
+
+    assert len(zones) == 5
+    assert zones[0]["min_bpm"] == 100
+    assert zones[0]["max_bpm"] == 120
+    assert zones[-1]["min_bpm"] == 180
+    assert zones[-1]["max_bpm"] == 200
+
+
+def test_profile_onboarding_import_and_update(session, settings) -> None:
+    current = settings.model_copy(update={"auth_email": "owner@example.com"})
+    service = ProfileService(session, current, FakeSource())
+
+    imported = asyncio.run(service.import_coros())
+    assert imported.email == "owner@example.com"
+    assert imported.nickname == "karlos"
+    assert imported.fitness is not None
+    assert imported.fitness.vo2max == 42
+
+    profile = asyncio.run(
+        service.onboarding(
+            OnboardingRequest(
+                nickname="karlos",
+                height_cm=168,
+                birth_date=date(1984, 3, 9),
+                gender="male",
+                timezone="America/Guayaquil",
+                units="metric",
+                weight_kg=75.2,
+                max_hr=190,
+                weekly_goal_target_meters=15000,
+                fitness=FitnessInput(
+                    vo2max=42,
+                    running_level=73,
+                    threshold_pace_seconds_per_km=312,
+                    predictions={"five_k": 1497},
+                ),
+            )
+        )
+    )
+    assert profile.onboarding_required is False
+    assert profile.current_weight_kg == 75.2
+    assert profile.hr_zones is not None
+    assert len(profile.hr_zones) == 5
+
+    updated = service.update(ProfileUpdate(max_hr=200))
+    assert updated.hr_zones is not None
+    assert updated.hr_zones[0]["min_bpm"] == 100
+
+    weight = service.add_weight(
+        WeightCreate(measured_on=date(2026, 12, 2), weight_kg=74.5)
+    )
+    assert weight.weight_kg == 74.5
+    assert service.get().current_weight_kg == 74.5
+
+    session.add(
+        HealthDaily(
+            date=date(2026, 12, 2),
+            sleep_total_minutes=420,
+            hrv_avg_ms=55,
+            resting_hr=50,
+        )
+    )
+    session.commit()
+    history = service.history(30)
+    assert len(history.weights) == 2
+    assert history.fitness
+    assert history.health[0].sleep_total_minutes == 420
+
+
+def test_profile_api(client) -> None:
+    initial = client.get("/profile")
+    assert initial.status_code == 200
+    assert initial.json()["onboarding_required"] is True
+
+    onboarding = client.post(
+        "/profile/onboarding",
+        json={
+            "nickname": "karlos",
+            "height_cm": 168,
+            "birth_date": "1984-03-09",
+            "gender": "male",
+            "timezone": "America/Guayaquil",
+            "units": "metric",
+            "weight_kg": 75.2,
+            "max_hr": 190,
+        },
+    )
+    assert onboarding.status_code == 200
+    assert onboarding.json()["onboarding_required"] is False
+    assert onboarding.json()["current_weight_kg"] == 75.2
+
+    weight = client.post(
+        "/profile/weight",
+        json={"measured_on": "2026-12-02", "weight_kg": 74.5},
+    )
+    assert weight.status_code == 201
+    assert client.get("/profile/weight").json()[0]["weight_kg"] == 74.5
+    assert client.get("/profile/history?days=30").status_code == 200

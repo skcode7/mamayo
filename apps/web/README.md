@@ -112,6 +112,7 @@ producción.
 - Edición y borrado lógico de actividades migradas.
 - Notas de texto y análisis con IA.
 - Auth OTP con sesión de 30 días; sin multiusuario.
-- Sin alta manual/externa, restauración, audio, transcripción, imágenes, perfil,
-  historial visible de objetivos, escrituras offline, Dexie, gráficos ni push.
+- Perfil, onboarding, peso e historial; menú de usuario en el dashboard.
+- Sin alta manual/externa, restauración, audio, transcripción, imágenes, historial
+  visible de objetivos, escrituras offline, Dexie, gráficos ni push.
 - Sin Dockerfile/nginx; el despliegue se agrega en un cambio posterior.

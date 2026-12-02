@@ -64,10 +64,11 @@ La PWA usa `/login` para autenticarse con un OTP enviado por NoPass.me:
 - Si la instancia no tiene dueño, pide email y token de bootstrap.
 - Si ya tiene dueño, envía el código al email configurado.
 - Al validar, la API deja una cookie HttpOnly de 30 días.
-- El layout consulta `/auth/status` y redirige a `/login?next=...` cuando no hay sesión.
-- El dashboard ofrece **Salir**, que revoca la sesión y vuelve al login.
+- El layout consulta `/auth/status` y `/profile`; redirige a `/login?next=...` sin
+  sesión y a `/onboarding` si el perfil está incompleto.
+- El **menú de usuario** del dashboard ofrece perfil, salir y las acciones de COROS.
 
-Ver [`docs/auth.md`](auth.md).
+Ver [`docs/auth.md`](auth.md) y [`docs/profile.md`](profile.md).
 
 ## Dashboard
 
@@ -85,8 +86,10 @@ Ver [`docs/auth.md`](auth.md).
 - Los valores nulos se muestran con `—`, no como cero.
 - Pulsar el periodo activo vuelve a consultar el resumen local; no sincroniza con
   COROS.
-- **Sincronizar** ejecuta `POST /sync/manual`, actualiza actividades, salud y planes, y
-  recarga el resumen. Muestra el resultado por ámbito.
+- **Sincronizar**, dentro del menú de usuario, ejecuta `POST /sync/manual`, actualiza
+  actividades, salud y planes y recarga el resumen. Muestra el resultado por ámbito.
+- El menú también abre COROS y cierra sesión. El selector de periodo queda en el
+  encabezado.
 - El próximo workout excluye sesiones `Completed`; si la de hoy ya se hizo, muestra la
   siguiente pendiente.
 

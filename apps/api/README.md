@@ -29,6 +29,11 @@ curl http://localhost:8000/health
 | POST | `/auth/verify` | Valida el OTP y crea sesión |
 | GET | `/auth/session` | Sesión actual |
 | POST | `/auth/logout` | Revoca la sesión |
+| GET/PATCH | `/profile` | Perfil y edición |
+| POST | `/profile/onboarding` | Guarda el onboarding |
+| POST | `/profile/import-coros` | Importa perfil y fitness de COROS |
+| GET/POST | `/profile/weight` | Historial y registro de peso |
+| GET | `/profile/history` | Historial de peso, fitness y salud |
 | GET | `/integrations/coros/authorize` | Inicia OAuth y redirige a COROS |
 | GET | `/integrations/coros/callback` | Recibe el código y guarda la conexión |
 | GET | `/integrations/coros/status` | Estado de la conexión |

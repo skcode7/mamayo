@@ -484,5 +484,56 @@ class AuthThrottle(Base):
     )
 
 
+class UserProfile(Base):
+    __tablename__ = "user_profile"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    nickname: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    height_cm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    gender: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    timezone: Mapped[str] = mapped_column(
+        String(64), default="America/Guayaquil"
+    )
+    units: Mapped[str] = mapped_column(String(16), default="metric")
+    max_hr: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    resting_hr: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    hr_zones: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    preferences: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    onboarding_completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
+class BodyMeasurement(Base):
+    __tablename__ = "body_measurements"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    measured_on: Mapped[date] = mapped_column(Date, index=True)
+    weight_kg: Mapped[float] = mapped_column(Float)
+    body_fat_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class FitnessSnapshot(Base):
+    __tablename__ = "fitness_snapshots"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    captured_on: Mapped[date] = mapped_column(Date, index=True)
+    vo2max: Mapped[float | None] = mapped_column(Float, nullable=True)
+    running_level: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    threshold_pace_seconds_per_km: Mapped[int | None] = mapped_column(
+        Integer, nullable=True
+    )
+    predictions: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    source: Mapped[str] = mapped_column(String(32), default="coros")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 
 

@@ -72,6 +72,14 @@ class CorosMCPDataSource(SportsDataSource):
                 urls[target] = match.group(0)
         return urls
 
+    async def fetch_user_info(self) -> str:
+        raw = await self._call("queryUserInfo", {})
+        return text_content(raw)
+
+    async def fetch_fitness_assessment(self) -> str:
+        raw = await self._call("queryFitnessAssessmentOverview", {})
+        return text_content(raw)
+
     async def fetch_activity_detail(self, target: FitTarget) -> str:
         raw = await self._call(
             "getActivityDetail",

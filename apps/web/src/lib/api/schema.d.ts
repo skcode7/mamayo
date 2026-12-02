@@ -380,6 +380,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Profile */
+        get: operations["get_profile_profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Profile */
+        patch: operations["update_profile_profile_patch"];
+        trace?: never;
+    };
+    "/profile/import-coros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Coros */
+        post: operations["import_coros_profile_import_coros_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Onboarding */
+        post: operations["complete_onboarding_profile_onboarding_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/weight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Weight */
+        get: operations["list_weight_profile_weight_get"];
+        put?: never;
+        /** Add Weight */
+        post: operations["add_weight_profile_weight_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profile History */
+        get: operations["profile_history_profile_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/competitions": {
         parameters: {
             query?: never;
@@ -1169,6 +1256,41 @@ export interface components {
             /** Expires In */
             expires_in: number;
         };
+        /** FitnessInput */
+        FitnessInput: {
+            /** Vo2Max */
+            vo2max?: number | null;
+            /** Running Level */
+            running_level?: number | null;
+            /** Threshold Pace Seconds Per Km */
+            threshold_pace_seconds_per_km?: number | null;
+            /** Predictions */
+            predictions?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** FitnessRead */
+        FitnessRead: {
+            /** Vo2Max */
+            vo2max?: number | null;
+            /** Running Level */
+            running_level?: number | null;
+            /** Threshold Pace Seconds Per Km */
+            threshold_pace_seconds_per_km?: number | null;
+            /** Predictions */
+            predictions?: {
+                [key: string]: unknown;
+            } | null;
+            /** Id */
+            id: number;
+            /**
+             * Captured On
+             * Format: date
+             */
+            captured_on: string;
+            /** Source */
+            source: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1257,6 +1379,20 @@ export interface components {
             /** Recovery Eta Minutes */
             recovery_eta_minutes: number | null;
         };
+        /** HealthHistoryRead */
+        HealthHistoryRead: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Sleep Total Minutes */
+            sleep_total_minutes: number | null;
+            /** Hrv Avg Ms */
+            hrv_avg_ms: number | null;
+            /** Resting Hr */
+            resting_hr: number | null;
+        };
         /** HealthLatest */
         HealthLatest: {
             /**
@@ -1292,12 +1428,47 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** HistoryRead */
+        HistoryRead: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /** Weights */
+            weights: components["schemas"]["WeightRead"][];
+            /** Fitness */
+            fitness: components["schemas"]["FitnessRead"][];
+            /** Health */
+            health: components["schemas"]["HealthHistoryRead"][];
+        };
         /** ImportErrorRead */
         ImportErrorRead: {
             /** Line */
             line: number;
             /** Message */
             message: string;
+        };
+        /** ImportRead */
+        ImportRead: {
+            /** Email */
+            email: string | null;
+            /** Nickname */
+            nickname: string | null;
+            /** Height Cm */
+            height_cm: number | null;
+            /** Weight Kg */
+            weight_kg: number | null;
+            /** Birth Date */
+            birth_date: string | null;
+            /** Gender */
+            gender: string | null;
+            fitness: components["schemas"]["FitnessInput"] | null;
         };
         /** ImportResult */
         ImportResult: {
@@ -1368,6 +1539,38 @@ export interface components {
             /** Content */
             content: string;
         };
+        /** OnboardingRequest */
+        OnboardingRequest: {
+            /** Nickname */
+            nickname?: string | null;
+            /** Height Cm */
+            height_cm?: number | null;
+            /** Birth Date */
+            birth_date?: string | null;
+            /** Gender */
+            gender?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+            /** Units */
+            units?: string | null;
+            /** Max Hr */
+            max_hr?: number | null;
+            /** Resting Hr */
+            resting_hr?: number | null;
+            /** Hr Zones */
+            hr_zones?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Preferences */
+            preferences?: {
+                [key: string]: unknown;
+            } | null;
+            /** Weight Kg */
+            weight_kg: number;
+            /** Weekly Goal Target Meters */
+            weekly_goal_target_meters?: number | null;
+            fitness?: components["schemas"]["FitnessInput"] | null;
+        };
         /** PlanList */
         PlanList: {
             /** Items */
@@ -1378,6 +1581,70 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
+        };
+        /** ProfileRead */
+        ProfileRead: {
+            /** Onboarding Required */
+            onboarding_required: boolean;
+            /** Email */
+            email: string | null;
+            /** Nickname */
+            nickname: string | null;
+            /** Height Cm */
+            height_cm: number | null;
+            /** Birth Date */
+            birth_date: string | null;
+            /** Gender */
+            gender: string | null;
+            /** Timezone */
+            timezone: string;
+            /** Units */
+            units: string;
+            /** Max Hr */
+            max_hr: number | null;
+            /** Resting Hr */
+            resting_hr: number | null;
+            /** Hr Zones */
+            hr_zones: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Preferences */
+            preferences: {
+                [key: string]: unknown;
+            } | null;
+            /** Current Weight Kg */
+            current_weight_kg: number | null;
+            /** Onboarding Completed At */
+            onboarding_completed_at: string | null;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /** ProfileUpdate */
+        ProfileUpdate: {
+            /** Nickname */
+            nickname?: string | null;
+            /** Height Cm */
+            height_cm?: number | null;
+            /** Birth Date */
+            birth_date?: string | null;
+            /** Gender */
+            gender?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+            /** Units */
+            units?: string | null;
+            /** Max Hr */
+            max_hr?: number | null;
+            /** Resting Hr */
+            resting_hr?: number | null;
+            /** Hr Zones */
+            hr_zones?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Preferences */
+            preferences?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** ScheduleList */
         ScheduleList: {
@@ -1598,6 +1865,36 @@ export interface components {
         WeeklyGoalUpdate: {
             /** Target Distance Meters */
             target_distance_meters: number;
+        };
+        /** WeightCreate */
+        WeightCreate: {
+            /**
+             * Measured On
+             * Format: date
+             */
+            measured_on: string;
+            /** Weight Kg */
+            weight_kg: number;
+            /** Body Fat Pct */
+            body_fat_pct?: number | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** WeightRead */
+        WeightRead: {
+            /** Id */
+            id: number;
+            /**
+             * Measured On
+             * Format: date
+             */
+            measured_on: string;
+            /** Weight Kg */
+            weight_kg: number;
+            /** Body Fat Pct */
+            body_fat_pct: number | null;
+            /** Notes */
+            notes: string | null;
         };
     };
     responses: never;
@@ -2267,6 +2564,196 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduleList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_profile_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileRead"];
+                };
+            };
+        };
+    };
+    update_profile_profile_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_coros_profile_import_coros_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRead"];
+                };
+            };
+        };
+    };
+    complete_onboarding_profile_onboarding_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_weight_profile_weight_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeightRead"][];
+                };
+            };
+        };
+    };
+    add_weight_profile_weight_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeightCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeightRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    profile_history_profile_history_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryRead"];
                 };
             };
             /** @description Validation Error */

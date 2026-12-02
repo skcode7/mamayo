@@ -413,6 +413,7 @@ antes de adoptarlas como convención del repo.
 | `docs/activities.md` | Edición y borrado lógico de actividades |
 | `docs/activity-notes.md` | Notas de texto por actividad |
 | `docs/auth.md` | Autenticación OTP, sesión y bootstrap |
+| `docs/profile.md` | Perfil, onboarding, peso e historial |
 | `docs/fit-metrics.md` | Métricas FIT, detalle de COROS y prompt por deporte |
 | `docs/ai.md` | Proveedores, modelos y análisis con IA |
 | `docs/web.md` | PWA, dashboard y desarrollo del frontend |
