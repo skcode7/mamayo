@@ -8,8 +8,15 @@ from sqlalchemy.orm import Session
 from ..deps import get_db
 from ..storage.s3 import S3NotConfigured, S3Storage
 from .deps import get_s3_storage, get_sync_service
-from .repository import ActivityRepository
-from .schemas import ActivityList, ActivityRead, ActivityUpdate, FitUrlRead, SyncRead
+from .repository import ActivityRepository, FitMetricsRepository
+from .schemas import (
+    ActivityList,
+    ActivityRead,
+    ActivityUpdate,
+    FitMetricsRead,
+    FitUrlRead,
+    SyncRead,
+)
 from .sync import SyncError, SyncService
 
 router = APIRouter(tags=["activities"])
@@ -81,6 +88,23 @@ def update_activity(
 def delete_activity(activity_id: int, db: Session = Depends(get_db)) -> None:
     if not ActivityRepository(db).soft_delete(activity_id):
         raise HTTPException(status_code=404, detail="Actividad no encontrada.")
+
+
+@router.get(
+    "/activities/{activity_id}/fit-metrics", response_model=FitMetricsRead
+)
+def activity_fit_metrics(
+    activity_id: int, db: Session = Depends(get_db)
+) -> FitMetricsRead:
+    if ActivityRepository(db).get(activity_id) is None:
+        raise HTTPException(status_code=404, detail="Actividad no encontrada.")
+    row = FitMetricsRepository(db).get(activity_id)
+    if row is None or row.status != "parsed":
+        raise HTTPException(
+            status_code=404,
+            detail="Métricas FIT no disponibles para esta actividad.",
+        )
+    return FitMetricsRead.from_row(row)
 
 
 @router.get("/activities/{activity_id}/fit", response_model=FitUrlRead)

@@ -109,6 +109,7 @@ class Activity(Base):
     raw_payload_id: Mapped[int | None] = mapped_column(
         ForeignKey("coros_raw_payload.id", ondelete="SET NULL"), nullable=True
     )
+    coros_detail: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
@@ -135,6 +136,30 @@ class ActivityFile(Base):
     downloaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     activity: Mapped[Activity] = relationship(back_populates="file")
+
+
+class ActivityFitMetrics(Base):
+    __tablename__ = "activity_fit_metrics"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    activity_id: Mapped[int] = mapped_column(
+        ForeignKey("activities.id", ondelete="CASCADE"), unique=True, index=True
+    )
+    status: Mapped[str] = mapped_column(String(16), default="parsed")
+    parser_version: Mapped[int] = mapped_column(Integer, default=1)
+    summary: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    laps: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    sets: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    splits: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    structure: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    parsed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
 
 
 class HealthDaily(Base):

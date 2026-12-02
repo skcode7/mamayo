@@ -77,6 +77,12 @@ class S3Storage:
         )
         return len(data), sha256
 
+    def get_bytes(self, key: str) -> bytes:
+        if not self.enabled:
+            raise S3NotConfigured("S3 no está configurado.")
+        response = self._client.get_object(Bucket=self.bucket, Key=key)
+        return response["Body"].read()
+
     def exists(self, key: str) -> bool:
         if not self.enabled:
             return False

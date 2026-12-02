@@ -9,10 +9,17 @@ import pytest
 from sqlalchemy import func, select
 
 from app.coros.tokens import CorosNotConnectedError
-from app.models import Activity, ActivityFile, CorosRawPayload, SyncRun
+from app.models import (
+    Activity,
+    ActivityFile,
+    ActivityFitMetrics,
+    CorosRawPayload,
+    SyncRun,
+)
 from app.sports.base import ActivityBatch, ActivityRecord, FitTarget
 from app.sports.coros import FitQuotaExceeded, McpError
-from app.sports.repository import SyncRunRepository
+from app.sports.fit_metrics import ParsedFitMetrics
+from app.sports.repository import FitMetricsRepository, SyncRunRepository
 from app.sports.sync import SyncError, SyncService
 
 
@@ -43,12 +50,17 @@ class FakeSource:
         quota: bool = False,
         url: str | None = "https://s3.coros.com/file.fit",
         skipped: int = 0,
+        detail_text: str = "Perceived Effort: Easy",
+        detail_error: Exception | None = None,
     ) -> None:
         self.records = records
         self.error = error
         self.quota = quota
         self.url = url
         self.skipped = skipped
+        self.detail_text = detail_text
+        self.detail_error = detail_error
+        self.detail_calls: list[FitTarget] = []
 
     async def fetch_activities(self, start_date, end_date) -> ActivityBatch:
         if self.error:
@@ -61,6 +73,12 @@ class FakeSource:
         if not self.url:
             return {}
         return {target: self.url for target in targets}
+
+    async def fetch_activity_detail(self, target: FitTarget) -> str:
+        self.detail_calls.append(target)
+        if self.detail_error:
+            raise self.detail_error
+        return self.detail_text
 
 
 class FakeS3:
@@ -208,3 +226,88 @@ def test_s3_disabled_warns_without_failing(session, settings) -> None:
     assert run.created == 1
     assert run.files_downloaded == 0
     assert run.warnings
+
+
+def test_sync_stores_fit_metrics(session, settings, monkeypatch) -> None:
+    monkeypatch.setattr(
+        "app.sports.sync.parse_fit_bytes",
+        lambda data: ParsedFitMetrics(
+            summary={"avg_hr": 140},
+            laps=[{"message_index": 0}],
+            sets=[],
+            splits=[],
+            structure={"blocks": []},
+        ),
+    )
+    source = FakeSource([record("a-1")])
+
+    run = run_sync(
+        SyncService(session, settings, source, FakeS3(), http_client=fit_client())
+    )
+
+    row = session.scalar(select(ActivityFitMetrics))
+    assert run.status == "completed"
+    assert row is not None
+    assert row.status == "parsed"
+    assert row.summary == {"avg_hr": 140}
+    assert row.laps == [{"message_index": 0}]
+
+
+def test_invalid_fit_stores_failed_metrics_without_aborting(
+    session, settings, monkeypatch
+) -> None:
+    def broken(data):
+        raise ValueError("FIT inválido")
+
+    monkeypatch.setattr("app.sports.sync.parse_fit_bytes", broken)
+    source = FakeSource([record("a-1")])
+
+    run = run_sync(
+        SyncService(session, settings, source, FakeS3(), http_client=fit_client())
+    )
+
+    row = session.scalar(select(ActivityFitMetrics))
+    assert run.status == "completed"
+    assert row is not None
+    assert row.status == "failed"
+    assert "FIT inválido" in row.error
+    assert any("métricas FIT" in warning for warning in run.warnings)
+
+
+def test_sync_stores_coros_detail(session, settings) -> None:
+    source = FakeSource([record("a-1")])
+
+    run = run_sync(
+        SyncService(session, settings, source, FakeS3(), http_client=fit_client())
+    )
+
+    activity = session.scalar(select(Activity))
+    assert run.status == "completed"
+    assert activity is not None
+    assert activity.coros_detail["parsed"]["perceived_effort"] == "Easy"
+    assert activity.coros_detail["raw"] == "Perceived Effort: Easy"
+    assert source.detail_calls == [FitTarget("a-1", 100)]
+
+
+def test_detail_failure_does_not_abort_sync(session, settings) -> None:
+    source = FakeSource([record("a-1")], detail_error=McpError("detalle caído"))
+
+    run = run_sync(
+        SyncService(session, settings, source, FakeS3(), http_client=fit_client())
+    )
+
+    assert run.status == "completed"
+    assert any("detalle de COROS" in warning for warning in run.warnings)
+
+
+def test_detail_sync_is_capped(session, settings) -> None:
+    source = FakeSource([record(f"a-{index}") for index in range(11)])
+
+    run = run_sync(
+        SyncService(session, settings, source, FakeS3(), http_client=fit_client())
+    )
+
+    assert run.status == "completed"
+    assert len(source.detail_calls) == 10
+    assert any("detalle" in warning for warning in run.warnings)
+    assert session.scalar(select(func.count()).select_from(Activity)) == 11

@@ -10,15 +10,17 @@ from ..ai.provider import build_provider
 from ..ai.repository import AIModelRepository
 from ..ai.use_types import ACTIVITY_ANALYSIS
 from ..config import Settings
-from ..models import Activity, ActivityAnalysis, AIModelConfig
-from ..sports.repository import ActivityRepository
+from ..models import ActivityAnalysis, AIModelConfig
+from ..sports.repository import ActivityRepository, FitMetricsRepository
+from .prompt import build_prompt
 from .repository import AnalysisRepository
 
 SYSTEM_PROMPT = (
-    "Eres un asistente de entrenamiento. Analiza datos deportivos con lenguaje "
-    "claro y práctico. Escribe en español de Ecuador usando tú; no uses voseo "
-    "(por ejemplo, escribe 'cuida', no 'cuidá'). No des diagnósticos médicos ni "
-    "inventes información."
+    "Eres un asistente de entrenamiento de running, fuerza, ciclismo y gym cardio. "
+    "Analiza datos deportivos con lenguaje claro y práctico. Distingue entre datos "
+    "medidos y datos ausentes: no inventes ejercicios, pesos, distancias ni métricas. "
+    "Escribe en español de Ecuador usando tú; no uses voseo (por ejemplo, escribe "
+    "'cuida', no 'cuidá'). No des diagnósticos médicos."
 )
 
 
@@ -40,29 +42,6 @@ class AnalysisProviderError(RuntimeError):
     pass
 
 
-def build_prompt(activity: Activity, notes: list[str]) -> str:
-    values = [
-        f"Deporte: {activity.sport_name}",
-        f"Fecha: {activity.started_at.isoformat() if activity.started_at else '—'}",
-        f"Distancia: {activity.distance_meters or 0} metros",
-        f"Duración: {activity.duration_seconds or 0} segundos",
-        f"Ritmo: {activity.avg_pace_seconds_per_km or '—'} s/km",
-        f"FC media: {activity.avg_hr or '—'} ppm",
-        f"Calorías: {activity.calories or '—'}",
-        f"Series: {activity.sets or '—'}",
-    ]
-    note_text = "\n".join(f"- {note}" for note in notes) if notes else "Sin notas."
-    return (
-        "Analiza esta actividad de entrenamiento.\n\n"
-        + "\n".join(values)
-        + "\n\nNotas del usuario:\n"
-        + note_text
-        + "\n\nResponde en español de Ecuador con tú y sin voseo, en 4 a 6 frases: "
-        "esfuerzo, ejecución, qué cuidar y una recomendación concreta. No des "
-        "diagnóstico médico ni inventes datos."
-    )
-
-
 class AnalysisService:
     def __init__(
         self,
@@ -74,6 +53,7 @@ class AnalysisService:
         self.settings = settings
         self.provider_factory = provider_factory
         self.activities = ActivityRepository(session)
+        self.metrics = FitMetricsRepository(session)
         self.notes = ActivityNoteRepository(session)
         self.models = AIModelRepository(session)
         self.repository = AnalysisRepository(session)
@@ -95,7 +75,7 @@ class AnalysisService:
             )
 
         notes = [note.content for note in self.notes.list(activity_id)]
-        prompt = build_prompt(activity, notes)
+        prompt = build_prompt(activity, notes, self.metrics.get(activity_id))
         try:
             provider = self.provider_factory(model, self.settings)
         except AIProviderError as exc:

@@ -125,6 +125,23 @@ export interface paths {
         patch: operations["update_activity_activities__activity_id__patch"];
         trace?: never;
     };
+    "/activities/{activity_id}/fit-metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Activity Fit Metrics */
+        get: operations["activity_fit_metrics_activities__activity_id__fit_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/activities/{activity_id}/fit": {
         parameters: {
             query?: never;
@@ -957,6 +974,39 @@ export interface components {
             /** Upcoming */
             upcoming: components["schemas"]["ScheduledWorkoutSummary"][];
         };
+        /** FitMetricsRead */
+        FitMetricsRead: {
+            /** Activity Id */
+            activity_id: number;
+            /** Status */
+            status: string;
+            /** Parser Version */
+            parser_version: number;
+            /** Summary */
+            summary: {
+                [key: string]: unknown;
+            } | null;
+            /** Laps */
+            laps: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Sets */
+            sets: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Splits */
+            splits: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Structure */
+            structure: {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error: string | null;
+            /** Parsed At */
+            parsed_at: string | null;
+        };
         /** FitUrlRead */
         FitUrlRead: {
             /** Url */
@@ -1619,6 +1669,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivityRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activity_fit_metrics_activities__activity_id__fit_metrics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FitMetricsRead"];
                 };
             };
             /** @description Validation Error */

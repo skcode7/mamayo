@@ -207,6 +207,7 @@ La API expone el ciclo OAuth de producción:
 | `GET/POST` | `/ai/models` | Configuración de proveedores y modelos |
 | `PATCH` | `/ai/models/{id}` | Cambiar modelo, estado o default |
 | `GET /activities/{id}/fit` | URL firmada temporal del FIT |
+| `GET /activities/{id}/fit-metrics` | Resumen, laps, sets y splits agregados |
 | `GET /health/daily` | Salud diaria normalizada |
 | `GET /health/hrv` | HRV diario y evaluación |
 | `POST /integrations/coros/sync/plans?from=&to=` | Importa planes y calendario |
@@ -224,8 +225,10 @@ La API expone el ciclo OAuth de producción:
 | `PUT /goals/weekly-running` | Define o cambia el objetivo semanal |
 
 La sincronización de actividades guarda el payload crudo de COROS y los FIT en S3
-(`coros/fit/{sport_type}/{external_id}.fit`). La cuota de COROS es de 50 archivos por
-24 horas; si se agota, las actividades se conservan y el FIT queda pendiente.
+(`coros/fit/{sport_type}/{external_id}.fit`). También parsea el FIT en métricas
+agregadas y consulta `getActivityDetail` para esfuerzo percibido, carga y TE. La cuota
+de COROS es de 50 archivos por 24 horas; si se agota, las actividades se conservan y
+el FIT queda pendiente. Ver [`docs/fit-metrics.md`](docs/fit-metrics.md).
 
 ```bash
 curl -X POST "http://localhost:8000/integrations/coros/sync?days=7"
@@ -395,6 +398,7 @@ antes de adoptarlas como convención del repo.
 | `docs/goals.md` | Objetivo semanal de running y progreso |
 | `docs/activities.md` | Edición y borrado lógico de actividades |
 | `docs/activity-notes.md` | Notas de texto por actividad |
+| `docs/fit-metrics.md` | Métricas FIT, detalle de COROS y prompt por deporte |
 | `docs/ai.md` | Proveedores, modelos y análisis con IA |
 | `docs/web.md` | PWA, dashboard y desarrollo del frontend |
 | `docs/production.md` | Despliegue en Coolify y variables de producción |

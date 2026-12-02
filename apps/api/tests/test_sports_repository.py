@@ -6,6 +6,7 @@ from app.sports.base import ActivityRecord
 from app.sports.repository import (
     ActivityFileRepository,
     ActivityRepository,
+    FitMetricsRepository,
     RawPayloadRepository,
     SyncRunRepository,
 )
@@ -87,6 +88,56 @@ def test_activity_file_round_trip(session) -> None:
     assert files.get_for_activity(activity.id).s3_key == row.s3_key
     assert files.delete_for_activity(activity.id) is True
     assert files.get_for_activity(activity.id) is None
+
+
+def test_fit_metrics_upsert_does_not_duplicate(session) -> None:
+    raw = RawPayloadRepository(session).create(
+        tool_name="querySportRecords", scope="activities", payload={}, sync_run_id=None
+    )
+    activity, _ = ActivityRepository(session).upsert(record(), raw_payload_id=raw.id)
+    repo = FitMetricsRepository(session)
+
+    first = repo.upsert(
+        activity_id=activity.id,
+        status="parsed",
+        parser_version=1,
+        summary={"avg_hr": 140},
+        laps=[],
+        sets=[],
+        splits=[],
+        structure={"blocks": []},
+        error=None,
+    )
+    second = repo.upsert(
+        activity_id=activity.id,
+        status="parsed",
+        parser_version=2,
+        summary={"avg_hr": 150},
+        laps=[],
+        sets=[],
+        splits=[],
+        structure={"blocks": []},
+        error=None,
+    )
+
+    assert second.id == first.id
+    assert second.parser_version == 2
+    assert second.summary == {"avg_hr": 150}
+
+
+def test_coros_detail_is_stored_without_overriding_manual_fields(session) -> None:
+    raw = RawPayloadRepository(session).create(
+        tool_name="querySportRecords", scope="activities", payload={}, sync_run_id=None
+    )
+    activity, _ = ActivityRepository(session).upsert(record(), raw_payload_id=raw.id)
+    repo = ActivityRepository(session)
+
+    repo.set_coros_detail(activity.id, {"parsed": {"perceived_effort": "Easy"}})
+
+    stored = repo.get(activity.id)
+    assert stored is not None
+    assert stored.coros_detail == {"parsed": {"perceived_effort": "Easy"}}
+    assert stored.manual_override is False
 
 
 def test_sync_run_lifecycle(session) -> None:

@@ -95,9 +95,11 @@ El servicio envía dos mensajes:
 **System prompt base:**
 
 ```text
-Eres un asistente de entrenamiento. Analiza datos deportivos con lenguaje claro y
-práctico. Escribe en español de Ecuador usando tú; no uses voseo (por ejemplo, escribe
-'cuida', no 'cuidá'). No des diagnósticos médicos ni inventes información.
+Eres un asistente de entrenamiento de running, fuerza, ciclismo y gym cardio. Analiza
+datos deportivos con lenguaje claro y práctico. Distingue entre datos medidos y datos
+ausentes: no inventes ejercicios, pesos, distancias ni métricas. Escribe en español de
+Ecuador usando tú; no uses voseo (por ejemplo, escribe 'cuida', no 'cuidá'). No des
+diagnósticos médicos.
 ```
 
 Si el modelo tiene `prompt_append`, se agrega al final del system prompt separado por
@@ -105,28 +107,39 @@ una línea en blanco. Sirve para direccionar el estilo o las prioridades de ese
 modelo, sin reemplazar las reglas base. El modelo sembrado incluye un append que
 refuerza el español de Ecuador y evita el voseo.
 
-**User prompt:**
+**User prompt:** se arma por deporte con las métricas agregadas de
+`activity_fit_metrics` y el detalle de COROS:
+
+- Running: resumen, laps completos, splits de 1 km, pausas, deriva de FC y
+  percentiles de ritmo.
+- Fuerza: series de trabajo y descanso, ejercicios agrupados, repeticiones, volumen,
+  descansos y bloques inicial/final.
+- Ciclismo: distancia, velocidad, FC, cadencia, potencia, desnivel, laps y splits.
+- Gym cardio: duración, FC, calorías, temperatura, esfuerzo percibido y TE.
+- Otro deporte: resumen disponible en un bloque genérico.
+
+Ejemplo abreviado de running:
 
 ```text
-Analiza esta actividad de entrenamiento.
+Analiza esta salida de running.
 
-Deporte: <sport_name>
-Fecha: <started_at>
-Distancia: <distance_meters> metros
-Duración: <duration_seconds> segundos
-Ritmo: <avg_pace_seconds_per_km> s/km
-FC media: <avg_hr> ppm
-Calorías: <calories>
-Series: <sets>
+Sesión: Tirada larga
+Fecha: 2026-11-29 07:15 (Ecuador)
+Distancia: 13,50 km
+Duración: 1:28:16 en movimiento; 1:44:31 total
+Ritmo: 6:32 /km en movimiento; 7:44 /km total
+FC: media 149, máx 170 ppm
+Pausas: 6, 16:21 en total; la mayor 14:50
+Esfuerzo percibido: Somewhat Tired
+Carga COROS: 257; TE aeróbico 4,1; TE anaeróbico 2,8
 
-Notas del usuario:
-- <nota 1>
-- <nota 2>
-
-Responde en español de Ecuador con tú y sin voseo, en 4 a 6 frases: esfuerzo,
-ejecución, qué cuidar y una recomendación concreta. No des diagnóstico médico ni
-inventes datos.
+Laps: ...
+Splits de 1 km: ...
 ```
+
+El esfuerzo percibido, la carga y el TE vienen de `getActivityDetail`, no del FIT. Si
+faltan, el prompt lo indica y no inventa valores. Ver
+[`docs/fit-metrics.md`](fit-metrics.md).
 
 El resultado se guarda en `activity_analysis` junto con el modelo, el proveedor, el
 prompt y los tokens. El prompt base y el append buscan un análisis breve; si cambias
@@ -140,8 +153,9 @@ GET  /activities/{id}/analysis
 ```
 
 `POST` genera el análisis de forma sincrónica con el modelo default de
-`activity_analysis` y lo guarda. El prompt incluye datos de la actividad y sus notas.
-La respuesta debe ser breve, en español de Ecuador y sin diagnóstico médico.
+`activity_analysis` y lo guarda. El prompt incluye datos de la actividad, sus notas y
+las métricas FIT y el detalle de COROS disponibles. La respuesta debe ser breve, en
+español de Ecuador y sin diagnóstico médico.
 
 Estados:
 

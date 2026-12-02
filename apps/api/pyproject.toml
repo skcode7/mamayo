@@ -9,6 +9,7 @@ dependencies = [
     "boto3>=1.40",
     "cryptography>=46",
     "fastapi>=0.120",
+    "fitdecode>=0.11.0",
     "httpx>=0.29",
     "mcp<2",
     "psycopg[binary]>=3.2",

@@ -5,7 +5,13 @@ from datetime import UTC, date, datetime, time, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from ..models import Activity, ActivityFile, CorosRawPayload, SyncRun
+from ..models import (
+    Activity,
+    ActivityFile,
+    ActivityFitMetrics,
+    CorosRawPayload,
+    SyncRun,
+)
 from ..time import utcnow
 from .base import ActivityRecord
 
@@ -81,6 +87,14 @@ class ActivityRepository:
         self.session.refresh(row)
         return row
 
+    def set_coros_detail(self, activity_id: int, detail: dict) -> None:
+        row = self.get(activity_id)
+        if row is None:
+            return
+        row.coros_detail = detail
+        row.updated_at = utcnow()
+        self.session.commit()
+
     def soft_delete(self, activity_id: int) -> bool:
         row = self.get(activity_id)
         if row is None:
@@ -144,6 +158,48 @@ class ActivityRepository:
                 Activity.sport_type == sport_type,
             )
         )
+
+
+class FitMetricsRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def get(self, activity_id: int) -> ActivityFitMetrics | None:
+        return self.session.scalar(
+            select(ActivityFitMetrics).where(
+                ActivityFitMetrics.activity_id == activity_id
+            )
+        )
+
+    def upsert(
+        self,
+        *,
+        activity_id: int,
+        status: str,
+        parser_version: int,
+        summary: dict | None,
+        laps: list | None,
+        sets: list | None,
+        splits: list | None,
+        structure: dict | None,
+        error: str | None,
+    ) -> ActivityFitMetrics:
+        row = self.get(activity_id)
+        if row is None:
+            row = ActivityFitMetrics(activity_id=activity_id)
+            self.session.add(row)
+        row.status = status
+        row.parser_version = parser_version
+        row.summary = summary
+        row.laps = laps
+        row.sets = sets
+        row.splits = splits
+        row.structure = structure
+        row.error = error
+        row.parsed_at = utcnow() if status == "parsed" else None
+        self.session.commit()
+        self.session.refresh(row)
+        return row
 
 
 class ActivityFileRepository:

@@ -4,7 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..models import Activity, SyncRun
+from ..models import Activity, ActivityFitMetrics, SyncRun
 
 
 class ActivityRead(BaseModel):
@@ -107,3 +107,31 @@ class SyncRead(BaseModel):
 class FitUrlRead(BaseModel):
     url: str
     expires_in: int
+
+
+class FitMetricsRead(BaseModel):
+    activity_id: int
+    status: str
+    parser_version: int
+    summary: dict | None
+    laps: list[dict] | None
+    sets: list[dict] | None
+    splits: list[dict] | None
+    structure: dict | None
+    error: str | None
+    parsed_at: datetime | None
+
+    @classmethod
+    def from_row(cls, row: ActivityFitMetrics) -> FitMetricsRead:
+        return cls(
+            activity_id=row.activity_id,
+            status=row.status,
+            parser_version=row.parser_version,
+            summary=row.summary,
+            laps=row.laps,
+            sets=row.sets,
+            splits=row.splits,
+            structure=row.structure,
+            error=row.error,
+            parsed_at=row.parsed_at,
+        )

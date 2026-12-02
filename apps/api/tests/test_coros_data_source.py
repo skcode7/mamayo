@@ -124,6 +124,25 @@ def test_fetch_fit_urls() -> None:
     assert urls == {FitTarget("1", 100): "https://s3.coros.com/file.fit"}
 
 
+def test_fetch_activity_detail() -> None:
+    tokens = FakeTokens()
+    caller = FakeCaller(
+        {
+            "isError": False,
+            "content": [{"type": "text", "text": "Perceived Effort: Easy"}],
+        }
+    )
+    source = CorosMCPDataSource(
+        None, tokens, None, caller_factory=lambda token: caller
+    )
+
+    import asyncio
+
+    text = asyncio.run(source.fetch_activity_detail(FitTarget("1", 100)))
+
+    assert text == "Perceived Effort: Easy"
+
+
 def test_fit_quota_error() -> None:
     tokens = FakeTokens()
     caller = FakeCaller(

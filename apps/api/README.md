@@ -37,6 +37,7 @@ curl http://localhost:8000/health
 | GET/POST | `/ai/models` | Configuración de proveedores/modelos |
 | PATCH | `/ai/models/{id}` | Cambiar modelo, estado o default |
 | GET | `/activities/{id}/fit` | URL firmada del FIT |
+| GET | `/activities/{id}/fit-metrics` | Resumen, laps, sets y splits agregados |
 | GET | `/health/daily` | Salud diaria normalizada |
 | GET | `/health/hrv` | HRV diario |
 | POST | `/integrations/coros/sync/plans?from=&to=` | Importa planes y calendario |
@@ -57,3 +58,23 @@ curl http://localhost:8000/health
 Ver `.env.example` en la raíz. `TOKEN_ENCRYPTION_KEY` debe ser una clave Fernet
 válida; sin ella la API no arranca. Los FIT usan `S3_ENDPOINT`, `S3_BUCKET`,
 `S3_ACCESS_KEY`, `S3_SECRET_KEY` y `S3_REGION`; en local apuntan a MinIO.
+
+## Métricas FIT y detalle de COROS
+
+El sync descarga el FIT, lo parsea con `fitdecode` y guarda un resumen agregado,
+laps, sets y splits en `activity_fit_metrics`. No guarda la serie de registros por
+segundo. También consulta `getActivityDetail` para esfuerzo percibido, carga, TE,
+foco y performance, y lo guarda en `activities.coros_detail`.
+
+Backfill manual:
+
+```bash
+uv run python scripts/parse_fit_metrics.py --limit 50
+uv run python scripts/fetch_activity_details.py --limit 10
+
+# Reparsear todo
+uv run python scripts/parse_fit_metrics.py --force
+uv run python scripts/fetch_activity_details.py --force
+```
+
+Ver [`docs/fit-metrics.md`](../../docs/fit-metrics.md).

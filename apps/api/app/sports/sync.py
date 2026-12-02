@@ -12,14 +12,18 @@ from ..models import Activity, SyncRun
 from ..storage.s3 import S3Storage, fit_key
 from .base import FitTarget, SportsDataSource
 from .coros import FitQuotaExceeded, McpError
+from .detail import detail_payload
+from .fit_metrics import PARSER_VERSION, parse_fit_bytes
 from .repository import (
     ActivityFileRepository,
     ActivityRepository,
+    FitMetricsRepository,
     RawPayloadRepository,
     SyncRunRepository,
 )
 
 MAX_FIT_PER_SYNC = 50
+MAX_DETAIL_PER_SYNC = 10
 
 
 class SyncError(RuntimeError):
@@ -101,6 +105,8 @@ class SyncService:
         else:
             warnings.append("Descarga de FIT omitida por solicitud.")
 
+        await self._sync_details(activities, warnings)
+
         return runs.finish(
             run,
             found=len(batch.records),
@@ -158,6 +164,7 @@ class SyncService:
 
         downloaded = 0
         failed = 0
+        metrics = FitMetricsRepository(self.session)
         by_key = {
             FitTarget(activity.external_id, activity.sport_type): activity
             for activity in activities
@@ -183,11 +190,80 @@ class SyncService:
                     content_type="application/octet-stream",
                 )
                 downloaded += 1
+                await self._parse_fit_metrics(metrics, activity, data, warnings)
             except Exception:
                 failed += 1
                 warnings.append(f"No se pudo guardar el FIT de {target.external_id}.")
 
         return downloaded, skipped, failed
+
+    async def _parse_fit_metrics(
+        self,
+        metrics: FitMetricsRepository,
+        activity: Activity,
+        data: bytes,
+        warnings: list[str],
+    ) -> None:
+        try:
+            parsed = await asyncio.to_thread(parse_fit_bytes, data)
+            metrics.upsert(
+                activity_id=activity.id,
+                status="parsed",
+                parser_version=PARSER_VERSION,
+                summary=parsed.summary,
+                laps=parsed.laps,
+                sets=parsed.sets,
+                splits=parsed.splits,
+                structure=parsed.structure,
+                error=None,
+            )
+        except Exception as exc:
+            metrics.upsert(
+                activity_id=activity.id,
+                status="failed",
+                parser_version=PARSER_VERSION,
+                summary=None,
+                laps=None,
+                sets=None,
+                splits=None,
+                structure=None,
+                error=str(exc),
+            )
+            warnings.append(
+                f"No se pudieron parsear las métricas FIT de {activity.external_id}."
+            )
+
+    async def _sync_details(
+        self, activities: list[Activity], warnings: list[str]
+    ) -> int:
+        pending = [
+            activity
+            for activity in activities
+            if activity.deleted_at is None and not activity.coros_detail
+        ]
+        if not pending:
+            return 0
+        if len(pending) > MAX_DETAIL_PER_SYNC:
+            warnings.append(
+                f"Se consulta el detalle de {MAX_DETAIL_PER_SYNC} de "
+                f"{len(pending)} actividades; el resto queda para el backfill."
+            )
+            pending = pending[:MAX_DETAIL_PER_SYNC]
+        repo = ActivityRepository(self.session)
+        updated = 0
+        for activity in pending:
+            try:
+                text = await self.data_source.fetch_activity_detail(
+                    FitTarget(activity.external_id, activity.sport_type)
+                )
+                repo.set_coros_detail(activity.id, detail_payload(text))
+                updated += 1
+            except Exception:
+                warnings.append(
+                    f"No se pudo obtener el detalle de COROS de "
+                    f"{activity.external_id}."
+                )
+        return updated
 
     async def _download(self, url: str) -> bytes:
         if self.http_client is not None:
