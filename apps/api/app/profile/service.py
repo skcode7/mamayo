@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..auth.repository import AuthConfigRepository
@@ -19,9 +19,11 @@ from .repository import (
     UserProfileRepository,
 )
 from .schemas import (
+    ApplyImportRequest,
     FitnessInput,
     FitnessRead,
     HealthHistoryRead,
+    HealthPageRead,
     HistoryRead,
     ImportRead,
     OnboardingRequest,
@@ -123,6 +125,28 @@ class ProfileService:
             fitness=FitnessInput(**fitness) if has_fitness else None,
         )
 
+    def apply_import(self, payload: ApplyImportRequest) -> ProfileRead:
+        row = self.profiles.get()
+        if row is None:
+            raise ProfileNotFoundError("Completa el onboarding del perfil.")
+        values = payload.model_dump(
+            exclude_unset=True,
+            exclude={"weight_kg", "fitness"},
+        )
+        values = {key: value for key, value in values.items() if value is not None}
+        if values:
+            self.profiles.save(values)
+        if payload.weight_kg is not None:
+            self.weights.add(
+                measured_on=utcnow().date(),
+                weight_kg=float(payload.weight_kg),
+                body_fat_pct=None,
+                notes="COROS",
+            )
+        if payload.fitness is not None:
+            self._save_fitness(payload.fitness)
+        return self.get()
+
     async def onboarding(self, payload: OnboardingRequest) -> ProfileRead:
         existing = self.profiles.get()
         if existing is not None and existing.onboarding_completed_at is not None:
@@ -168,27 +192,35 @@ class ProfileService:
             measured_on=payload.measured_on,
             weight_kg=payload.weight_kg,
             body_fat_pct=payload.body_fat_pct,
+            muscle_mass_kg=payload.muscle_mass_kg,
+            body_water_pct=payload.body_water_pct,
+            bone_mass_kg=payload.bone_mass_kg,
+            visceral_fat=payload.visceral_fat,
+            bmr_kcal=payload.bmr_kcal,
+            metabolic_age=payload.metabolic_age,
+            protein_pct=payload.protein_pct,
             notes=payload.notes,
         )
+        return self._weight_read(row)
+
+    def list_weight(self) -> list[WeightRead]:
+        return [self._weight_read(row) for row in self.weights.list()]
+
+    def _weight_read(self, row) -> WeightRead:
         return WeightRead(
             id=row.id,
             measured_on=row.measured_on,
             weight_kg=row.weight_kg,
             body_fat_pct=row.body_fat_pct,
+            muscle_mass_kg=row.muscle_mass_kg,
+            body_water_pct=row.body_water_pct,
+            bone_mass_kg=row.bone_mass_kg,
+            visceral_fat=row.visceral_fat,
+            bmr_kcal=row.bmr_kcal,
+            metabolic_age=row.metabolic_age,
+            protein_pct=row.protein_pct,
             notes=row.notes,
         )
-
-    def list_weight(self) -> list[WeightRead]:
-        return [
-            WeightRead(
-                id=row.id,
-                measured_on=row.measured_on,
-                weight_kg=row.weight_kg,
-                body_fat_pct=row.body_fat_pct,
-                notes=row.notes,
-            )
-            for row in self.weights.list()
-        ]
 
     def history(self, days: int) -> HistoryRead:
         today = utcnow().date()
@@ -202,13 +234,7 @@ class ProfileService:
             from_date=start,
             to_date=today,
             weights=[
-                WeightRead(
-                    id=row.id,
-                    measured_on=row.measured_on,
-                    weight_kg=row.weight_kg,
-                    body_fat_pct=row.body_fat_pct,
-                    notes=row.notes,
-                )
+                self._weight_read(row)
                 for row in self.weights.list(from_date=start, to_date=today)
             ],
             fitness=[
@@ -232,6 +258,32 @@ class ProfileService:
                 )
                 for row in health
             ],
+        )
+
+    def health_page(self, *, offset: int, limit: int) -> HealthPageRead:
+        total = (
+            self.session.scalar(select(func.count()).select_from(HealthDaily)) or 0
+        )
+        rows = self.session.scalars(
+            select(HealthDaily)
+            .order_by(HealthDaily.date.desc())
+            .offset(offset)
+            .limit(limit)
+        ).all()
+        return HealthPageRead(
+            items=[
+                HealthHistoryRead(
+                    date=row.date,
+                    sleep_total_minutes=row.sleep_total_minutes,
+                    hrv_avg_ms=row.hrv_avg_ms,
+                    resting_hr=row.resting_hr,
+                )
+                for row in rows
+            ],
+            total=total,
+            offset=offset,
+            limit=limit,
+            has_more=offset + len(rows) < total,
         )
 
     def _save_fitness(self, fitness: FitnessInput) -> None:

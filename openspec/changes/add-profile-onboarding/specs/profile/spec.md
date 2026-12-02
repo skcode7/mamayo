@@ -34,16 +34,26 @@ El email SHALL provenir de auth y no SHALL editarse desde el perfil.
 
 ### Requirement: Importación desde COROS
 
-La API SHALL importar de `queryUserInfo` altura, peso, fecha de nacimiento, género y
+La API SHALL consultar de `queryUserInfo` altura, peso, fecha de nacimiento, género y
 nickname, y de `queryFitnessAssessmentOverview` VO2max, threshold pace y predicciones.
-Los campos ausentes SHALL quedar nulos y el usuario SHALL poder editarlos.
+La consulta SHALL devolver un borrador sin modificar el perfil. La API SHALL aplicar
+solo los campos aceptados explícitamente por el usuario. Los campos ausentes SHALL
+quedar nulos y el usuario SHALL poder editarlos.
 
-#### Scenario: Importación completa
+#### Scenario: Consulta completa
 
 - **WHEN** COROS devuelve perfil y fitness
-- **THEN** la API prellena altura, peso, nacimiento, género, nickname, VO2max y
-  threshold pace
-- **AND** guarda un snapshot de condición física
+- **THEN** la API devuelve altura, peso, nacimiento, género, nickname, VO2max y
+  threshold pace como borrador
+- **AND** no modifica el perfil ni guarda snapshots todavía
+
+#### Scenario: Aplicar campos aceptados
+
+- **WHEN** el usuario acepta uno o más campos del borrador
+- **THEN** la API actualiza solo esos campos
+- **AND** aceptar el peso agrega una medición
+- **AND** aceptar la condición física agrega un snapshot
+- **AND** los campos descartados no cambian
 
 #### Scenario: Campo ausente
 
@@ -60,7 +70,9 @@ Los campos ausentes SHALL quedar nulos y el usuario SHALL poder editarlos.
 ### Requirement: Peso e historial
 
 La API SHALL guardar mediciones de peso con fecha y SHALL devolver el historial
-ordenado. El perfil SHALL usar la última medición como peso actual.
+ordenado. La API SHALL aceptar además los datos de una báscula de bioimpedancia:
+grasa corporal, masa muscular, agua corporal, masa ósea, grasa visceral, BMR, edad
+metabólica y proteína. El perfil SHALL usar la última medición como peso actual.
 
 #### Scenario: Registrar peso
 
@@ -68,11 +80,17 @@ ordenado. El perfil SHALL usar la última medición como peso actual.
 - **THEN** se crea una medición con fecha
 - **AND** el perfil muestra ese peso como actual
 
+#### Scenario: Registrar bioimpedancia
+
+- **WHEN** el usuario guarda una medida con composición corporal
+- **THEN** se conservan todos los campos enviados
+- **AND** los campos omitidos quedan nulos sin inventar valores
+
 #### Scenario: Historial
 
 - **WHEN** el usuario consulta el peso
 - **THEN** recibe las mediciones ordenadas
-- **AND** puede ver la evolución
+- **AND** puede ver la evolución y la composición corporal
 
 #### Scenario: Peso inválido
 
@@ -113,6 +131,13 @@ con rango de fechas y sin inventar días faltantes.
 - **WHEN** falta un día
 - **THEN** se muestra como vacío
 - **AND** no se interpola
+
+#### Scenario: Historial paginado
+
+- **WHEN** la PWA solicita el historial de salud con `offset` y `limit`
+- **THEN** la API devuelve como máximo `limit` registros ordenados del más reciente al
+  más antiguo
+- **AND** indica el total y si quedan registros
 
 ### Requirement: Onboarding posterior al login
 

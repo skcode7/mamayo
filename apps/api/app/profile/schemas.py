@@ -22,6 +22,13 @@ class WeightCreate(BaseModel):
     measured_on: date
     weight_kg: float = Field(gt=0)
     body_fat_pct: float | None = Field(default=None, ge=0, le=100)
+    muscle_mass_kg: float | None = Field(default=None, gt=0, le=200)
+    body_water_pct: float | None = Field(default=None, ge=0, le=100)
+    bone_mass_kg: float | None = Field(default=None, gt=0, le=20)
+    visceral_fat: int | None = Field(default=None, ge=1, le=60)
+    bmr_kcal: int | None = Field(default=None, ge=500, le=5000)
+    metabolic_age: int | None = Field(default=None, ge=5, le=120)
+    protein_pct: float | None = Field(default=None, ge=0, le=100)
     notes: str | None = None
 
 
@@ -30,6 +37,13 @@ class WeightRead(BaseModel):
     measured_on: date
     weight_kg: float
     body_fat_pct: float | None
+    muscle_mass_kg: float | None
+    body_water_pct: float | None
+    bone_mass_kg: float | None
+    visceral_fat: int | None
+    bmr_kcal: int | None
+    metabolic_age: int | None
+    protein_pct: float | None
     notes: str | None
 
 
@@ -80,11 +94,28 @@ class ImportRead(BaseModel):
     fitness: FitnessInput | None
 
 
+class ApplyImportRequest(BaseModel):
+    nickname: str | None = None
+    height_cm: float | None = None
+    birth_date: date | None = None
+    gender: str | None = None
+    weight_kg: float | None = Field(default=None, gt=0)
+    fitness: FitnessInput | None = None
+
+
 class HealthHistoryRead(BaseModel):
     date: date
     sleep_total_minutes: int | None
     hrv_avg_ms: int | None
     resting_hr: int | None
+
+
+class HealthPageRead(BaseModel):
+    items: list[HealthHistoryRead]
+    total: int
+    offset: int
+    limit: int
+    has_more: bool
 
 
 class HistoryRead(BaseModel):

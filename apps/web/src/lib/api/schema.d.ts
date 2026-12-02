@@ -415,6 +415,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profile/apply-import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Import */
+        post: operations["apply_import_profile_apply_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/profile/onboarding": {
         parameters: {
             query?: never;
@@ -444,6 +461,23 @@ export interface paths {
         put?: never;
         /** Add Weight */
         post: operations["add_weight_profile_weight_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profile Health */
+        get: operations["profile_health_profile_health_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -920,6 +954,20 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** ApplyImportRequest */
+        ApplyImportRequest: {
+            /** Nickname */
+            nickname?: string | null;
+            /** Height Cm */
+            height_cm?: number | null;
+            /** Birth Date */
+            birth_date?: string | null;
+            /** Gender */
+            gender?: string | null;
+            /** Weight Kg */
+            weight_kg?: number | null;
+            fitness?: components["schemas"]["FitnessInput"] | null;
         };
         /** AuthMessage */
         AuthMessage: {
@@ -1428,6 +1476,19 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** HealthPageRead */
+        HealthPageRead: {
+            /** Items */
+            items: components["schemas"]["HealthHistoryRead"][];
+            /** Total */
+            total: number;
+            /** Offset */
+            offset: number;
+            /** Limit */
+            limit: number;
+            /** Has More */
+            has_more: boolean;
+        };
         /** HistoryRead */
         HistoryRead: {
             /**
@@ -1877,6 +1938,20 @@ export interface components {
             weight_kg: number;
             /** Body Fat Pct */
             body_fat_pct?: number | null;
+            /** Muscle Mass Kg */
+            muscle_mass_kg?: number | null;
+            /** Body Water Pct */
+            body_water_pct?: number | null;
+            /** Bone Mass Kg */
+            bone_mass_kg?: number | null;
+            /** Visceral Fat */
+            visceral_fat?: number | null;
+            /** Bmr Kcal */
+            bmr_kcal?: number | null;
+            /** Metabolic Age */
+            metabolic_age?: number | null;
+            /** Protein Pct */
+            protein_pct?: number | null;
             /** Notes */
             notes?: string | null;
         };
@@ -1893,6 +1968,20 @@ export interface components {
             weight_kg: number;
             /** Body Fat Pct */
             body_fat_pct: number | null;
+            /** Muscle Mass Kg */
+            muscle_mass_kg: number | null;
+            /** Body Water Pct */
+            body_water_pct: number | null;
+            /** Bone Mass Kg */
+            bone_mass_kg: number | null;
+            /** Visceral Fat */
+            visceral_fat: number | null;
+            /** Bmr Kcal */
+            bmr_kcal: number | null;
+            /** Metabolic Age */
+            metabolic_age: number | null;
+            /** Protein Pct */
+            protein_pct: number | null;
             /** Notes */
             notes: string | null;
         };
@@ -2650,6 +2739,39 @@ export interface operations {
             };
         };
     };
+    apply_import_profile_apply_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     complete_onboarding_profile_onboarding_post: {
         parameters: {
             query?: never;
@@ -2723,6 +2845,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WeightRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    profile_health_profile_health_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthPageRead"];
                 };
             };
             /** @description Validation Error */

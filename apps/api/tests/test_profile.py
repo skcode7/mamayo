@@ -6,6 +6,7 @@ from datetime import date
 from app.models import HealthDaily
 from app.profile.coros import parse_fitness_assessment, parse_user_info
 from app.profile.schemas import (
+    ApplyImportRequest,
     FitnessInput,
     OnboardingRequest,
     ProfileUpdate,
@@ -110,10 +111,34 @@ def test_profile_onboarding_import_and_update(session, settings) -> None:
     assert updated.hr_zones[0]["min_bpm"] == 100
 
     weight = service.add_weight(
-        WeightCreate(measured_on=date(2026, 12, 2), weight_kg=74.5)
+        WeightCreate(
+            measured_on=date(2026, 12, 2),
+            weight_kg=74.5,
+            body_fat_pct=18.4,
+            muscle_mass_kg=58.1,
+            body_water_pct=55.2,
+            bone_mass_kg=3.1,
+            visceral_fat=7,
+            bmr_kcal=1680,
+            metabolic_age=38,
+            protein_pct=17.9,
+        )
     )
     assert weight.weight_kg == 74.5
+    assert weight.body_fat_pct == 18.4
+    assert weight.muscle_mass_kg == 58.1
+    assert weight.visceral_fat == 7
     assert service.get().current_weight_kg == 74.5
+
+    applied = service.apply_import(
+        ApplyImportRequest(
+            height_cm=169,
+            weight_kg=74.0,
+            fitness=FitnessInput(vo2max=43),
+        )
+    )
+    assert applied.height_cm == 169
+    assert applied.current_weight_kg == 74.0
 
     session.add(
         HealthDaily(
@@ -125,9 +150,14 @@ def test_profile_onboarding_import_and_update(session, settings) -> None:
     )
     session.commit()
     history = service.history(30)
-    assert len(history.weights) == 2
+    assert len(history.weights) == 3
     assert history.fitness
     assert history.health[0].sleep_total_minutes == 420
+
+    page = service.health_page(offset=0, limit=10)
+    assert page.total == 1
+    assert page.has_more is False
+    assert page.items[0].resting_hr == 50
 
 
 def test_profile_api(client) -> None:
@@ -154,8 +184,28 @@ def test_profile_api(client) -> None:
 
     weight = client.post(
         "/profile/weight",
-        json={"measured_on": "2026-12-02", "weight_kg": 74.5},
+        json={
+            "measured_on": "2026-12-02",
+            "weight_kg": 74.5,
+            "body_fat_pct": 18.4,
+            "muscle_mass_kg": 58.1,
+            "visceral_fat": 7,
+        },
     )
     assert weight.status_code == 201
+    assert weight.json()["muscle_mass_kg"] == 58.1
     assert client.get("/profile/weight").json()[0]["weight_kg"] == 74.5
+
+    applied = client.post(
+        "/profile/apply-import",
+        json={"height_cm": 169, "weight_kg": 74.0},
+    )
+    assert applied.status_code == 200
+    assert applied.json()["height_cm"] == 169
+    assert applied.json()["current_weight_kg"] == 74.0
+
+    health = client.get("/profile/health?offset=0&limit=10")
+    assert health.status_code == 200
+    assert health.json()["total"] == 0
+    assert health.json()["has_more"] is False
     assert client.get("/profile/history?days=30").status_code == 200

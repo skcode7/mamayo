@@ -59,6 +59,9 @@ lectura.
 
 - `id`, `measured_on` (date), `weight_kg`, `body_fat_pct` opcional, `notes`,
   timestamps.
+- Composición de báscula de bioimpedancia: `muscle_mass_kg`, `body_water_pct`,
+  `bone_mass_kg`, `visceral_fat`, `bmr_kcal`, `metabolic_age`, `protein_pct`.
+  Todos opcionales y en la migración `0017_body_composition`.
 - El peso actual es la última medición.
 
 `fitness_snapshots`:
@@ -78,8 +81,10 @@ Sueño, HRV y FC de reposo se leen de `health_daily`; no se duplican.
 - Campos ausentes en `null`.
 
 No guarda automáticamente. El onboarding confirma y guarda. Si el usuario ya tiene
-perfil, la importación puede actualizar los snapshots y proponer un peso nuevo, pero
-no pisa ediciones sin confirmación.
+perfil, la PWA muestra cada valor del borrador junto al actual y el usuario acepta o
+descarta campo por campo con `POST /profile/apply-import`. Aceptar el peso agrega una
+medición; aceptar la condición física agrega un snapshot. Nada se pisa sin
+confirmación.
 
 ### Onboarding
 
@@ -116,28 +121,35 @@ El usuario puede ajustar los límites. Sin `max_hr` no se inventan zonas.
 GET   /profile
 PATCH /profile
 POST  /profile/import-coros
+POST  /profile/apply-import
 POST  /profile/onboarding
 POST  /profile/weight
 GET   /profile/weight
+GET   /profile/health?offset=0&limit=10
 GET   /profile/history?days=90
 ```
 
-`GET /profile` devuelve el perfil y `onboarding_required`. `GET /profile/history`
-devuelve peso, fitness, sueño, HRV y FC de reposo en el rango; los días sin dato
-quedan vacíos.
+`GET /profile` devuelve el perfil y `onboarding_required`. `POST
+/profile/apply-import` aplica solo los campos aceptados del borrador. `GET
+/profile/health` pagina el historial de salud. `GET /profile/history` devuelve peso,
+fitness, sueño, HRV y FC de reposo en el rango; los días sin dato quedan vacíos.
 
 ### UI de perfil
 
-`/profile`:
+`/profile` se organiza en tabs:
 
-- Encabezado con nickname y email.
-- Formulario editable.
-- Peso actual y acción para agregar medición.
-- Historial de peso en lista.
-- Zonas de FC.
-- Preferencias.
-- Historial de sueño, HRV y FC de reposo.
-- Snapshots de VO2max, threshold pace y predicciones.
+- **Datos**:
+  - Encabezado con nickname y email.
+  - **Sincronizar con COROS** siempre visible; el borrador se compara con el dato
+    actual y se acepta por campo o con **Aceptar todo**.
+  - Formulario editable, zonas de FC y snapshot de condición física.
+- **Peso**:
+  - Peso actual y acción **+** para abrir el modal de nueva medida.
+  - Historial de peso y bioimpedancia: tarjetas de dos columnas en móvil y tabla en
+    escritorio.
+- **Sueño-HRV-FC**:
+  - Grilla de 10 registros con **Ver más** para paginar.
+  - Días sin dato vacíos, sin interpolar.
 
 Se usan listas y tarjetas; no se agrega una librería de gráficos.
 

@@ -28,12 +28,22 @@
 - [x] 4.5 Revisar onboarding, perfil y menú en 360 px y escritorio: foco, teclado, sin desbordes y estados de carga/error/vacío.
 - [x] 4.6 Documentar en `docs/profile.md`, `docs/web.md` y README; verificar el flujo y las variables.
 
-## 5. Verificación final
+## 5. Refinamiento de interfaz
 
-- [x] 5.1 Ejecutar `uv run pytest` en `apps/api/` y verificar toda la suite.
-- [x] 5.2 Ejecutar `pnpm check`, `pnpm build` y la verificación de PWA.
-- [x] 5.3 Probar el onboarding con datos reales de COROS y revisar perfil, peso e historial.
-- [x] 5.4 Ejecutar `openspec validate add-profile-onboarding --strict`.
+- [x] 5.1 Agregar composición corporal a `body_measurements` con migración `0017`; verificar upgrade y downgrade en base temporal.
+- [x] 5.2 Exponer `POST /profile/apply-import` y `GET /profile/health` paginado; verificar tests de aceptación y paginación.
+- [x] 5.3 Reorganizar `/profile` en tabs Datos, Peso y Sueño-HRV-FC; verificar 360 px y escritorio sin desbordes.
+- [x] 5.4 Mostrar el borrador de COROS junto al dato actual y aplicar solo lo aceptado; verificar aceptar uno y aceptar todo.
+- [x] 5.5 Agregar el modal de nueva medida con bioimpedancia; verificar guardado, actualización del peso actual y error visible.
+- [x] 5.6 Cargar la salud en grilla de 10 con **Ver más**; verificar 10 → 20 y contador total.
+- [x] 5.7 Actualizar `docs/profile.md`, `docs/web.md` y README de API; verificar comandos y enlaces.
+
+## 6. Verificación final
+
+- [x] 6.1 Ejecutar `uv run pytest` en `apps/api/` y verificar toda la suite.
+- [x] 6.2 Ejecutar `pnpm check`, `pnpm build` y la verificación de PWA.
+- [x] 6.3 Probar el onboarding con datos reales de COROS y revisar perfil, peso e historial.
+- [x] 6.4 Ejecutar `openspec validate add-profile-onboarding --strict`.
 
 ## Workflow follow-up
 

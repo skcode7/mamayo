@@ -204,12 +204,13 @@ Incluido:
 - Notas de texto y análisis con IA en actividades.
 - Configuración de proveedor/modelo con OpenRouter como adaptador inicial.
 - Auth OTP con sesión de 30 días.
+- Perfil con onboarding, tabs de datos, peso y salud.
 - SPA estática y PWA instalable.
 - Cliente tipado desde OpenAPI.
 
 Fuera de este cambio:
 
-- Perfil, onboarding y multiusuario.
+- Multiusuario.
 - Alta manual de actividades y restauración de eliminadas.
 - Audio, transcripción, imágenes y procesamiento asíncrono de IA.
 - Historial, calendario, diario, gráficos y coach.

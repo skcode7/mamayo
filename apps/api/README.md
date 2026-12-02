@@ -31,8 +31,10 @@ curl http://localhost:8000/health
 | POST | `/auth/logout` | Revoca la sesión |
 | GET/PATCH | `/profile` | Perfil y edición |
 | POST | `/profile/onboarding` | Guarda el onboarding |
-| POST | `/profile/import-coros` | Importa perfil y fitness de COROS |
-| GET/POST | `/profile/weight` | Historial y registro de peso |
+| POST | `/profile/import-coros` | Consulta perfil y fitness de COROS sin guardar |
+| POST | `/profile/apply-import` | Aplica campos aceptados del borrador |
+| GET/POST | `/profile/weight` | Historial y registro de peso con bioimpedancia |
+| GET | `/profile/health` | Historial paginado de sueño, HRV y FC |
 | GET | `/profile/history` | Historial de peso, fitness y salud |
 | GET | `/integrations/coros/authorize` | Inicia OAuth y redirige a COROS |
 | GET | `/integrations/coros/callback` | Recibe el código y guarda la conexión |

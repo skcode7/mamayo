@@ -56,12 +56,26 @@ class BodyMeasurementRepository:
         measured_on: date,
         weight_kg: float,
         body_fat_pct: float | None,
-        notes: str | None,
+        muscle_mass_kg: float | None = None,
+        body_water_pct: float | None = None,
+        bone_mass_kg: float | None = None,
+        visceral_fat: int | None = None,
+        bmr_kcal: int | None = None,
+        metabolic_age: int | None = None,
+        protein_pct: float | None = None,
+        notes: str | None = None,
     ) -> BodyMeasurement:
         row = BodyMeasurement(
             measured_on=measured_on,
             weight_kg=weight_kg,
             body_fat_pct=body_fat_pct,
+            muscle_mass_kg=muscle_mass_kg,
+            body_water_pct=body_water_pct,
+            bone_mass_kg=bone_mass_kg,
+            visceral_fat=visceral_fat,
+            bmr_kcal=bmr_kcal,
+            metabolic_age=metabolic_age,
+            protein_pct=protein_pct,
             notes=notes,
         )
         self.session.add(row)

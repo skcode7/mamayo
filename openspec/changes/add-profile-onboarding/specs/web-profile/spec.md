@@ -44,25 +44,46 @@ guardar el perfil.
 
 ### Requirement: Página de perfil
 
-La PWA SHALL exponer `/profile` con datos editables, peso, condición física, zonas y
-preferencias. SHALL mostrar historial de peso, sueño, HRV, FC de reposo y fitness.
+La PWA SHALL exponer `/profile` organizado en tres tabs: **Datos**, **Peso** y
+**Sueño-HRV-FC**. **Datos** SHALL incluir los datos editables, la condición física, las
+zonas de FC y la sincronización con COROS. **Peso** SHALL mostrar el historial y
+permitir agregar medidas de bioimpedancia. **Sueño-HRV-FC** SHALL mostrar una grilla
+paginada del historial diario.
 
 #### Scenario: Editar datos
 
-- **WHEN** el usuario guarda cambios válidos
+- **WHEN** el usuario guarda cambios válidos en **Datos**
 - **THEN** la web envía `PATCH /profile`
 - **AND** actualiza la vista sin recargar
 
+#### Scenario: Sincronizar y aceptar
+
+- **WHEN** el usuario activa **Sincronizar con COROS**
+- **THEN** la web consulta el borrador y lo muestra junto al dato actual, campo por
+  campo
+- **AND** el usuario puede aceptar un campo o **Aceptar todo**
+- **AND** solo los campos aceptados se aplican
+- **AND** los campos descartados no cambian el perfil
+
 #### Scenario: Registrar peso
 
-- **WHEN** el usuario agrega un peso
-- **THEN** la web envía la medición
-- **AND** actualiza el peso actual y el historial
+- **WHEN** el usuario activa el ícono **+** en **Peso**
+- **THEN** se abre el formulario de una nueva medida
+- **AND** permite registrar peso, grasa, músculo, agua, hueso, grasa visceral, BMR,
+  edad metabólica, proteína y notas
+- **AND** al guardar actualiza el peso actual y el historial
 
-#### Scenario: Historial
+#### Scenario: Historial de peso
 
-- **WHEN** el usuario revisa historial
-- **THEN** ve peso, sueño, HRV, FC de reposo y fitness
+- **WHEN** el usuario revisa **Peso**
+- **THEN** ve las medidas ordenadas
+- **AND** en móvil se muestran como tarjetas y en escritorio como tabla
+
+#### Scenario: Historial de salud
+
+- **WHEN** el usuario revisa **Sueño-HRV-FC**
+- **THEN** ve 10 registros en una grilla
+- **AND** el botón **Ver más** agrega los siguientes registros
 - **AND** los días sin dato aparecen vacíos
 
 #### Scenario: Zonas
@@ -128,3 +149,9 @@ foco visible y sin desbordes en 360 px.
 - **WHEN** el usuario recorre onboarding o perfil con teclado
 - **THEN** los campos y botones reciben foco visible
 - **AND** los errores se anuncian
+
+#### Scenario: Tabs y modal
+
+- **WHEN** el usuario recorre los tabs o el formulario de nueva medida con teclado
+- **THEN** los tabs exponen su estado con `aria-selected`
+- **AND** el modal se puede cerrar con el botón visible y mantiene el foco dentro

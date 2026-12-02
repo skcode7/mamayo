@@ -516,6 +516,13 @@ class BodyMeasurement(Base):
     measured_on: Mapped[date] = mapped_column(Date, index=True)
     weight_kg: Mapped[float] = mapped_column(Float)
     body_fat_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    muscle_mass_kg: Mapped[float | None] = mapped_column(Float, nullable=True)
+    body_water_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    bone_mass_kg: Mapped[float | None] = mapped_column(Float, nullable=True)
+    visceral_fat: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    bmr_kcal: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    metabolic_age: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    protein_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 

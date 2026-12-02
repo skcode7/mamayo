@@ -23,6 +23,14 @@ COROS no expone el email; el perfil muestra el email de auth como solo lectura.
 
 ## Perfil
 
+`/profile` organiza la información en tres tabs:
+
+| Tab | Contenido |
+|---|---|
+| Datos | Datos personales editables, condición física y zonas de FC |
+| Peso | Peso actual, historial y medidas de bioimpedancia |
+| Sueño-HRV-FC | Grilla de registros diarios con **Ver más** |
+
 Campos editables:
 
 - Nickname.
@@ -37,20 +45,60 @@ Campos editables:
 
 El peso actual es la última medición de `body_measurements`.
 
+### Sincronizar con COROS
+
+El tab **Datos** siempre muestra **Sincronizar con COROS**. La consulta devuelve un
+borrador y la PWA lo presenta junto al dato actual, campo por campo:
+
+- Altura, nacimiento, género, nickname y peso.
+- VO2max, running level y threshold pace.
+
+El usuario puede aceptar un campo o **Aceptar todo**; recién ahí se aplica. Aceptar el
+peso agrega una medición y aceptar la condición física agrega un snapshot. Los datos
+descartados no modifican el perfil.
+
+### Peso y bioimpedancia
+
+El tab **Peso** muestra el historial. El botón con ícono **+** abre el formulario de una
+nueva medida con los campos de una báscula de bioimpedancia:
+
+- Fecha y peso.
+- Grasa corporal.
+- Masa muscular.
+- Agua corporal.
+- Masa ósea.
+- Grasa visceral.
+- BMR.
+- Edad metabólica.
+- Proteína.
+- Notas.
+
+En móvil el historial se muestra como tarjetas de dos columnas; en escritorio, como
+tabla. Las métricas sin dato no se inventan.
+
+### Sueño, HRV y FC de reposo
+
+La grilla carga 10 registros y el botón **Ver más** agrega los siguientes 10. Los días
+sin dato quedan vacíos.
+
 ## Endpoints
 
 ```http
 GET   /profile
 PATCH /profile
 POST  /profile/import-coros
+POST  /profile/apply-import
 POST  /profile/onboarding
 POST  /profile/weight
 GET   /profile/weight
+GET   /profile/health?offset=0&limit=10
 GET   /profile/history?days=90
 ```
 
-`GET /profile` devuelve `onboarding_required`. `GET /profile/history` devuelve peso,
-fitness, sueño, HRV y FC de reposo en el rango. Los días sin dato quedan vacíos.
+`GET /profile` devuelve `onboarding_required`. `POST /profile/apply-import` aplica solo
+los campos aceptados del borrador de COROS. `GET /profile/health` pagina el historial
+de salud; `GET /profile/history` devuelve peso, fitness, sueño, HRV y FC de reposo en
+el rango. Los días sin dato quedan vacíos.
 
 ## Zonas de FC
 
@@ -68,7 +116,7 @@ Sin FC máxima no se inventan zonas. El usuario puede ajustarlas.
 
 ## Historial
 
-- Peso en `body_measurements`.
+- Peso y composición en `body_measurements`.
 - Condición física en `fitness_snapshots`.
 - Sueño, HRV y FC de reposo desde `health_daily`.
 

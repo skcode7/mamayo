@@ -6,6 +6,8 @@ from ..coros.tokens import CorosNotConnectedError
 from ..sports.coros import McpError
 from .deps import get_profile_service
 from .schemas import (
+    ApplyImportRequest,
+    HealthPageRead,
     HistoryRead,
     ImportRead,
     OnboardingRequest,
@@ -56,6 +58,17 @@ async def import_coros(
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
+@router.post("/apply-import", response_model=ProfileRead)
+def apply_import(
+    payload: ApplyImportRequest,
+    service: ProfileService = Depends(get_profile_service),
+) -> ProfileRead:
+    try:
+        return service.apply_import(payload)
+    except ProfileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 @router.post("/onboarding", response_model=ProfileRead)
 async def complete_onboarding(
     payload: OnboardingRequest,
@@ -82,6 +95,15 @@ def list_weight(
     service: ProfileService = Depends(get_profile_service),
 ) -> list[WeightRead]:
     return service.list_weight()
+
+
+@router.get("/health", response_model=HealthPageRead)
+def profile_health(
+    offset: int = Query(0, ge=0),
+    limit: int = Query(10, ge=1, le=100),
+    service: ProfileService = Depends(get_profile_service),
+) -> HealthPageRead:
+    return service.health_page(offset=offset, limit=limit)
 
 
 @router.get("/history", response_model=HistoryRead)

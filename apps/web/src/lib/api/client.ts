@@ -29,6 +29,8 @@ export type WeightRead = components['schemas']['WeightRead'];
 export type ProfileHistory = components['schemas']['HistoryRead'];
 export type ProfileImport = components['schemas']['ImportRead'];
 export type FitnessInput = components['schemas']['FitnessInput'];
+export type ApplyImportRequest = components['schemas']['ApplyImportRequest'];
+export type HealthPage = components['schemas']['HealthPageRead'];
 
 export const apiBaseUrl = (
   env.PUBLIC_API_URL || 'http://localhost:8000'
@@ -193,6 +195,43 @@ export async function completeOnboarding(
   if (!response.ok) {
     throw new ApiError(
       errorDetail(error, 'No se pudo guardar el onboarding.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function applyCorosImport(
+  body: ApplyImportRequest
+): Promise<Profile> {
+  const { data, error, response } = await client.POST('/profile/apply-import', {
+    body
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudieron aplicar los datos de COROS.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function fetchHealthPage(
+  offset = 0,
+  limit = 10
+): Promise<HealthPage> {
+  const { data, error, response } = await client.GET('/profile/health', {
+    params: { query: { offset, limit } }
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo cargar el historial de salud.'),
       response.status
     );
   }

@@ -13,9 +13,10 @@ periodo deja el dashboard más limpio y centraliza Sincronizar, Abrir COROS y Sa
 ## What Changes
 
 - Agregar perfil único de usuario con datos importados de COROS y editables.
-- Guardar historial de peso y snapshots de condición física.
+- Guardar historial de peso con composición de báscula de bioimpedancia y snapshots
+  de condición física.
 - Mostrar historial de sueño, HRV y FC de reposo usando los datos de salud ya
-  sincronizados.
+  sincronizados, con grilla paginada.
 - Configurar zonas de FC y preferencias básicas.
 - Importar de COROS:
   - Altura.
@@ -24,8 +25,10 @@ periodo deja el dashboard más limpio y centraliza Sincronizar, Abrir COROS y Sa
   - Género.
   - Nickname.
   - VO2max, threshold pace y predicciones.
+- Comparar el borrador de COROS con el dato actual y aplicar solo lo que el usuario
+  acepte.
 - Agregar onboarding posterior al login cuando el perfil no esté completo.
-- Agregar `/profile` para ver y editar perfil, peso y métricas.
+- Agregar `/profile` con tabs **Datos**, **Peso** y **Sueño-HRV-FC**.
 - Mover las acciones del encabezado a un **menú de usuario**:
   - Sincronizar.
   - Abrir COROS.
@@ -48,7 +51,8 @@ periodo deja el dashboard más limpio y centraliza Sincronizar, Abrir COROS y Sa
 
 ## Impact
 
-- Migración para `user_profile`, `body_measurements` y `fitness_snapshots`.
+- Migraciones para `user_profile`, `body_measurements`, `fitness_snapshots` y los
+  campos de bioimpedancia.
 - Nuevo módulo de perfil, parsers de `queryUserInfo` y
   `queryFitnessAssessmentOverview`, y endpoints.
 - Nuevas rutas `/onboarding` y `/profile`.

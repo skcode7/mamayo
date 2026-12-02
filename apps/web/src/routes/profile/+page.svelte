@@ -5,31 +5,76 @@
   import {
     ApiError,
     addWeight,
+    applyCorosImport,
+    fetchHealthPage,
     fetchProfile,
     fetchProfileHistory,
+    fetchWeights,
+    importCorosProfile,
     updateProfile,
+    type ApplyImportRequest,
+    type FitnessInput,
+    type HealthPage,
     type Profile,
-    type ProfileHistory
+    type WeightRead
   } from '$lib/api/client';
-  import { formatDate, formatDuration, formatMetric } from '$lib/format';
+  import {
+    formatDate,
+    formatDuration,
+    formatHeartRate,
+    formatMetric,
+    formatPace
+  } from '$lib/format';
 
-  let loading = $state(true);
-  let saving = $state(false);
-  let addingWeight = $state(false);
-  let error = $state<string | null>(null);
-  let notice = $state<string | null>(null);
-  let profile = $state<Profile | null>(null);
-  let history = $state<ProfileHistory | null>(null);
-
+  type Tab = 'datos' | 'peso' | 'salud';
+  type ProposalKey =
+    | 'nickname'
+    | 'height_cm'
+    | 'birth_date'
+    | 'gender'
+    | 'weight_kg'
+    | 'fitness';
+  type Proposal = {
+    key: ProposalKey;
+    label: string;
+    current: string;
+    incoming: string;
+  };
   type HrZone = {
     zone: number;
     min_bpm: number;
     max_bpm: number;
     label: string;
   };
-  let hrZones = $derived(
-    (profile?.hr_zones ?? []) as unknown as HrZone[]
+  type HealthRow = HealthPage['items'][number];
+
+  const TABS: { id: Tab; label: string }[] = [
+    { id: 'datos', label: 'Datos' },
+    { id: 'peso', label: 'Peso' },
+    { id: 'salud', label: 'Sueño-HRV-FC' }
+  ];
+
+  let tab = $state<Tab>('datos');
+  let loading = $state(true);
+  let saving = $state(false);
+  let importing = $state(false);
+  let accepting = $state<ProposalKey | 'all' | null>(null);
+  let addingWeight = $state(false);
+  let weightError = $state<string | null>(null);
+  let loadingMoreHealth = $state(false);
+  let error = $state<string | null>(null);
+  let notice = $state<string | null>(null);
+  let profile = $state<Profile | null>(null);
+  let weights = $state<WeightRead[]>([]);
+  let fitness = $state<FitnessInput | null>(null);
+  let draft = $state<Awaited<ReturnType<typeof importCorosProfile>> | null>(
+    null
   );
+
+  let healthItems = $state<HealthRow[]>([]);
+  let healthTotal = $state(0);
+  let healthOffset = $state(0);
+  let healthHasMore = $state(false);
 
   let nickname = $state('');
   let heightCm = $state('');
@@ -40,10 +85,21 @@
   let maxHr = $state('');
   let restingHr = $state('');
 
-  let weightDate = $state(new Date().toISOString().slice(0, 10));
+  let weightDialog = $state<HTMLDialogElement | null>(null);
+  let weightDate = $state(todayIso());
   let weightKg = $state('');
   let bodyFat = $state('');
+  let muscleMass = $state('');
+  let bodyWater = $state('');
+  let boneMass = $state('');
+  let visceralFat = $state('');
+  let bmr = $state('');
+  let metabolicAge = $state('');
+  let protein = $state('');
   let weightNotes = $state('');
+
+  let hrZones = $derived((profile?.hr_zones ?? []) as unknown as HrZone[]);
+  let proposals = $derived(buildProposals(draft, profile, fitness));
 
   function messageFor(cause: unknown): string {
     return cause instanceof ApiError
@@ -51,10 +107,107 @@
       : 'No se pudo conectar con la API.';
   }
 
+  function todayIso(): string {
+    const now = new Date();
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 10);
+  }
+
+  function numberOrNull(value: string): number | null {
+    const parsed = Number(value.replace(',', '.'));
+    return value.trim() && Number.isFinite(parsed) ? parsed : null;
+  }
+
+  function intOrNull(value: string): number | null {
+    const parsed = numberOrNull(value);
+    return parsed == null ? null : Math.round(parsed);
+  }
+
   function formatWeight(value: number | null | undefined): string {
-    return value == null
-      ? '—'
-      : `${value.toFixed(1).replace('.', ',')} kg`;
+    return value == null ? '—' : `${value.toFixed(1).replace('.', ',')} kg`;
+  }
+
+  function formatCm(value: number | null | undefined): string {
+    return value == null ? '—' : `${value.toFixed(0)} cm`;
+  }
+
+  function genderLabel(value: string | null | undefined): string {
+    if (value === 'male') return 'Masculino';
+    if (value === 'female') return 'Femenino';
+    if (value === 'other') return 'Otro';
+    return '—';
+  }
+
+  function fitnessLabel(value: FitnessInput | null): string {
+    if (!value) return '—';
+    const parts: string[] = [];
+    if (value.vo2max != null) parts.push(`VO2max ${value.vo2max}`);
+    if (value.running_level != null) parts.push(`Nivel ${value.running_level}`);
+    if (value.threshold_pace_seconds_per_km != null) {
+      parts.push(formatPace(value.threshold_pace_seconds_per_km));
+    }
+    return parts.length ? parts.join(' · ') : '—';
+  }
+
+  function buildProposals(
+    draft: Awaited<ReturnType<typeof importCorosProfile>> | null,
+    current: Profile | null,
+    latestFitness: FitnessInput | null
+  ): Proposal[] {
+    if (!draft || !current) return [];
+    const rows: Proposal[] = [];
+    if (draft.nickname && draft.nickname !== current.nickname) {
+      rows.push({
+        key: 'nickname',
+        label: 'Nickname',
+        current: current.nickname ?? '—',
+        incoming: draft.nickname
+      });
+    }
+    if (draft.height_cm && draft.height_cm !== current.height_cm) {
+      rows.push({
+        key: 'height_cm',
+        label: 'Altura',
+        current: formatCm(current.height_cm),
+        incoming: formatCm(draft.height_cm)
+      });
+    }
+    if (draft.birth_date && draft.birth_date !== current.birth_date) {
+      rows.push({
+        key: 'birth_date',
+        label: 'Nacimiento',
+        current: formatDate(current.birth_date),
+        incoming: formatDate(draft.birth_date)
+      });
+    }
+    if (draft.gender && draft.gender !== current.gender) {
+      rows.push({
+        key: 'gender',
+        label: 'Género',
+        current: genderLabel(current.gender),
+        incoming: genderLabel(draft.gender)
+      });
+    }
+    if (draft.weight_kg && draft.weight_kg !== current.current_weight_kg) {
+      rows.push({
+        key: 'weight_kg',
+        label: 'Peso',
+        current: formatWeight(current.current_weight_kg),
+        incoming: formatWeight(draft.weight_kg)
+      });
+    }
+    if (
+      draft.fitness &&
+      fitnessLabel(draft.fitness) !== fitnessLabel(latestFitness)
+    ) {
+      rows.push({
+        key: 'fitness',
+        label: 'Condición física',
+        current: fitnessLabel(latestFitness),
+        incoming: fitnessLabel(draft.fitness)
+      });
+    }
+    return rows;
   }
 
   function fill(row: Profile) {
@@ -69,6 +222,37 @@
     restingHr = row.resting_hr ? String(row.resting_hr) : '';
   }
 
+  async function refreshSummary() {
+    const [row, weightRows, history] = await Promise.all([
+      fetchProfile(),
+      fetchWeights(),
+      fetchProfileHistory(365)
+    ]);
+    fill(row);
+    weights = weightRows;
+    fitness = history.fitness[0] ?? null;
+  }
+
+  async function loadHealth(reset: boolean) {
+    if (loadingMoreHealth) return;
+    loadingMoreHealth = true;
+    error = null;
+    try {
+      const offset = reset ? 0 : healthOffset;
+      const page = await fetchHealthPage(offset, 10);
+      healthItems = reset
+        ? page.items
+        : [...healthItems, ...page.items];
+      healthOffset = offset + page.items.length;
+      healthTotal = page.total;
+      healthHasMore = page.has_more;
+    } catch (cause) {
+      error = messageFor(cause);
+    } finally {
+      loadingMoreHealth = false;
+    }
+  }
+
   async function load() {
     loading = true;
     error = null;
@@ -78,8 +262,8 @@
         await goto('/onboarding', { replaceState: true });
         return;
       }
-      fill(row);
-      history = await fetchProfileHistory(90);
+      await refreshSummary();
+      await loadHealth(true);
     } catch (cause) {
       error = messageFor(cause);
     } finally {
@@ -95,13 +279,13 @@
     try {
       const row = await updateProfile({
         nickname: nickname.trim() || null,
-        height_cm: heightCm ? Number(heightCm) : null,
+        height_cm: numberOrNull(heightCm),
         birth_date: birthDate || null,
         gender: gender || null,
         timezone,
         units,
-        max_hr: maxHr ? Number(maxHr) : null,
-        resting_hr: restingHr ? Number(restingHr) : null
+        max_hr: numberOrNull(maxHr),
+        resting_hr: numberOrNull(restingHr)
       });
       fill(row);
       notice = 'Perfil guardado.';
@@ -112,35 +296,118 @@
     }
   }
 
+  async function syncCoros() {
+    if (importing) return;
+    importing = true;
+    error = null;
+    notice = null;
+    try {
+      draft = await importCorosProfile();
+      notice = proposals.length
+        ? 'Revisa los datos de COROS y acepta los que quieras aplicar.'
+        : 'Tu perfil ya está al día con COROS.';
+    } catch (cause) {
+      error = messageFor(cause);
+    } finally {
+      importing = false;
+    }
+  }
+
+  function bodyFor(key: ProposalKey): ApplyImportRequest {
+    if (!draft) return {};
+    switch (key) {
+      case 'nickname':
+        return { nickname: draft.nickname };
+      case 'height_cm':
+        return { height_cm: draft.height_cm };
+      case 'birth_date':
+        return { birth_date: draft.birth_date };
+      case 'gender':
+        return { gender: draft.gender };
+      case 'weight_kg':
+        return { weight_kg: draft.weight_kg };
+      case 'fitness':
+        return { fitness: draft.fitness };
+    }
+  }
+
+  async function acceptProposal(key: ProposalKey | 'all') {
+    if (!draft || accepting) return;
+    accepting = key;
+    error = null;
+    notice = null;
+    try {
+      const body =
+        key === 'all'
+          ? proposals.reduce<ApplyImportRequest>(
+              (acc, row) => ({ ...acc, ...bodyFor(row.key) }),
+              {}
+            )
+          : bodyFor(key);
+      await applyCorosImport(body);
+      await refreshSummary();
+      if (key === 'all') {
+        draft = null;
+      } else {
+        draft = { ...draft, [key]: null };
+      }
+      notice = 'Datos de COROS aplicados.';
+    } catch (cause) {
+      error = messageFor(cause);
+    } finally {
+      accepting = null;
+    }
+  }
+
+  function openWeightDialog() {
+    weightError = null;
+    weightDialog?.showModal();
+  }
+
+  function closeWeightDialog() {
+    weightDialog?.close();
+  }
+
   async function addWeightEntry() {
     if (addingWeight) return;
-    const weight = Number(weightKg.replace(',', '.'));
-    if (!Number.isFinite(weight) || weight <= 0) {
-      error = 'Ingresa un peso mayor que cero.';
+    const weight = numberOrNull(weightKg);
+    if (!weight || weight <= 0) {
+      weightError = 'Ingresa un peso mayor que cero.';
       return;
     }
     addingWeight = true;
+    weightError = null;
     error = null;
     notice = null;
     try {
       await addWeight({
         measured_on: weightDate,
         weight_kg: weight,
-        body_fat_pct: bodyFat ? Number(bodyFat.replace(',', '.')) : null,
+        body_fat_pct: numberOrNull(bodyFat),
+        muscle_mass_kg: numberOrNull(muscleMass),
+        body_water_pct: numberOrNull(bodyWater),
+        bone_mass_kg: numberOrNull(boneMass),
+        visceral_fat: intOrNull(visceralFat),
+        bmr_kcal: intOrNull(bmr),
+        metabolic_age: intOrNull(metabolicAge),
+        protein_pct: numberOrNull(protein),
         notes: weightNotes.trim() || null
       });
+      await refreshSummary();
       weightKg = '';
       bodyFat = '';
+      muscleMass = '';
+      bodyWater = '';
+      boneMass = '';
+      visceralFat = '';
+      bmr = '';
+      metabolicAge = '';
+      protein = '';
       weightNotes = '';
-      const [row, nextHistory] = await Promise.all([
-        fetchProfile(),
-        fetchProfileHistory(90)
-      ]);
-      fill(row);
-      history = nextHistory;
-      notice = 'Peso registrado.';
+      closeWeightDialog();
+      notice = 'Medida registrada.';
     } catch (cause) {
-      error = messageFor(cause);
+      weightError = messageFor(cause);
     } finally {
       addingWeight = false;
     }
@@ -155,7 +422,7 @@
   <title>Mamayo · Perfil</title>
 </svelte:head>
 
-<div class="mx-auto min-h-screen max-w-3xl px-4 py-8">
+<div class="mx-auto min-h-screen max-w-4xl px-4 py-8">
   <div class="flex flex-wrap items-start justify-between gap-3">
     <div>
       <p class="text-xs font-semibold uppercase tracking-[0.2em] text-orange-600">
@@ -194,229 +461,588 @@
       </p>
     {/if}
 
-    <form
-      class="mt-6 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm"
-      onsubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
+    <div
+      role="tablist"
+      aria-label="Secciones del perfil"
+      class="mt-6 grid grid-cols-3 gap-1 rounded-xl border border-stone-200 bg-stone-50 p-1"
     >
-      <h2 class="text-base font-semibold text-stone-900">Datos</h2>
-      <div class="mt-4 grid gap-3 sm:grid-cols-2">
-        <label class="block text-sm font-medium text-stone-700">
-          Nickname
-          <input
-            bind:value={nickname}
-            class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
-          />
-        </label>
-        <label class="block text-sm font-medium text-stone-700">
-          Altura (cm)
-          <input
-            bind:value={heightCm}
-            inputmode="decimal"
-            class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
-          />
-        </label>
-        <label class="block text-sm font-medium text-stone-700">
-          Fecha de nacimiento
-          <input
-            type="date"
-            bind:value={birthDate}
-            class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
-          />
-        </label>
-        <label class="block text-sm font-medium text-stone-700">
-          Género
-          <select
-            bind:value={gender}
-            class="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
-          >
-            <option value="">Sin dato</option>
-            <option value="male">Masculino</option>
-            <option value="female">Femenino</option>
-            <option value="other">Otro</option>
-          </select>
-        </label>
-        <label class="block text-sm font-medium text-stone-700">
-          FC máxima
-          <input
-            bind:value={maxHr}
-            inputmode="numeric"
-            class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
-          />
-        </label>
-        <label class="block text-sm font-medium text-stone-700">
-          FC de reposo
-          <input
-            bind:value={restingHr}
-            inputmode="numeric"
-            class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
-          />
-        </label>
-        <label class="block text-sm font-medium text-stone-700">
-          Unidades
-          <select
-            bind:value={units}
-            class="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
-          >
-            <option value="metric">Métrico</option>
-            <option value="imperial">Imperial</option>
-          </select>
-        </label>
-        <label class="block text-sm font-medium text-stone-700">
-          Zona horaria
-          <input
-            bind:value={timezone}
-            class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
-          />
-        </label>
-      </div>
-      <button
-        type="submit"
-        disabled={saving}
-        class="mt-4 rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-800 disabled:opacity-50"
-      >
-        {saving ? 'Guardando…' : 'Guardar perfil'}
-      </button>
-    </form>
+      {#each TABS as item (item.id)}
+        <button
+          type="button"
+          role="tab"
+          id={`tab-${item.id}`}
+          aria-selected={tab === item.id}
+          aria-controls={`panel-${item.id}`}
+          onclick={() => (tab = item.id)}
+          class="rounded-lg px-2 py-2 text-xs font-medium transition sm:text-sm {tab ===
+          item.id
+            ? 'bg-white text-stone-900 shadow-sm'
+            : 'text-stone-500 hover:text-stone-800'}"
+        >
+          {item.label}
+        </button>
+      {/each}
+    </div>
 
-    <section class="mt-6 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-      <h2 class="text-base font-semibold text-stone-900">Peso</h2>
-      <p class="mt-1 text-sm text-stone-500">
-        Actual:
-        <span class="font-medium text-stone-800">
-          {formatWeight(profile?.current_weight_kg)}
-        </span>
-      </p>
+    <div
+      id="panel-datos"
+      role="tabpanel"
+      aria-labelledby="tab-datos"
+      hidden={tab !== 'datos'}
+      class="mt-4"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold text-stone-900">Datos personales</h2>
+          <p class="text-sm text-stone-500">
+            Lo que COROS aporte se muestra junto al dato actual para que decidas.
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick={() => void syncCoros()}
+          disabled={importing}
+          class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50 disabled:opacity-50"
+        >
+          {importing ? 'Consultando COROS…' : 'Sincronizar con COROS'}
+        </button>
+      </div>
+
+      {#if proposals.length}
+        <div class="mt-4 rounded-2xl border border-orange-200 bg-orange-50/60 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-stone-900">Datos de COROS</h3>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                onclick={() => void acceptProposal('all')}
+                disabled={accepting !== null}
+                class="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-stone-800 disabled:opacity-50"
+              >
+                {accepting === 'all' ? 'Aplicando…' : 'Aceptar todo'}
+              </button>
+              <button
+                type="button"
+                onclick={() => (draft = null)}
+                disabled={accepting !== null}
+                class="rounded-lg px-2 py-1.5 text-xs font-medium text-stone-500 transition hover:text-stone-800 disabled:opacity-50"
+              >
+                Descartar
+              </button>
+            </div>
+          </div>
+
+          <ul class="mt-3 divide-y divide-orange-200/70">
+            {#each proposals as proposal (proposal.key)}
+              <li class="grid gap-2 py-3 sm:grid-cols-[1fr_auto] sm:items-center">
+                <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+                  <div>
+                    <p class="text-xs font-medium uppercase tracking-wide text-stone-500">
+                      {proposal.label}
+                    </p>
+                    <p class="mt-0.5 text-sm text-stone-500">
+                      Actual: <span class="text-stone-700">{proposal.current}</span>
+                    </p>
+                  </div>
+                  <div class="rounded-lg bg-white/70 px-2 py-1">
+                    <p class="text-xs text-stone-500">COROS</p>
+                    <p class="text-sm font-medium text-stone-900">
+                      {proposal.incoming}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onclick={() => void acceptProposal(proposal.key)}
+                  disabled={accepting !== null}
+                  class="justify-self-start rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50 disabled:opacity-50 sm:justify-self-end"
+                >
+                  {accepting === proposal.key ? 'Aplicando…' : 'Aceptar'}
+                </button>
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
+
       <form
-        class="mt-4 grid gap-3 sm:grid-cols-2"
+        class="mt-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm"
         onsubmit={(event) => {
           event.preventDefault();
-          void addWeightEntry();
+          void save();
         }}
       >
-        <label class="block text-sm font-medium text-stone-700">
-          Fecha
-          <input
-            type="date"
-            bind:value={weightDate}
-            class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
-          />
-        </label>
-        <label class="block text-sm font-medium text-stone-700">
-          Peso (kg)
-          <input
-            bind:value={weightKg}
-            inputmode="decimal"
-            class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
-          />
-        </label>
-        <label class="block text-sm font-medium text-stone-700">
-          Grasa corporal (%)
-          <input
-            bind:value={bodyFat}
-            inputmode="decimal"
-            class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
-          />
-        </label>
-        <label class="block text-sm font-medium text-stone-700">
-          Notas
-          <input
-            bind:value={weightNotes}
-            class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
-          />
-        </label>
-        <div class="sm:col-span-2">
-          <button
-            type="submit"
-            disabled={addingWeight}
-            class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50"
-          >
-            {addingWeight ? 'Guardando…' : 'Agregar peso'}
-          </button>
+        <h3 class="text-sm font-semibold text-stone-900">Editar datos</h3>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+          <label class="block text-sm font-medium text-stone-700">
+            Nickname
+            <input
+              bind:value={nickname}
+              class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+            />
+          </label>
+          <label class="block text-sm font-medium text-stone-700">
+            Altura (cm)
+            <input
+              bind:value={heightCm}
+              inputmode="decimal"
+              class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+            />
+          </label>
+          <label class="block text-sm font-medium text-stone-700">
+            Fecha de nacimiento
+            <input
+              type="date"
+              bind:value={birthDate}
+              class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+            />
+          </label>
+          <label class="block text-sm font-medium text-stone-700">
+            Género
+            <select
+              bind:value={gender}
+              class="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+            >
+              <option value="">Sin dato</option>
+              <option value="male">Masculino</option>
+              <option value="female">Femenino</option>
+              <option value="other">Otro</option>
+            </select>
+          </label>
+          <label class="block text-sm font-medium text-stone-700">
+            FC máxima
+            <input
+              bind:value={maxHr}
+              inputmode="numeric"
+              class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+            />
+          </label>
+          <label class="block text-sm font-medium text-stone-700">
+            FC de reposo
+            <input
+              bind:value={restingHr}
+              inputmode="numeric"
+              class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+            />
+          </label>
+          <label class="block text-sm font-medium text-stone-700">
+            Unidades
+            <select
+              bind:value={units}
+              class="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+            >
+              <option value="metric">Métrico</option>
+              <option value="imperial">Imperial</option>
+            </select>
+          </label>
+          <label class="block text-sm font-medium text-stone-700">
+            Zona horaria
+            <input
+              bind:value={timezone}
+              class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+            />
+          </label>
         </div>
+        <button
+          type="submit"
+          disabled={saving}
+          class="mt-4 rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-800 disabled:opacity-50"
+        >
+          {saving ? 'Guardando…' : 'Guardar datos'}
+        </button>
       </form>
-    </section>
 
-    {#if hrZones.length}
-      <section class="mt-6 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-        <h2 class="text-base font-semibold text-stone-900">Zonas de FC</h2>
-        <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {#each hrZones as zone}
-            <div class="rounded-lg bg-stone-50 px-2 py-2 text-center">
-              <p class="text-xs font-semibold text-stone-500">
-                Z{zone.zone}
-              </p>
-              <p class="tabular text-xs text-stone-700">
-                {zone.min_bpm}–{zone.max_bpm}
-              </p>
-              <p class="text-[10px] text-stone-400">{zone.label}</p>
+      <div class="mt-4 grid gap-4 lg:grid-cols-2">
+        <section class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+          <h3 class="text-sm font-semibold text-stone-900">Condición física</h3>
+          {#if fitness}
+            <p class="mt-1 text-sm text-stone-500">Último registro de COROS</p>
+            <dl class="mt-3 grid grid-cols-2 gap-3">
+              <div>
+                <dt class="text-xs text-stone-500">VO2max</dt>
+                <dd class="tabular text-lg font-semibold text-stone-900">
+                  {formatMetric(fitness.vo2max, '')}
+                </dd>
+              </div>
+              <div>
+                <dt class="text-xs text-stone-500">Threshold</dt>
+                <dd class="tabular text-lg font-semibold text-stone-900">
+                  {formatPace(fitness.threshold_pace_seconds_per_km)}
+                </dd>
+              </div>
+              <div>
+                <dt class="text-xs text-stone-500">Nivel de running</dt>
+                <dd class="tabular text-lg font-semibold text-stone-900">
+                  {formatMetric(fitness.running_level, '')}
+                </dd>
+              </div>
+            </dl>
+          {:else}
+            <p class="mt-2 text-sm text-stone-500">
+              Sin datos de condición física. Sincroniza con COROS.
+            </p>
+          {/if}
+        </section>
+
+        <section class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+          <h3 class="text-sm font-semibold text-stone-900">Zonas de FC</h3>
+          {#if hrZones.length}
+            <div class="mt-3 grid grid-cols-5 gap-1.5">
+              {#each hrZones as zone}
+                <div class="rounded-lg bg-stone-50 px-1 py-2 text-center">
+                  <p class="text-[11px] font-semibold text-stone-500">
+                    Z{zone.zone}
+                  </p>
+                  <p class="tabular text-[11px] text-stone-700">
+                    {zone.min_bpm}–{zone.max_bpm}
+                  </p>
+                </div>
+              {/each}
             </div>
+          {:else}
+            <p class="mt-2 text-sm text-stone-500">
+              Agrega tu FC máxima para calcular las zonas.
+            </p>
+          {/if}
+        </section>
+      </div>
+    </div>
+
+    <div
+      id="panel-peso"
+      role="tabpanel"
+      aria-labelledby="tab-peso"
+      hidden={tab !== 'peso'}
+      class="mt-4"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold text-stone-900">Peso y composición</h2>
+          <p class="mt-1 text-sm text-stone-500">
+            Actual: <span class="font-medium text-stone-800">{formatWeight(profile?.current_weight_kg)}</span>
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick={openWeightDialog}
+          aria-label="Agregar medida de peso"
+          title="Agregar medida de peso"
+          class="flex h-10 w-10 items-center justify-center rounded-xl bg-stone-900 text-white transition hover:bg-stone-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            class="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
+      </div>
+
+      {#if weights.length === 0}
+        <p class="mt-6 rounded-2xl border border-stone-200 bg-white px-4 py-6 text-center text-sm text-stone-500 shadow-sm">
+          Sin medidas registradas.
+        </p>
+      {:else}
+        <div class="mt-4 hidden overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm sm:block">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-stone-50 text-stone-500">
+              <tr>
+                <th class="px-3 py-2 font-medium">Fecha</th>
+                <th class="px-3 py-2 font-medium">Peso</th>
+                <th class="px-3 py-2 font-medium">Grasa</th>
+                <th class="px-3 py-2 font-medium">Músculo</th>
+                <th class="px-3 py-2 font-medium">Agua</th>
+                <th class="px-3 py-2 font-medium">Hueso</th>
+                <th class="px-3 py-2 font-medium">Visceral</th>
+                <th class="px-3 py-2 font-medium">BMR</th>
+                <th class="px-3 py-2 font-medium">Edad metab.</th>
+                <th class="px-3 py-2 font-medium">Proteína</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-100">
+              {#each weights as row (row.id)}
+                <tr class="text-stone-700">
+                  <td class="whitespace-nowrap px-3 py-2">{formatDate(row.measured_on)}</td>
+                  <td class="tabular px-3 py-2 font-medium text-stone-900">{formatWeight(row.weight_kg)}</td>
+                  <td class="tabular px-3 py-2">{formatMetric(row.body_fat_pct, '%')}</td>
+                  <td class="tabular px-3 py-2">{formatMetric(row.muscle_mass_kg, 'kg')}</td>
+                  <td class="tabular px-3 py-2">{formatMetric(row.body_water_pct, '%')}</td>
+                  <td class="tabular px-3 py-2">{formatMetric(row.bone_mass_kg, 'kg')}</td>
+                  <td class="tabular px-3 py-2">{formatMetric(row.visceral_fat, '')}</td>
+                  <td class="tabular px-3 py-2">{formatMetric(row.bmr_kcal, 'kcal')}</td>
+                  <td class="tabular px-3 py-2">{formatMetric(row.metabolic_age, '')}</td>
+                  <td class="tabular px-3 py-2">{formatMetric(row.protein_pct, '%')}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-4 grid gap-2 sm:hidden">
+          {#each weights as row (row.id)}
+            <article class="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+              <div class="flex items-baseline justify-between gap-3">
+                <p class="text-sm font-medium text-stone-900">{formatDate(row.measured_on)}</p>
+                <p class="tabular text-lg font-semibold text-stone-900">{formatWeight(row.weight_kg)}</p>
+              </div>
+              {#if row.body_fat_pct != null || row.muscle_mass_kg != null || row.body_water_pct != null || row.bone_mass_kg != null || row.visceral_fat != null || row.bmr_kcal != null || row.metabolic_age != null || row.protein_pct != null}
+                <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
+                  {#if row.body_fat_pct != null}
+                    <div class="flex justify-between gap-2"><dt class="text-stone-500">Grasa</dt><dd class="tabular text-stone-800">{formatMetric(row.body_fat_pct, '%')}</dd></div>
+                  {/if}
+                  {#if row.muscle_mass_kg != null}
+                    <div class="flex justify-between gap-2"><dt class="text-stone-500">Músculo</dt><dd class="tabular text-stone-800">{formatMetric(row.muscle_mass_kg, 'kg')}</dd></div>
+                  {/if}
+                  {#if row.body_water_pct != null}
+                    <div class="flex justify-between gap-2"><dt class="text-stone-500">Agua</dt><dd class="tabular text-stone-800">{formatMetric(row.body_water_pct, '%')}</dd></div>
+                  {/if}
+                  {#if row.bone_mass_kg != null}
+                    <div class="flex justify-between gap-2"><dt class="text-stone-500">Hueso</dt><dd class="tabular text-stone-800">{formatMetric(row.bone_mass_kg, 'kg')}</dd></div>
+                  {/if}
+                  {#if row.visceral_fat != null}
+                    <div class="flex justify-between gap-2"><dt class="text-stone-500">Visceral</dt><dd class="tabular text-stone-800">{formatMetric(row.visceral_fat, '')}</dd></div>
+                  {/if}
+                  {#if row.bmr_kcal != null}
+                    <div class="flex justify-between gap-2"><dt class="text-stone-500">BMR</dt><dd class="tabular text-stone-800">{formatMetric(row.bmr_kcal, 'kcal')}</dd></div>
+                  {/if}
+                  {#if row.metabolic_age != null}
+                    <div class="flex justify-between gap-2"><dt class="text-stone-500">Edad metab.</dt><dd class="tabular text-stone-800">{formatMetric(row.metabolic_age, '')}</dd></div>
+                  {/if}
+                  {#if row.protein_pct != null}
+                    <div class="flex justify-between gap-2"><dt class="text-stone-500">Proteína</dt><dd class="tabular text-stone-800">{formatMetric(row.protein_pct, '%')}</dd></div>
+                  {/if}
+                </dl>
+              {/if}
+              {#if row.notes}
+                <p class="mt-2 text-xs text-stone-500">{row.notes}</p>
+              {/if}
+            </article>
           {/each}
         </div>
-      </section>
-    {/if}
+      {/if}
+    </div>
 
-    {#if history}
-      <section class="mt-6 grid gap-6 lg:grid-cols-2">
-        <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-          <h2 class="text-base font-semibold text-stone-900">Historial de peso</h2>
-          {#if history.weights.length}
-            <ul class="mt-3 divide-y divide-stone-100">
-              {#each history.weights as row (row.id)}
-                <li class="flex items-center justify-between gap-3 py-2 text-sm">
-                  <span class="text-stone-500">{formatDate(row.measured_on)}</span>
-                  <span class="tabular font-medium text-stone-800">
-                    {formatWeight(row.weight_kg)}
-                  </span>
-                </li>
-              {/each}
-            </ul>
-          {:else}
-            <p class="mt-3 text-sm text-stone-500">Sin registros de peso.</p>
-          {/if}
-        </div>
-
-        <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+    <div
+      id="panel-salud"
+      role="tabpanel"
+      aria-labelledby="tab-salud"
+      hidden={tab !== 'salud'}
+      class="mt-4"
+    >
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
           <h2 class="text-base font-semibold text-stone-900">Sueño, HRV y FC</h2>
-          {#if history.health.length}
-            <ul class="mt-3 divide-y divide-stone-100">
-              {#each history.health as row (row.date)}
-                <li class="py-2 text-sm">
-                  <p class="text-stone-500">{formatDate(row.date)}</p>
-                  <p class="tabular text-stone-800">
-                    Sueño {formatDuration(row.sleep_total_minutes ? row.sleep_total_minutes * 60 : null)}
-                    · HRV {formatMetric(row.hrv_avg_ms, 'ms')}
-                    · FC reposo {formatMetric(row.resting_hr, 'ppm')}
-                  </p>
-                </li>
-              {/each}
-            </ul>
-          {:else}
-            <p class="mt-3 text-sm text-stone-500">Sin datos de salud.</p>
-          {/if}
+          <p class="mt-1 text-sm text-stone-500">
+            Los últimos registros diarios de COROS.
+          </p>
         </div>
-      </section>
+        <p class="text-xs text-stone-500">
+          {healthItems.length} de {healthTotal}
+        </p>
+      </div>
 
-      <section class="mt-6 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-        <h2 class="text-base font-semibold text-stone-900">Condición física</h2>
-        {#if history.fitness.length}
-          <div class="mt-3 space-y-2">
-            {#each history.fitness as row (row.id)}
-              <div class="rounded-xl bg-stone-50 px-3 py-2 text-sm">
-                <p class="text-stone-500">{formatDate(row.captured_on)}</p>
-                <p class="tabular text-stone-800">
-                  VO2max {formatMetric(row.vo2max, '')}
-                  · Threshold {formatMetric(row.threshold_pace_seconds_per_km, 's/km')}
-                </p>
-              </div>
-            {/each}
+      {#if healthItems.length === 0}
+        <p class="mt-6 rounded-2xl border border-stone-200 bg-white px-4 py-6 text-center text-sm text-stone-500 shadow-sm">
+          Sin datos de salud.
+        </p>
+      {:else}
+        <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {#each healthItems as row (row.date)}
+            <article class="rounded-xl border border-stone-200 bg-white p-3 shadow-sm">
+              <p class="text-xs font-medium text-stone-500">{formatDate(row.date)}</p>
+              <dl class="mt-2 space-y-1 text-sm">
+                <div class="flex items-baseline justify-between gap-2">
+                  <dt class="text-xs text-stone-500">Sueño</dt>
+                  <dd class="tabular font-medium text-stone-800">
+                    {formatDuration(row.sleep_total_minutes ? row.sleep_total_minutes * 60 : null)}
+                  </dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-2">
+                  <dt class="text-xs text-stone-500">HRV</dt>
+                  <dd class="tabular font-medium text-stone-800">{formatMetric(row.hrv_avg_ms, 'ms')}</dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-2">
+                  <dt class="text-xs text-stone-500">FC</dt>
+                  <dd class="tabular font-medium text-stone-800">{formatHeartRate(row.resting_hr)}</dd>
+                </div>
+              </dl>
+            </article>
+          {/each}
+        </div>
+
+        {#if healthHasMore}
+          <div class="mt-4 flex justify-center">
+            <button
+              type="button"
+              onclick={() => void loadHealth(false)}
+              disabled={loadingMoreHealth}
+              class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50 disabled:opacity-50"
+            >
+              {loadingMoreHealth ? 'Cargando…' : 'Ver más'}
+            </button>
           </div>
-        {:else}
-          <p class="mt-3 text-sm text-stone-500">Sin snapshots de condición física.</p>
         {/if}
-      </section>
-    {/if}
+      {/if}
+    </div>
   {/if}
 </div>
+
+<dialog
+  bind:this={weightDialog}
+  aria-labelledby="weight-dialog-title"
+  class="max-h-[90vh] w-[min(92vw,36rem)] overflow-y-auto rounded-2xl border border-stone-200 bg-white p-0 text-stone-900 shadow-xl backdrop:bg-stone-900/40"
+>
+  <form
+    class="p-5"
+    onsubmit={(event) => {
+      event.preventDefault();
+      void addWeightEntry();
+    }}
+  >
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 id="weight-dialog-title" class="text-base font-semibold text-stone-900">Nueva medida</h2>
+        <p class="text-sm text-stone-500">
+          Datos de báscula de bioimpedancia.
+        </p>
+      </div>
+      <button
+        type="button"
+        onclick={closeWeightDialog}
+        aria-label="Cerrar"
+        class="rounded-lg p-1 text-stone-400 transition hover:text-stone-700"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          class="h-5 w-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="mt-4 grid gap-3 sm:grid-cols-2">
+      <label class="block text-sm font-medium text-stone-700">
+        Fecha
+        <input
+          type="date"
+          bind:value={weightDate}
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label class="block text-sm font-medium text-stone-700">
+        Peso (kg)
+        <input
+          bind:value={weightKg}
+          inputmode="decimal"
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label class="block text-sm font-medium text-stone-700">
+        Grasa corporal (%)
+        <input
+          bind:value={bodyFat}
+          inputmode="decimal"
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label class="block text-sm font-medium text-stone-700">
+        Masa muscular (kg)
+        <input
+          bind:value={muscleMass}
+          inputmode="decimal"
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label class="block text-sm font-medium text-stone-700">
+        Agua corporal (%)
+        <input
+          bind:value={bodyWater}
+          inputmode="decimal"
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label class="block text-sm font-medium text-stone-700">
+        Masa ósea (kg)
+        <input
+          bind:value={boneMass}
+          inputmode="decimal"
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label class="block text-sm font-medium text-stone-700">
+        Grasa visceral
+        <input
+          bind:value={visceralFat}
+          inputmode="numeric"
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label class="block text-sm font-medium text-stone-700">
+        BMR (kcal)
+        <input
+          bind:value={bmr}
+          inputmode="numeric"
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label class="block text-sm font-medium text-stone-700">
+        Edad metabólica
+        <input
+          bind:value={metabolicAge}
+          inputmode="numeric"
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label class="block text-sm font-medium text-stone-700">
+        Proteína (%)
+        <input
+          bind:value={protein}
+          inputmode="decimal"
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+      <label class="block text-sm font-medium text-stone-700 sm:col-span-2">
+        Notas
+        <input
+          bind:value={weightNotes}
+          class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        />
+      </label>
+    </div>
+
+    <div class="sticky bottom-0 -mx-5 -mb-5 mt-5 border-t border-stone-100 bg-white px-5 py-4">
+      {#if weightError}
+        <p role="alert" class="mb-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
+          {weightError}
+        </p>
+      {/if}
+      <div class="flex justify-end gap-2">
+        <button
+          type="button"
+          onclick={closeWeightDialog}
+          class="rounded-xl px-3 py-2 text-sm font-medium text-stone-600 transition hover:text-stone-900"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          disabled={addingWeight}
+          class="rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-800 disabled:opacity-50"
+        >
+          {addingWeight ? 'Guardando…' : 'Guardar medida'}
+        </button>
+      </div>
+    </div>
+  </form>
+</dialog>
