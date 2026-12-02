@@ -36,7 +36,7 @@ def test_openrouter_generates_text_and_usage() -> None:
     result = provider(handler).generate_text(
         model="deepseek/deepseek-v4.1-flash",
         messages=[AIMessage(role="user", content="analiza")],
-        settings={"temperature": 0.1, "max_tokens": 100},
+        settings={"temperature": 0.1, "max_tokens": 100, "reasoning": {"effort": "none"}},
     )
 
     assert result.text == "Buen entrenamiento."
@@ -47,6 +47,7 @@ def test_openrouter_generates_text_and_usage() -> None:
     assert captured["headers"]["x-title"] == "Mamayo"
     assert '"temperature":0.1' in captured["body"].replace(" ", "")
     assert '"max_tokens":100' in captured["body"].replace(" ", "")
+    assert '"reasoning":{"effort":"none"}' in captured["body"].replace(" ", "")
 
 
 def test_openrouter_http_error() -> None:

@@ -38,8 +38,11 @@ class OpenRouterProvider:
                 for message in messages
             ],
             "temperature": options.get("temperature", 0.2),
-            "max_tokens": options.get("max_tokens", 800),
+            "max_tokens": options.get("max_tokens", 2500),
         }
+        reasoning = options.get("reasoning")
+        if reasoning is not None:
+            payload["reasoning"] = reasoning
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "X-Title": self.app_name,

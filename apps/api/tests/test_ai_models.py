@@ -8,7 +8,7 @@ def seed_model(session, *, model: str = "deepseek/deepseek-v4.1-flash", default:
     row = AIModelConfig(
         provider="openrouter",
         model=model,
-        use_type="text",
+        use_type="activity_analysis",
         display_name=model,
         base_url="https://openrouter.ai/api/v1",
         enabled=True,
@@ -26,11 +26,11 @@ def test_default_model_and_history(session) -> None:
     first = seed_model(session)
     second = seed_model(session, model="google/gemini-3.7-flash", default=False)
 
-    assert repo.default("text").id == first.id
-    assert len(repo.list("text")) == 2
+    assert repo.default("activity_analysis").id == first.id
+    assert len(repo.list("activity_analysis")) == 2
 
     repo.update(second.id, {"is_default": True})
-    assert repo.default("text").id == second.id
+    assert repo.default("activity_analysis").id == second.id
     assert repo.get(first.id).is_default is False
 
 
@@ -42,7 +42,7 @@ def test_router_lists_and_updates_models(session, client) -> None:
         json={
             "provider": "openrouter",
             "model": "google/gemini-3.7-flash",
-            "use_type": "text",
+            "use_type": "activity_analysis",
             "display_name": "Gemini 3.7 Flash",
             "base_url": "https://openrouter.ai/api/v1",
             "enabled": True,
@@ -55,7 +55,7 @@ def test_router_lists_and_updates_models(session, client) -> None:
     assert created.json()["model"] == "google/gemini-3.7-flash"
     assert created.json()["prompt_append"] == "Prioriza señales de recuperación."
 
-    listing = client.get("/ai/models?use_type=text")
+    listing = client.get("/ai/models?use_type=activity_analysis")
     assert listing.status_code == 200
     assert listing.json()["total"] == 2
     assert listing.json()["items"][0]["model"] == model.model

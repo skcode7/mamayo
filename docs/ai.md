@@ -12,7 +12,7 @@ Tabla `ai_model_config`:
 |---|---|
 | `provider` | `openrouter` u otro proveedor con adaptador |
 | `model` | Identificador del modelo |
-| `use_type` | `text`, `audio`, `image`, etc. |
+| `use_type` | Proceso: `activity_analysis`, `plan_generation`, `history_analysis`, `capture_interpretation`, etc. |
 | `display_name` | Nombre legible |
 | `base_url` | URL base del proveedor |
 | `enabled` | Si se puede usar |
@@ -23,39 +23,44 @@ Tabla `ai_model_config`:
 La clave de API **no** se guarda en la tabla. OpenRouter la toma de
 `OPENROUTER_API_KEY`.
 
-La migración siembra un modelo de texto con descuento:
+La migración siembra un modelo para `activity_analysis` con descuento:
 
 ```text
 openrouter / deepseek/deepseek-v4.1-flash
+settings: {"temperature": 0.2, "max_tokens": 2500, "reasoning": {"effort": "none"}}
 ```
 
-Usa `max_tokens=2500` porque el modelo consume tokens razonando antes de responder.
-Si cambias a otro modelo con razonamiento, mantén un presupuesto suficiente; si el
-proveedor devuelve contenido vacío con `finish_reason=length`, sube `max_tokens` o
-elige un modelo sin razonamiento.
+El análisis de actividad no razona: con datos simples no aporta y consume tokens. El
+proveedor recibe `reasoning: {"effort": "none"}`. Para procesos que sí se benefician
+del razonamiento, como `plan_generation` o `history_analysis`, se puede crear otra
+configuración con `reasoning: {"effort": "medium"}` o el nivel que corresponda.
+
+`max_tokens=2500` deja margen suficiente para la respuesta visible. Si un modelo
+devuelve contenido vacío con `finish_reason=length`, sube `max_tokens` o elige un
+modelo sin razonamiento.
 
 ## Endpoints
 
 ```http
-GET  /ai/models?use_type=text
+GET  /ai/models?use_type=activity_analysis
 POST /ai/models
 PATCH /ai/models/{id}
 ```
 
 ```bash
-curl "http://localhost:8000/ai/models?use_type=text"
+curl "http://localhost:8000/ai/models?use_type=activity_analysis"
 
 curl -X POST "http://localhost:8000/ai/models" \
   -H "Content-Type: application/json" \
   -d '{
     "provider":"openrouter",
     "model":"google/gemini-3.7-flash",
-    "use_type":"text",
+    "use_type":"activity_analysis",
     "display_name":"Gemini 3.7 Flash",
     "base_url":"https://openrouter.ai/api/v1",
     "enabled":true,
     "is_default":true,
-    "settings":{"temperature":0.2,"max_tokens":2500},
+    "settings":{"temperature":0.2,"max_tokens":2500,"reasoning":{"effort":"none"}},
     "prompt_append":"Prioriza señales de recuperación y evita tecnicismos."
   }'
 
@@ -134,9 +139,9 @@ POST /activities/{id}/analysis
 GET  /activities/{id}/analysis
 ```
 
-`POST` genera el análisis de forma sincrónica con el modelo de texto default y lo
-guarda. El prompt incluye datos de la actividad y sus notas. La respuesta debe ser
-breve, en español de Ecuador y sin diagnóstico médico.
+`POST` genera el análisis de forma sincrónica con el modelo default de
+`activity_analysis` y lo guarda. El prompt incluye datos de la actividad y sus notas.
+La respuesta debe ser breve, en español de Ecuador y sin diagnóstico médico.
 
 Estados:
 
@@ -148,8 +153,17 @@ Estados:
 No hay procesamiento asíncrono en esta etapa. Si el proveedor tarda, la petición
 espera hasta el timeout del adaptador.
 
-## Tipos de uso futuros
+## Tipos de uso
 
-La tabla admite `audio`, `image` y otros tipos, pero esta versión solo ejecuta
-generación de texto. Transcripción de audio, imagen y procesamiento asíncrono quedan
-para cambios posteriores.
+`use_type` direcciona procesos, no modalidades:
+
+| Uso | Estado |
+|---|---|
+| `activity_analysis` | Implementado; razonamiento desactivado |
+| `plan_generation` | Futuro; puede usar razonamiento |
+| `history_analysis` | Futuro; puede usar razonamiento |
+| `capture_interpretation` | Futuro; imágenes/capturas |
+
+Cada proceso puede tener su propio modelo, settings, `prompt_append` y default. Esta
+versión solo ejecuta `activity_analysis`; los demás quedan preparados en la tabla y
+en la API de configuración.

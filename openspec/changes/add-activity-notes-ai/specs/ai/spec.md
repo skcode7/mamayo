@@ -68,3 +68,23 @@ base de idioma, brevedad y ausencia de diagnóstico médico.
 
 - **WHEN** `prompt_append` es nulo o vacío
 - **THEN** se usa solo el system prompt base
+
+### Requirement: Razonamiento configurable por proceso
+
+`use_type` SHALL identificar el proceso de la app (`activity_analysis`,
+`plan_generation`, `history_analysis`, `capture_interpretation`, etc.), no una
+modalidad. Los `settings` SHALL poder incluir `reasoning`. El adaptador SHALL
+reenviarlo al proveedor. El modelo default de `activity_analysis` SHALL usar
+razonamiento desactivado.
+
+#### Scenario: Análisis sin razonamiento
+
+- **WHEN** se genera un análisis de actividad
+- **THEN** el proveedor recibe `reasoning.effort = none`
+- **AND** la respuesta visible no depende de tokens de razonamiento
+
+#### Scenario: Proceso con razonamiento
+
+- **WHEN** un proceso futuro configura `reasoning.effort` distinto de `none`
+- **THEN** el adaptador reenvía esa configuración
+- **AND** puede usar un modelo o default propio

@@ -72,6 +72,15 @@ reemplazan las reglas de español de Ecuador, brevedad y ausencia de diagnóstic
 médico; solo las complementan. Es útil para probar estilos o prioridades sin cambiar
 código.
 
+### Razonamiento y procesos
+
+`use_type` identifica el proceso (`activity_analysis`, `plan_generation`,
+`history_analysis`, `capture_interpretation`, etc.), no una modalidad. Cada proceso
+puede tener su propio default. `activity_analysis` usa
+`settings.reasoning.effort = "none"` porque el análisis es descriptivo y no necesita
+cadena de razonamiento; los procesos que sí se beneficien pueden configurar `low`,
+`medium` o superior. El adaptador reenvía el objeto `reasoning` tal cual.
+
 ### Verificación
 
 Tests del adaptador con `httpx.MockTransport`, repositorios, servicio con proveedor

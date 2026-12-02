@@ -40,6 +40,11 @@
 - [x] 7.2 Incluir `prompt_append` en schemas, API y system prompt; verificar con un test de servicio.
 - [x] 7.3 Documentar el campo y su uso; verificar que el prompt base se conserve.
 
+## 8. Razonamiento y tipos de uso
+
+- [x] 8.1 Sembrar `activity_analysis` con `reasoning.effort = none` y reenviar `reasoning` desde el adaptador; verificar el payload y una generación real sin razonamiento.
+- [x] 8.2 Cambiar `use_type` a claves de proceso (`activity_analysis`, `plan_generation`, etc.) y actualizar servicio, tests y documentación; verificar que el análisis use el default correcto.
+
 ## Workflow follow-up
 
 - Archivar el cambio después de revisar notas y análisis en el navegador.

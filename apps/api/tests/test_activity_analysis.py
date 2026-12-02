@@ -38,7 +38,7 @@ def seed_model(session) -> AIModelConfig:
     row = AIModelConfig(
         provider="openrouter",
         model="deepseek/deepseek-v4.1-flash",
-        use_type="text",
+        use_type="activity_analysis",
         display_name="Modelo de prueba",
         enabled=True,
         is_default=True,

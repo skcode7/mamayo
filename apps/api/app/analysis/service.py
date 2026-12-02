@@ -8,6 +8,7 @@ from ..activity_notes.repository import ActivityNoteRepository
 from ..ai.base import AIMessage, AIProvider, AIProviderError
 from ..ai.provider import build_provider
 from ..ai.repository import AIModelRepository
+from ..ai.use_types import ACTIVITY_ANALYSIS
 from ..config import Settings
 from ..models import Activity, ActivityAnalysis, AIModelConfig
 from ..sports.repository import ActivityRepository
@@ -87,7 +88,7 @@ class AnalysisService:
         if activity is None:
             raise ActivityNotFoundError("Actividad no encontrada.")
 
-        model = self.models.default("text")
+        model = self.models.default(ACTIVITY_ANALYSIS)
         if model is None:
             raise AnalysisUnavailableError(
                 "No hay un modelo de texto habilitado."
