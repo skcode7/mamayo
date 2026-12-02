@@ -16,8 +16,8 @@ acción para sincronizar.
 - Al terminar con éxito, reiniciar la paginación y recargar la primera página.
 - Deshabilitar la acción mientras hay una sincronización en curso para evitar
   solicitudes duplicadas.
-- Renombrar “Actualizar” a **Recargar** en el dashboard para distinguir la recarga
-  local de una sincronización con COROS.
+- Quitar el botón de recarga del dashboard; pulsar el periodo activo vuelve a
+  consultar el resumen local sin sincronizar con COROS.
 - Mantener la acción operable por teclado y sin desbordes en 360 px.
 - No sincronizar salud ni planes desde este botón y no agregar sincronización en
   segundo plano.
@@ -32,8 +32,8 @@ Ninguna.
 
 - `web-activities`: agrega la sincronización manual de actividades desde el listado,
   con estados de carga, resultado y error.
-- `web-dashboard`: renombra la recarga local a “Recargar” para no confundirla con la
-  sincronización de COROS.
+- `web-dashboard`: quita el botón de recarga y permite recargar el resumen pulsando
+  el periodo activo, sin sincronizar con COROS.
 
 ## Impact
 
@@ -41,6 +41,6 @@ Ninguna.
 - `apps/web/src/lib/components/`: componente reutilizable de sincronización.
 - `apps/web/src/routes/activities/+page.svelte`: acción en el encabezado, estado y
   recarga del listado.
-- `apps/web/src/routes/+page.svelte`: etiqueta “Recargar”.
+- `apps/web/src/routes/+page.svelte`: periodo activo como acción de recarga.
 - `apps/web/README.md` y `docs/web.md`: flujo de sincronización manual.
 - Sin cambios en la API, la base de datos, dependencias ni variables de entorno.

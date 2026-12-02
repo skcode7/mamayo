@@ -57,8 +57,8 @@ src/
 El dashboard muestra el objetivo semanal sobre las tarjetas, dos grupos de cuatro
 métricas, tres actividades recientes y tres competencias recientes. Los enlaces a
 COROS abren en una pestaña nueva; las listas internas navegan a `/activities` y
-`/competitions`. El botón **Recargar** vuelve a consultar la API local; no sincroniza
-con COROS.
+`/competitions`. Pulsar el periodo activo vuelve a consultar la API local; no
+sincroniza con COROS.
 
 El widget de objetivo semanal muestra acumulado, objetivo, porcentaje, barra y semana
 anterior. “Definir objetivo” abre un formulario en kilómetros y guarda en metros vía

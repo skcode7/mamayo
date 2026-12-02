@@ -92,7 +92,6 @@
   }
 
   function selectDays(option: number) {
-    if (option === days) return;
     days = option;
     void load();
   }
@@ -190,6 +189,12 @@
             <button
               type="button"
               aria-pressed={days === option}
+              aria-label={days === option
+                ? `Recargar el periodo de ${option} días`
+                : `Ver el periodo de ${option} días`}
+              title={days === option
+                ? `Recargar el periodo de ${option} días`
+                : `Ver el periodo de ${option} días`}
               onclick={() => selectDays(option)}
               class="rounded-lg px-3 py-1.5 text-sm font-medium transition {days ===
               option
@@ -200,14 +205,6 @@
             </button>
           {/each}
         </div>
-        <button
-          type="button"
-          onclick={retry}
-          disabled={loading}
-          class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {loading ? 'Recargando…' : 'Recargar'}
-        </button>
         <a
           href={COROS_DASHBOARD_URL}
           target="_blank"

@@ -2,23 +2,29 @@
 
 ## ADDED Requirements
 
-### Requirement: Recarga local separada de la sincronización
+### Requirement: Recarga desde el periodo activo
 
-El dashboard SHALL rotular **Recargar** al control que vuelve a consultar los datos
-locales de la API. Ese control no SHALL sincronizar con COROS ni descargar FIT. La
-sincronización manual SHALL vivir en `/activities`.
+El dashboard SHALL recargar los datos locales cuando el usuario pulsa el periodo ya
+seleccionado. No SHALL mostrar un botón separado de recarga ni sincronizar con COROS;
+la sincronización manual SHALL vivir en `/activities`.
 
-#### Scenario: Recargar datos locales
+#### Scenario: Periodo activo
 
-- **WHEN** el usuario activa “Recargar” en el dashboard
-- **THEN** la web vuelve a consultar `GET /dashboard/summary` con el periodo elegido
+- **WHEN** el usuario pulsa el periodo que ya está seleccionado
+- **THEN** la web vuelve a consultar `GET /dashboard/summary` con ese periodo
 - **AND** no envía ninguna solicitud de sincronización a COROS
 
-#### Scenario: Etiqueta clara
+#### Scenario: Cambio de periodo
+
+- **WHEN** el usuario elige otro periodo
+- **THEN** la web actualiza la selección y consulta el resumen
+- **AND** el nuevo periodo queda activo para recargar con otro toque
+
+#### Scenario: Sin botón de recarga
 
 - **WHEN** el usuario ve el encabezado del dashboard
-- **THEN** el control local dice “Recargar”
-- **AND** no dice “Actualizar” ni “Sincronizar”
+- **THEN** no aparece un botón “Recargar” ni “Actualizar”
+- **AND** el selector de periodo sigue disponible
 
 #### Scenario: Sincronización desde actividades
 

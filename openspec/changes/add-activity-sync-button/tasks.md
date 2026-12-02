@@ -12,7 +12,8 @@
 
 ## 3. Dashboard
 
-- [x] 3.1 Renombrar “Actualizar” a “Recargar” y su estado a “Recargando…”; verificar que el botón sigue llamando solo a `GET /dashboard/summary` y que no envía ninguna petición de sync.
+- [x] 3.1 Quitar el botón de recarga del dashboard y hacer que pulsar el periodo activo ejecute `load()`; verificar que consulta `GET /dashboard/summary` y no envía ninguna petición de sync.
+- [x] 3.2 Actualizar `docs/web.md` y `apps/web/README.md` para describir la recarga desde el periodo activo; verificar que no mencionan un botón “Recargar”.
 
 ## 4. Verificación final
 

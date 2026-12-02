@@ -61,9 +61,9 @@ tiene el aviso general de offline.
 
 ### Dashboard
 
-Solo cambia la etiqueta del botón local de “Actualizar” a “Recargar” y su estado de
-carga a “Recargando…”. El botón sigue llamando a `load()`; no se agrega sincronización
-al home.
+Se quita el botón de recarga del encabezado. `selectDays` siempre llama a `load()`,
+incluso cuando el periodo ya está activo, así que pulsar el periodo seleccionado
+recarga el resumen. No se agrega sincronización al home.
 
 ### Ubicación y móvil
 
@@ -86,5 +86,5 @@ foco visible, `aria-busy` mientras sincroniza y texto accesible.
 ## Migration Plan
 
 Cambio solo de frontend. Se publica con el build de la PWA. Rollback: revertir los
-componentes y dejar el botón “Actualizar” anterior; no hay datos ni migraciones que
-deshacer.
+componentes, restaurar el botón “Actualizar” anterior y devolver el retorno temprano
+en `selectDays`; no hay datos ni migraciones que deshacer.

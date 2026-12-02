@@ -71,8 +71,8 @@ pnpm generate:api
 - Listas: actividades recientes (3) y competencias recientes (3).
 - Estados: carga, error con reintento, base vacía y sin conexión.
 - Los valores nulos se muestran con `—`, no como cero.
-- El botón **Recargar** vuelve a consultar los datos locales de la API; no sincroniza
-  con COROS. La sincronización manual vive en `/activities`.
+- Pulsar el periodo activo vuelve a consultar el resumen local; no sincroniza con
+  COROS. La sincronización manual vive en `/activities`.
 
 Los atajos abren COROS en una pestaña nueva:
 
