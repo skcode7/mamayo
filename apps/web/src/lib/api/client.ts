@@ -48,7 +48,10 @@ client.use({
       typeof window !== 'undefined' &&
       !new URL(response.url).pathname.startsWith('/auth/')
     ) {
-      window.dispatchEvent(new CustomEvent('mamayo:unauthorized'));
+      const path = `${window.location.pathname}${window.location.search}`;
+      if (window.location.pathname !== '/login') {
+        window.location.replace(`/login?next=${encodeURIComponent(path)}`);
+      }
     }
   }
 });

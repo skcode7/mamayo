@@ -92,6 +92,9 @@
       }
     } catch (cause) {
       if (current !== requestId) return;
+      if (cause instanceof ApiError && cause.status === 401) {
+        return;
+      }
       summary = null;
       error =
         cause instanceof ApiError

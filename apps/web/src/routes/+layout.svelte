@@ -51,23 +51,12 @@
     if (window.location.pathname === '/login') {
       ready = true;
     }
-    const handleUnauthorized = () => {
-      const next = `${window.location.pathname}${window.location.search}`;
-      void goto(`/login?next=${encodeURIComponent(next)}`, {
-        replaceState: true
-      });
-    };
-    window.addEventListener('mamayo:unauthorized', handleUnauthorized);
 
     if (!dev && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch((error) => {
         console.warn('No se pudo registrar el service worker', error);
       });
     }
-
-    return () => {
-      window.removeEventListener('mamayo:unauthorized', handleUnauthorized);
-    };
   });
 </script>
 
