@@ -18,6 +18,7 @@ export type Competition = components['schemas']['CompetitionRead'];
 export type CompetitionPage = components['schemas']['CompetitionList'];
 export type WeeklyGoal = components['schemas']['WeeklyGoalRead'];
 export type SyncResult = components['schemas']['SyncRead'];
+export type ManualSyncResult = components['schemas']['ManualSyncRead'];
 
 export const apiBaseUrl = (
   env.PUBLIC_API_URL || 'http://localhost:8000'
@@ -276,6 +277,24 @@ export async function syncActivities(
     '/integrations/coros/sync',
     { params: { query: { days, include_fit: includeFit } } }
   );
+
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(
+        error,
+        `La API respondió ${response.status}. No se pudo sincronizar con COROS.`
+      ),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function syncAll(): Promise<ManualSyncResult> {
+  const { data, error, response } = await client.POST('/sync/manual');
 
   if (!response.ok) {
     throw new ApiError(

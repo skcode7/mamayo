@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 
 from ..goals.repository import RUNNING_SPORT_TYPES, WeeklyGoalRepository
 from ..goals.service import week_start
-from ..models import Activity, ActivityNote, ScheduledWorkout
+from ..models import Activity, ActivityNote
+from ..plans.repository import ScheduleRepository
 from ..time import utcnow
 
 SPORT_LABELS = {
@@ -118,16 +119,10 @@ def _workout_label(sport_type: int | None) -> str:
 
 
 def _next_workout(session: Session, after: date, *, inclusive: bool) -> dict | None:
-    comparison = (
-        ScheduledWorkout.date >= after
-        if inclusive
-        else ScheduledWorkout.date > after
-    )
-    row = session.scalar(
-        select(ScheduledWorkout)
-        .where(comparison)
-        .order_by(ScheduledWorkout.date.asc(), ScheduledWorkout.id.asc())
-        .limit(1)
+    row = ScheduleRepository(session).next_workout(
+        after,
+        include_same_day=inclusive,
+        include_completed=not inclusive,
     )
     if row is None:
         return None

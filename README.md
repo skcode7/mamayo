@@ -198,6 +198,7 @@ La API expone el ciclo OAuth de producción:
 | `GET /integrations/coros/status` | Indica `connected`, `needs_reauth` y vencimiento |
 | `DELETE /integrations/coros` | Desconecta y borra tokens y cliente |
 | `POST /integrations/coros/sync?days=7` | Importa actividades y descarga FIT |
+| `POST /sync/manual` | Sincroniza actividades, salud y planes |
 | `POST /integrations/coros/sync/health?days=7` | Importa salud, sueño, HRV, FC, estrés y recuperación |
 | `GET /activities` | Historial paginado de actividades |
 | `GET/PATCH/DELETE /activities/{id}` | Detalle, edición y borrado lógico |
@@ -231,6 +232,7 @@ de COROS es de 50 archivos por 24 horas; si se agota, las actividades se conserv
 el FIT queda pendiente. Ver [`docs/fit-metrics.md`](docs/fit-metrics.md).
 
 ```bash
+curl -X POST "http://localhost:8000/sync/manual"
 curl -X POST "http://localhost:8000/integrations/coros/sync?days=7"
 curl "http://localhost:8000/activities?limit=20"
 curl "http://localhost:8000/activities/1/fit"

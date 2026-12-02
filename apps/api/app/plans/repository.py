@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..models import ScheduledWorkout, TrainingPlan
@@ -133,6 +133,32 @@ class ScheduleRepository:
         row.updated_at = utcnow()
         self.session.commit()
         return True
+
+    def next_workout(
+        self,
+        after: date,
+        *,
+        include_same_day: bool,
+        include_completed: bool,
+    ) -> ScheduledWorkout | None:
+        filters = [
+            ScheduledWorkout.date >= after
+            if include_same_day
+            else ScheduledWorkout.date > after
+        ]
+        if not include_completed:
+            filters.append(
+                or_(
+                    ScheduledWorkout.status.is_(None),
+                    ScheduledWorkout.status != "Completed",
+                )
+            )
+        return self.session.scalar(
+            select(ScheduledWorkout)
+            .where(*filters)
+            .order_by(ScheduledWorkout.date.asc(), ScheduledWorkout.id.asc())
+            .limit(1)
+        )
 
     def list(
         self,

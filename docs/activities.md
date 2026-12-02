@@ -22,6 +22,15 @@ curl -X PATCH "http://localhost:8000/activities/1" \
 curl -X DELETE "http://localhost:8000/activities/1"
 ```
 
+## Sincronización manual
+
+Para la beta, el dashboard ofrece **Sincronizar**, que llama a `POST /sync/manual` y
+actualiza actividades con FIT, salud y planes. La acción de `/activities` sigue
+sincronizando solo actividades.
+
+El próximo workout del dashboard y del análisis excluye sesiones `Completed`. Si la
+sesión de hoy ya se hizo y el plan está sincronizado, se muestra la siguiente.
+
 ## Edición
 
 Campos editables: `sport_name`, `location`, `started_at`, `ended_at`,
@@ -52,7 +61,7 @@ Una segunda eliminación responde `404`. No hay restauración desde la UI todav�
 En `/activities`, cada fila/card ofrece editar, eliminar, agregar notas y análisis con
 IA. Editar abre un formulario con los campos permitidos; eliminar pide confirmación.
 Después de guardar o eliminar se recarga la primera página del listado sin recargar el
-navegador. Las notas e IA siguen como “Próximamente”.
+navegador. Las notas y el análisis con IA ya están disponibles.
 
 ## Pendiente
 

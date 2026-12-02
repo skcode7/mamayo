@@ -210,6 +210,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sync/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Manual Sync */
+        post: operations["manual_sync_sync_manual_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/integrations/coros/sync/plans": {
         parameters: {
             query?: never;
@@ -1160,6 +1177,23 @@ export interface components {
             /** Activity Id */
             activity_id: number;
         };
+        /** ManualScopeRead */
+        ManualScopeRead: {
+            /** Status */
+            status: string;
+            run?: components["schemas"]["SyncRead"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** ManualSyncRead */
+        ManualSyncRead: {
+            /** Status */
+            status: string;
+            /** Scopes */
+            scopes: {
+                [key: string]: components["schemas"]["ManualScopeRead"];
+            };
+        };
         /** NoteCreate */
         NoteCreate: {
             /** Content */
@@ -1839,6 +1873,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manual_sync_sync_manual_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualSyncRead"];
                 };
             };
         };

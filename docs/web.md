@@ -72,7 +72,11 @@ pnpm generate:api
 - Estados: carga, error con reintento, base vacía y sin conexión.
 - Los valores nulos se muestran con `—`, no como cero.
 - Pulsar el periodo activo vuelve a consultar el resumen local; no sincroniza con
-  COROS. La sincronización manual vive en `/activities`.
+  COROS.
+- **Sincronizar** ejecuta `POST /sync/manual`, actualiza actividades, salud y planes, y
+  recarga el resumen. Muestra el resultado por ámbito.
+- El próximo workout excluye sesiones `Completed`; si la de hoy ya se hizo, muestra la
+  siguiente pendiente.
 
 Los atajos abren COROS en una pestaña nueva:
 
@@ -180,7 +184,7 @@ Incluido:
 - Dashboard de solo lectura.
 - Objetivo semanal de running con progreso y semana anterior.
 - Tablas paginadas de competencias y actividades con infinite scrolling.
-- Sincronización manual de actividades desde el listado.
+- Sincronización manual de actividades desde el listado y sincronización completa desde el dashboard.
 - Edición y borrado lógico de actividades migradas.
 - Notas de texto y análisis con IA en actividades.
 - Configuración de proveedor/modelo con OpenRouter como adaptador inicial.

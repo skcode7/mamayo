@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy import and_, case, func, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..models import Activity, Competition, HealthDaily, ScheduledWorkout, TrainingPlan
@@ -149,7 +149,13 @@ class DashboardRepository:
     ) -> list[ScheduledWorkout]:
         rows = self.session.scalars(
             select(ScheduledWorkout)
-            .where(ScheduledWorkout.date >= day)
+            .where(
+                ScheduledWorkout.date >= day,
+                or_(
+                    ScheduledWorkout.status.is_(None),
+                    ScheduledWorkout.status != "Completed",
+                ),
+            )
             .order_by(ScheduledWorkout.date.asc(), ScheduledWorkout.id.asc())
             .limit(limit)
         ).all()

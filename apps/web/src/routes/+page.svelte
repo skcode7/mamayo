@@ -5,12 +5,14 @@
     ApiError,
     fetchDashboardSummary,
     saveWeeklyGoal,
-    type DashboardSummary
+    type DashboardSummary,
+    type ManualSyncResult
   } from '$lib/api/client';
   import ActivityRow from '$lib/components/ActivityRow.svelte';
   import CompetitionRow from '$lib/components/CompetitionRow.svelte';
   import EmptyNote from '$lib/components/EmptyNote.svelte';
   import FloatingActions from '$lib/components/FloatingActions.svelte';
+  import ManualSyncButton from '$lib/components/ManualSyncButton.svelte';
   import NextWorkoutCard from '$lib/components/NextWorkoutCard.svelte';
   import Section from '$lib/components/Section.svelte';
   import StatCard from '$lib/components/StatCard.svelte';
@@ -37,6 +39,10 @@
   let summary = $state<DashboardSummary | null>(null);
   let loading = $state(true);
   let error = $state<string | null>(null);
+  let syncNotice = $state<{
+    tone: 'success' | 'warning' | 'error';
+    text: string;
+  } | null>(null);
   let online = $state(true);
   let requestId = 0;
 
@@ -98,6 +104,46 @@
 
   function retry() {
     void load();
+  }
+
+  function startSync() {
+    syncNotice = null;
+  }
+
+  function formatSyncResult(result: ManualSyncResult): string {
+    const labels: Record<string, string> = {
+      activities: 'Actividades',
+      health: 'Salud',
+      plans: 'Planes'
+    };
+    const parts = Object.entries(result.scopes).map(([name, scope]) => {
+      const label = labels[name] ?? name;
+      if (scope.status === 'failed') {
+        return `${label}: ${scope.error ?? 'falló'}`;
+      }
+      const run = scope.run;
+      if (!run) return `${label}: ${scope.status}`;
+      if (name === 'activities') {
+        return `${label}: ${run.created} nuevas, ${run.updated} actualizadas`;
+      }
+      return `${label}: ${run.found}`;
+    });
+    return parts.join(' · ');
+  }
+
+  function handleSynced(result: ManualSyncResult) {
+    syncNotice = {
+      tone: result.status === 'completed' ? 'success' : 'warning',
+      text:
+        result.status === 'completed'
+          ? `Sincronización completa. ${formatSyncResult(result)}`
+          : `Sincronización parcial. ${formatSyncResult(result)}`
+    };
+    void load();
+  }
+
+  function handleSyncError(message: string) {
+    syncNotice = { tone: 'error', text: message };
   }
 
   function openGoalEditor() {
@@ -205,11 +251,16 @@
             </button>
           {/each}
         </div>
+        <ManualSyncButton
+          onstart={startSync}
+          onsynced={handleSynced}
+          onerror={handleSyncError}
+        />
         <a
           href={COROS_DASHBOARD_URL}
           target="_blank"
           rel="noopener noreferrer"
-          class="rounded-xl bg-stone-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-stone-800"
+          class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
         >
           Abrir COROS
         </a>
@@ -218,6 +269,31 @@
   </header>
 
   <main class="mx-auto max-w-6xl space-y-6 px-4 py-6 pb-28">
+    {#if syncNotice}
+      <div
+        class="flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm {syncNotice.tone ===
+        'error'
+          ? 'border-red-200 bg-red-50 text-red-900'
+          : syncNotice.tone === 'warning'
+            ? 'border-amber-200 bg-amber-50 text-amber-900'
+            : 'border-emerald-200 bg-emerald-50 text-emerald-900'}"
+      >
+        <p
+          role={syncNotice.tone === 'error' ? 'alert' : 'status'}
+          aria-live="polite"
+        >
+          {syncNotice.text}
+        </p>
+        <button
+          type="button"
+          onclick={() => (syncNotice = null)}
+          class="shrink-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 font-medium"
+        >
+          Cerrar
+        </button>
+      </div>
+    {/if}
+
     {#if !online}
       <div
         role="status"

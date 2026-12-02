@@ -102,6 +102,14 @@ def test_context_separates_history_and_current_week(session) -> None:
                 estimated_seconds=2884,
             ),
             ScheduledWorkout(
+                external_key="plan:p:done",
+                date=utcnow().date(),
+                name="P-done",
+                sport_type=4,
+                status="Completed",
+                estimated_seconds=1800,
+            ),
+            ScheduledWorkout(
                 external_key="plan:p:2",
                 date=utcnow().date() + timedelta(days=1),
                 name="P11873",

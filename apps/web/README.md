@@ -58,7 +58,9 @@ El dashboard muestra el objetivo semanal sobre las tarjetas, dos grupos de cuatr
 métricas, tres actividades recientes y tres competencias recientes. Los enlaces a
 COROS abren en una pestaña nueva; las listas internas navegan a `/activities` y
 `/competitions`. Pulsar el periodo activo vuelve a consultar la API local; no
-sincroniza con COROS.
+sincroniza con COROS. La acción **Sincronizar** ejecuta `POST /sync/manual` y
+actualiza actividades, salud y planes. El próximo workout excluye sesiones
+completadas.
 
 El widget de objetivo semanal muestra acumulado, objetivo, porcentaje, barra y semana
 anterior. “Definir objetivo” abre un formulario en kilómetros y guarda en metros vía
@@ -105,7 +107,7 @@ producción.
 
 - Dashboard de lectura, objetivo semanal y tablas paginadas de actividades y
   competencias.
-- Sincronización manual de actividades desde el listado.
+- Sincronización manual de actividades desde el listado y sincronización completa desde el dashboard.
 - Edición y borrado lógico de actividades migradas.
 - Notas de texto y análisis con IA.
 - Sin autenticación ni multiusuario.

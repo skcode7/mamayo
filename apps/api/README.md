@@ -28,6 +28,7 @@ curl http://localhost:8000/health
 | GET | `/integrations/coros/status` | Estado de la conexión |
 | DELETE | `/integrations/coros` | Desconecta y borra tokens |
 | POST | `/integrations/coros/sync?days=7` | Importa actividades y descarga FIT |
+| POST | `/sync/manual` | Sincroniza actividades, salud y planes |
 | POST | `/integrations/coros/sync/health?days=7` | Importa salud, sueño, HRV, FC y estrés |
 | GET | `/activities` | Historial paginado |
 | GET/PATCH/DELETE | `/activities/{id}` | Detalle, edición y borrado lógico |

@@ -163,6 +163,41 @@ def test_active_plan_prefers_latest_in_progress(session) -> None:
     assert plan.external_id == "p2"
 
 
+def test_upcoming_workouts_skip_completed(session) -> None:
+    repo = DashboardRepository(session)
+    today = date(2026, 11, 30)
+    session.add_all(
+        [
+            ScheduledWorkout(
+                external_key="done",
+                date=today,
+                name="Sesion hecha",
+                status="Completed",
+            ),
+            ScheduledWorkout(
+                external_key="today",
+                date=today,
+                name="Sesion pendiente",
+                status="Not started",
+            ),
+            ScheduledWorkout(
+                external_key="next",
+                date=today + timedelta(days=2),
+                name="Sesion futura",
+                status="Not started",
+            ),
+        ]
+    )
+    session.commit()
+
+    upcoming = repo.upcoming_workouts(today)
+
+    assert [row.name for row in upcoming] == [
+        "Sesion pendiente",
+        "Sesion futura",
+    ]
+
+
 def test_upcoming_workouts_and_recent_competitions(session) -> None:
     repo = DashboardRepository(session)
     today = date(2026, 11, 30)
