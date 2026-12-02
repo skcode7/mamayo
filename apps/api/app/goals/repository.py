@@ -50,6 +50,7 @@ class WeeklyGoalRepository:
         end_at = datetime.combine(end + timedelta(days=1), time.min, tzinfo=UTC)
         total = self.session.scalar(
             select(func.coalesce(func.sum(Activity.distance_meters), 0)).where(
+                Activity.deleted_at.is_(None),
                 Activity.started_at >= start_at,
                 Activity.started_at < end_at,
                 Activity.sport_type.in_(RUNNING_SPORT_TYPES),

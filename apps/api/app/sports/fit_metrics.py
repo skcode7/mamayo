@@ -144,6 +144,7 @@ def _summary(
     speed = _value(session, "enhanced_avg_speed", "avg_speed")
     max_speed = _value(session, "enhanced_max_speed", "max_speed")
     cadence, cadence_unit = _cadence(session, sport)
+    max_cadence, max_cadence_unit = _cadence(session, sport, maximum=True)
     stride = session.get("avg_step_length")
     power = session.get("avg_power")
     summary = {
@@ -164,6 +165,8 @@ def _summary(
         "descent_m": session.get("total_descent"),
         "cadence": cadence,
         "cadence_unit": cadence_unit,
+        "max_cadence": max_cadence,
+        "max_cadence_unit": max_cadence_unit,
         "stride_length_m": (
             round(float(stride) / 1000, 3) if stride else None
         ),
@@ -220,7 +223,9 @@ def _laps(laps: list[dict], *, sport: str | None) -> list[dict]:
         distance = lap.get("total_distance")
         timer = _seconds(lap.get("total_timer_time"))
         speed = _value(lap, "enhanced_avg_speed", "avg_speed")
+        max_speed = _value(lap, "enhanced_max_speed", "max_speed")
         cadence, cadence_unit = _cadence(lap, sport)
+        max_cadence, max_cadence_unit = _cadence(lap, sport, maximum=True)
         stride = lap.get("avg_step_length")
         rows.append(
             {
@@ -234,12 +239,15 @@ def _laps(laps: list[dict], *, sport: str | None) -> list[dict]:
                 "elapsed_seconds": _seconds(lap.get("total_elapsed_time")),
                 "pace_seconds_per_km": _pace(timer, distance),
                 "speed_kmh": _speed_kmh(speed),
+                "max_speed_kmh": _speed_kmh(max_speed),
                 "avg_hr": lap.get("avg_heart_rate"),
                 "max_hr": lap.get("max_heart_rate"),
                 "ascent_m": lap.get("total_ascent"),
                 "descent_m": lap.get("total_descent"),
                 "cadence": cadence,
                 "cadence_unit": cadence_unit,
+                "max_cadence": max_cadence,
+                "max_cadence_unit": max_cadence_unit,
                 "stride_length_m": (
                     round(float(stride) / 1000, 3) if stride else None
                 ),
@@ -449,8 +457,19 @@ def _split_row(rows: list[dict], *, sport: str, number: int) -> dict | None:
         row.get("power") for row in rows if row.get("power") not in (None, 0)
     ]
     cadence = round(statistics.mean(cadences), 1) if cadences else None
+    max_cadence = round(max(cadences), 1) if cadences else None
     if sport == RUNNING and cadence is not None:
         cadence = round(cadence * 2, 1)
+    if sport == RUNNING and max_cadence is not None:
+        max_cadence = round(max_cadence * 2, 1)
+    max_speed = max(
+        (
+            float(speed)
+            for row in rows
+            if (speed := _value(row, "enhanced_speed", "speed")) is not None
+        ),
+        default=None,
+    )
     pace = round(duration / (distance / 1000), 1)
     return {
         "index": number,
@@ -458,11 +477,13 @@ def _split_row(rows: list[dict], *, sport: str, number: int) -> dict | None:
         "duration_seconds": round(duration, 1),
         "pace_seconds_per_km": pace,
         "speed_kmh": round((distance / 1000) / (duration / 3600), 2),
+        "max_speed_kmh": _speed_kmh(max_speed),
         "avg_hr": round(statistics.mean(hrs), 1) if hrs else None,
         "max_hr": max(hrs) if hrs else None,
         "ascent_m": round(ascent, 1),
         "descent_m": round(descent, 1),
         "cadence": cadence,
+        "max_cadence": max_cadence,
         "cadence_unit": "spm" if sport == RUNNING else "rpm",
         "power_w": round(statistics.mean(powers), 1) if powers else None,
     }

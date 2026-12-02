@@ -107,38 +107,61 @@ una línea en blanco. Sirve para direccionar el estilo o las prioridades de ese
 modelo, sin reemplazar las reglas base. El modelo sembrado incluye un append que
 refuerza el español de Ecuador y evita el voseo.
 
-**User prompt:** se arma por deporte con las métricas agregadas de
-`activity_fit_metrics` y el detalle de COROS:
+**User prompt:** se arma en Markdown, por deporte, con las métricas agregadas de
+`activity_fit_metrics`, el detalle de COROS y el contexto de la semana.
 
-- Running: resumen, laps completos, splits de 1 km, pausas, deriva de FC y
-  percentiles de ritmo.
-- Fuerza: series de trabajo y descanso, ejercicios agrupados, repeticiones, volumen,
-  descansos y bloques inicial/final.
-- Ciclismo: distancia, velocidad, FC, cadencia, potencia, desnivel, laps y splits.
-- Gym cardio: duración, FC, calorías, temperatura, esfuerzo percibido y TE.
-- Otro deporte: resumen disponible en un bloque genérico.
+Bloques:
 
-Ejemplo abreviado de running:
+- Contexto de la sesión: intención y notas primero.
+- Resumen en tabla: distancia, tiempos, ritmo ajustado, mejor km, FC, cadencia
+  media/máx, desnivel, subida principal, temperatura, RPE, carga y TE.
+- Calidad: intervalos y recuperaciones caminando cuando las notas y los laps lo
+  permiten.
+- Laps y splits en tablas.
+- Ejercicios de fuerza en tabla.
+- Contexto histórico: semana de la actividad, objetivo, progreso, semana anterior,
+  historial de 14 días y próxima sesión después de la actividad.
+- Contexto actual: semana actual, objetivo, progreso, historial de 7 días y próxima
+  sesión desde hoy.
 
-```text
-Analiza esta salida de running.
+Ejemplo abreviado:
 
-Sesión: Tirada larga
-Fecha: 2026-11-29 07:15 (Ecuador)
-Distancia: 13,50 km
-Duración: 1:28:16 en movimiento; 1:44:31 total
-Ritmo: 6:32 /km en movimiento; 7:44 /km total
-FC: media 149, máx 170 ppm
-Pausas: 6, 16:21 en total; la mayor 14:50
-Esfuerzo percibido: Somewhat Tired
-Carga COROS: 257; TE aeróbico 4,1; TE anaeróbico 2,8
+```markdown
+## Contexto de la sesión
+- Sesión: Trote en Asfalto
+- Fecha: 2026-11-26 09:23 (Ecuador)
+- Intención declarada:
+  - Workout de 5k con FC 135–145; remate 4x20; cambiar a pace.
 
-Laps: ...
-Splits de 1 km: ...
+## Resumen
+| Dato | Valor |
+|---|---|
+| Distancia | 5,70 km |
+| Ritmo | 7:04 /km; ajustado 6:51 /km |
+| FC | media 141 / máx 156 ppm |
+| Cadencia | media 156 spm / máx 212 spm |
+| Desnivel | +66 / -41 m; subida principal km 4, km 5 |
+
+## Calidad
+| # | Ritmo | FC | Cadencia media/máx | Potencia |
+|---|---|---|---|---|
+| 1 | 4:48 /km | 120/135 | 170/192 spm | 228 W |
+| 2 | 3:37 /km | 138/149 | 200/212 spm | 277 W |
+
+## Contexto histórico (semana de la actividad)
+- Semana: 2026-11-23 a 2026-11-29
+- Objetivo: sin objetivo registrado; acumulado 19,2 km
+- Próxima sesión tras la actividad: 2026-11-27 · Fuerza · 48 min · P10574
+
+## Contexto actual (para la recomendación)
+- Semana actual: 2026-11-30 a 2026-12-06
+- Objetivo: 15 km; acumulado 0 km (0%)
+- Próxima sesión desde hoy: 2026-12-02 · Fuerza · 47 min · P11873
 ```
 
-El esfuerzo percibido, la carga y el TE vienen de `getActivityDetail`, no del FIT. Si
-faltan, el prompt lo indica y no inventa valores. Ver
+La respuesta se pide en tres secciones: lectura de la sesión, qué cuidar y para la
+próxima. El esfuerzo percibido, la carga y el TE vienen de `getActivityDetail`, no del
+FIT. Si faltan, el prompt lo indica y no inventa valores. Ver
 [`docs/fit-metrics.md`](fit-metrics.md).
 
 El resultado se guarda en `activity_analysis` junto con el modelo, el proveedor, el
@@ -153,9 +176,9 @@ GET  /activities/{id}/analysis
 ```
 
 `POST` genera el análisis de forma sincrónica con el modelo default de
-`activity_analysis` y lo guarda. El prompt incluye datos de la actividad, sus notas y
-las métricas FIT y el detalle de COROS disponibles. La respuesta debe ser breve, en
-español de Ecuador y sin diagnóstico médico.
+`activity_analysis` y lo guarda. El prompt incluye datos de la actividad, sus notas,
+las métricas FIT, el detalle de COROS y el contexto histórico/actual. La respuesta se
+pide en tres secciones, en español de Ecuador y sin diagnóstico médico.
 
 Estados:
 

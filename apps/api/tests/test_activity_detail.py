@@ -46,6 +46,7 @@ def test_parse_running_detail() -> None:
     assert parsed["total_time_seconds"] == 6271
     assert parsed["distance_meters"] == 13500
     assert parsed["average_pace_seconds_per_km"] == 392
+    assert parsed["best_kilometer_seconds_per_km"] == 363
     assert parsed["average_hr"] == 149
     assert parsed["average_cadence"] == 167
     assert parsed["average_stride_m"] == 0.92

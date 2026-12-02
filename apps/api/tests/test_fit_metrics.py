@@ -141,12 +141,14 @@ def test_running_summary_laps_and_splits(monkeypatch) -> None:
     assert parsed.summary["sport"] == "running"
     assert parsed.summary["distance_meters"] == 2000.0
     assert parsed.summary["cadence"] == 170.0
+    assert parsed.summary["max_cadence"] == 180.0
     assert parsed.summary["pause_count"] == 1
     assert parsed.summary["pause_seconds"] == 30.0
     assert parsed.summary["hr_drift_bpm"] is not None
     assert len(parsed.laps) == 2
     assert len(parsed.splits) == 2
     assert parsed.splits[0]["pace_seconds_per_km"] == 300.0
+    assert parsed.splits[0]["max_cadence"] == 168.0
     assert parsed.sets == []
 
 

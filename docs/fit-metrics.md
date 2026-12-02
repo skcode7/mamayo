@@ -136,14 +136,27 @@ uv run python scripts/fetch_activity_details.py --force
 
 ## Prompt
 
-El prompt usa un bloque por deporte:
+El prompt se arma en Markdown, con secciones y tablas. No usa JSON ni TOON.
 
-- Running: resumen, laps completos, splits de 1 km, pausas, deriva de FC y percentiles.
-- Fuerza: series de trabajo/descanso, ejercicios agrupados, volumen y bloques.
-- Ciclismo: distancia, velocidad, FC, cadencia, potencia, desnivel, laps y splits.
-- Gym cardio: duración, FC, calorías, temperatura, RPE y TE; sin distancia ni ritmo.
-- Otro deporte: bloque genérico con el resumen disponible.
+- **Contexto de la sesión:** sesión, fecha local, intención declarada y notas.
+- **Resumen:** distancia, tiempos, ritmo ajustado, mejor km, FC, cadencia media/máx,
+  zancada, potencia, desnivel, subida principal, temperatura, calorías, pausas, RPE,
+  carga y TE.
+- **Calidad:** intervalos y recuperaciones caminando cuando las notas y los laps lo
+  permiten.
+- **Laps:** tabla completa con ritmo, FC, cadencia media/máx, potencia y desnivel.
+- **Splits:** tabla de 1 km en running o 5 km en ciclismo.
+- **Ejercicios:** tabla de fuerza con series, repeticiones, peso, volumen, descanso y
+  FC.
+- **Contexto histórico:** objetivo y progreso de la semana de la actividad, semana
+  anterior, historial de 14 días y próxima sesión después de la actividad.
+- **Contexto actual:** objetivo y progreso de la semana actual, historial de 7 días y
+  próxima sesión desde hoy.
 
-Todos los bloques usan español de Ecuador, 4 a 6 frases y prohíben inventar datos. No
-se envían registros por segundo, GPS, claves S3 ni IDs externos. Ver
+La lectura de la sesión usa el contexto histórico. La recomendación usa el contexto
+actual. Si el calendario solo trae un código como `P10574`, el prompt lo muestra y
+indica que no hay detalle de ejercicios.
+
+La respuesta se pide en tres secciones: lectura de la sesión, qué cuidar y para la
+próxima. No se envían registros por segundo, GPS, claves S3 ni IDs externos. Ver
 [`docs/ai.md`](ai.md).

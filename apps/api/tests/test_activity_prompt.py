@@ -32,6 +32,8 @@ def activity(kind: str) -> Activity:
                 "anaerobic_te": 0.5,
                 "training_focus": "Base",
                 "performance": "Normal",
+                "adjusted_pace_seconds_per_km": 290,
+                "best_kilometer_seconds_per_km": 280,
             },
             "raw": "texto crudo",
             "fetched_at": "2026-12-01T10:00:00+00:00",
@@ -55,6 +57,7 @@ def metrics(name: str) -> ActivityFitMetrics:
         "ascent_m": 10 if name in {"running", "cycling"} else None,
         "descent_m": 5 if name in {"running", "cycling"} else None,
         "cadence": 166.0 if name == "running" else 85.0 if name == "cycling" else None,
+        "max_cadence": 180.0 if name == "running" else 95.0 if name == "cycling" else None,
         "cadence_unit": "spm" if name == "running" else "rpm" if name == "cycling" else None,
         "stride_length_m": 0.9 if name == "running" else None,
         "power_w": 200 if name in {"running", "cycling"} else None,
@@ -87,11 +90,13 @@ def metrics(name: str) -> ActivityFitMetrics:
             "duration_seconds": 300.0,
             "pace_seconds_per_km": 300.0,
             "speed_kmh": 30.0,
+            "max_speed_kmh": 35.0,
             "avg_hr": 130,
             "max_hr": 150,
             "ascent_m": 5,
             "descent_m": 2,
             "cadence": 166.0,
+            "max_cadence": 180.0,
             "cadence_unit": "spm",
             "power_w": 190,
         },
@@ -101,11 +106,13 @@ def metrics(name: str) -> ActivityFitMetrics:
             "duration_seconds": 300.0,
             "pace_seconds_per_km": 300.0,
             "speed_kmh": 30.0,
+            "max_speed_kmh": 35.0,
             "avg_hr": 150,
             "max_hr": 160,
             "ascent_m": 5,
             "descent_m": 3,
             "cadence": 166.0,
+            "max_cadence": 180.0,
             "cadence_unit": "spm",
             "power_w": 210,
         },
@@ -117,11 +124,13 @@ def metrics(name: str) -> ActivityFitMetrics:
             "duration_seconds": 300.0,
             "pace_seconds_per_km": 300.0,
             "speed_kmh": 30.0,
+            "max_speed_kmh": 35.0,
             "avg_hr": 140,
             "max_hr": 150,
             "ascent_m": 5,
             "descent_m": 2,
             "cadence": 166.0,
+            "max_cadence": 180.0,
             "cadence_unit": "spm",
             "power_w": 200,
         }
@@ -154,69 +163,65 @@ def metrics(name: str) -> ActivityFitMetrics:
     )
 
 
-def test_running_prompt_has_laps_splits_and_pauses() -> None:
-    prompt = build_prompt(activity("running"), ["Me sentí bien."], metrics("running"))
+def test_running_prompt_is_markdown_with_tables() -> None:
+    prompt = build_prompt(activity("running"), ["Nota de prueba"], metrics("running"))
 
-    assert prompt.startswith("Analiza esta salida de running.")
-    assert "13,50 km" not in prompt  # el resumen de prueba usa 2000 m
-    assert "2,00 km" in prompt
-    assert "Pausas: 1, 0:30 en total" in prompt
-    assert "Deriva de FC: 5 ppm" in prompt
-    assert "Laps:" in prompt
-    assert "Splits de 1 km:" in prompt
-    assert "Esfuerzo percibido: Moderate" in prompt
-    assert "Me sentí bien." in prompt
-    assert "No repitas todos los números" in prompt
+    assert prompt.startswith("## Contexto de la sesión")
+    assert "## Resumen" in prompt
+    assert "| Distancia | 2,00 km |" in prompt
+    assert "| Ritmo | 5:00 /km; ajustado 4:50 /km |" in prompt
+    assert "| Mejor km | 4:40 /km |" in prompt
+    assert "| Cadencia | media 166 spm / máx 180 spm |" in prompt
+    assert "## Laps" in prompt
+    assert "| 1 | 1,00 km | 5:00 | 5:00 /km | 130/150 | 166/180 spm | 190 W | +5/-2 |" in prompt
+    assert "## Splits" in prompt
+    assert "## Respuesta" in prompt
+    assert "{" not in prompt
 
 
-def test_strength_prompt_has_exercises_volume_and_blocks() -> None:
+def test_strength_prompt_has_exercise_table_and_context() -> None:
     prompt = build_prompt(activity("strength"), [], metrics("strength"))
 
-    assert prompt.startswith("Analiza esta sesión de fuerza.")
-    assert "Series de trabajo: 2; descansos: 1" in prompt
-    assert "134" not in prompt
-    assert "18 repeticiones" in prompt
-    assert "260 kg·rep" in prompt
-    assert "Bloques de cuerpo completo: 2:00 al inicio y 1:40 al final" in prompt
-    assert "Fuera de series: 1:00" in prompt
-    assert "Peso muerto" in prompt
-    assert "Sentadilla" in prompt
-    assert "Ejercicios:" in prompt
+    assert "## Ejercicios" in prompt
+    assert "| Peso muerto (barbell_deadlift) | 1 | 10 | 10 kg | 100 kg·rep | 30 s | 95/110 |" in prompt
+    assert "| Sentadilla (squat) | 1 | 8 | 20 kg | 160 kg·rep | — | 100/120 |" in prompt
+    assert "| Series | 2 de trabajo; 1 de descanso |" in prompt
+    assert "| Bloques | 2:00 al inicio y 1:40 al final |" in prompt
+    assert "## Contexto histórico" in prompt
+    assert "Sin contexto histórico disponible." in prompt
 
 
-def test_cycling_prompt_uses_speed_and_splits() -> None:
+def test_cycling_prompt_uses_speed_and_tables() -> None:
     prompt = build_prompt(activity("cycling"), [], metrics("cycling"))
 
-    assert prompt.startswith("Analiza esta salida en bicicleta.")
-    assert "Velocidad: media 30,0 km/h; máxima 35,0 km/h" in prompt
-    assert "Splits de 5 km:" in prompt
-    assert "85 rpm" in prompt
+    assert "| Velocidad | media 30,0 km/h; máxima 35,0 km/h |" in prompt
+    assert "## Laps" in prompt
+    assert "## Splits" in prompt
+    assert "| 1 | 1,00 km | 5:00 | 30,0 km/h |" in prompt
 
 
 def test_gym_prompt_omits_missing_metrics() -> None:
     prompt = build_prompt(activity("gym"), [], metrics("gym"))
 
-    assert prompt.startswith("Analiza esta sesión de gym cardio.")
-    assert "No hay distancia, ritmo, cadencia ni potencia registrados." in prompt
-    assert "Distancia:" not in prompt
-    assert "Ritmo:" not in prompt
+    assert "Sin distancia, ritmo, cadencia ni potencia registrados." in prompt
+    assert "| Distancia |" not in prompt
+    assert "| Ritmo |" not in prompt
+    assert "| Cadencia |" not in prompt
 
 
-def test_generic_prompt_uses_summary() -> None:
+def test_generic_prompt_uses_generic_note() -> None:
     prompt = build_prompt(activity("generic"), [], metrics("generic"))
 
-    assert prompt.startswith("Analiza esta actividad de entrenamiento.")
     assert "No hay un bloque específico para este deporte." in prompt
-    assert "Laps:" not in prompt
 
 
 def test_prompt_without_metrics_stays_basic() -> None:
     prompt = build_prompt(activity("running"), [], None)
 
     assert "Métricas FIT: no disponibles." in prompt
-    assert "Laps:" not in prompt
-    assert "Splits de 1 km:" not in prompt
-    assert "No des diagnóstico médico ni inventes datos." in prompt
+    assert "## Laps" not in prompt
+    assert "## Splits" not in prompt
+    assert "No des diagnóstico médico" in prompt
 
 
 def test_prompt_does_not_include_raw_data_or_ids() -> None:
@@ -233,4 +238,161 @@ def test_missing_perceived_effort_is_explicit() -> None:
     item.coros_detail = None
     prompt = build_prompt(item, [], metrics("running"))
 
-    assert "Esfuerzo percibido: sin dato." in prompt
+    assert "| Esfuerzo percibido | sin dato. |" in prompt
+
+
+def test_notes_come_first() -> None:
+    prompt = build_prompt(activity("running"), ["FC 135-145 y 4x20"], metrics("running"))
+
+    assert prompt.index("## Contexto de la sesión") < prompt.index("## Resumen")
+    assert "  - FC 135-145 y 4x20" in prompt
+
+
+def test_quality_block_detects_intervals_and_walking() -> None:
+    running = metrics("running")
+    running.laps = [
+        {
+            "message_index": 0,
+            "distance_meters": 5000.0,
+            "duration_seconds": 2100.0,
+            "pace_seconds_per_km": 420.0,
+            "avg_hr": 141,
+            "max_hr": 155,
+            "cadence": 158.0,
+            "max_cadence": 180.0,
+            "cadence_unit": "spm",
+            "power_w": 197,
+        },
+        {
+            "message_index": 1,
+            "distance_meters": 90.0,
+            "duration_seconds": 20.0,
+            "pace_seconds_per_km": 217.0,
+            "avg_hr": 138,
+            "max_hr": 149,
+            "cadence": 200.0,
+            "max_cadence": 212.0,
+            "cadence_unit": "spm",
+            "power_w": 277,
+            "max_speed_kmh": 19.9,
+        },
+        {
+            "message_index": 2,
+            "distance_meters": 85.0,
+            "duration_seconds": 60.0,
+            "pace_seconds_per_km": 703.0,
+            "avg_hr": 141,
+            "max_hr": 146,
+            "cadence": 114.0,
+            "cadence_unit": "spm",
+            "power_w": 172,
+        },
+        {
+            "message_index": 3,
+            "distance_meters": 90.0,
+            "duration_seconds": 20.0,
+            "pace_seconds_per_km": 235.0,
+            "avg_hr": 142,
+            "max_hr": 147,
+            "cadence": 176.0,
+            "max_cadence": 190.0,
+            "cadence_unit": "spm",
+            "power_w": 248,
+        },
+        {
+            "message_index": 4,
+            "distance_meters": 90.0,
+            "duration_seconds": 60.0,
+            "pace_seconds_per_km": 645.0,
+            "avg_hr": 149,
+            "max_hr": 156,
+            "cadence": 122.0,
+            "cadence_unit": "spm",
+            "power_w": 160,
+        },
+    ]
+    prompt = build_prompt(
+        activity("running"), ["Remate con 4x20"], running
+    )
+
+    assert "## Calidad" in prompt
+    assert "| 1 | 0,09 km | 20 s | 3:37 /km | 138/149 | 200/212 spm | 277 W | 19,9 km/h |" in prompt
+    assert "Recuperaciones caminando:" in prompt
+    assert "sin intención declarada" not in prompt
+
+
+def test_quality_block_not_invented_without_notes() -> None:
+    running = metrics("running")
+    prompt = build_prompt(activity("running"), [], running)
+
+    assert "## Calidad" not in prompt
+
+
+def test_context_blocks_include_goal_next_workout_and_note() -> None:
+    context = {
+        "historical": {
+            "week_start": "2026-11-23",
+            "week_end": "2026-11-29",
+            "goal": {
+                "target_meters": 15000,
+                "current_km": 5.7,
+                "percent": 38,
+                "previous_km": 0.0,
+                "as_of": "2026-11-26",
+            },
+            "history": {
+                "runs": 2,
+                "run_km": 19.2,
+                "strength": 2,
+                "gym": 1,
+                "last_quality": {
+                    "date": "2026-11-26",
+                    "sport_name": "Outdoor Run",
+                    "note": "Remate con 4x20",
+                },
+            },
+            "next_workout": {
+                "date": "2026-11-27",
+                "name": "P10574",
+                "is_code": True,
+                "sport": "Fuerza",
+                "estimated_seconds": 2884,
+            },
+        },
+        "current": {
+            "week_start": "2026-11-30",
+            "week_end": "2026-12-06",
+            "goal": {
+                "target_meters": 15000,
+                "current_km": 0.0,
+                "percent": 0,
+                "previous_km": 19.2,
+                "as_of": "2026-12-02",
+            },
+            "history": {"runs": 0, "strength": 3, "gym": 1},
+            "next_workout": {
+                "date": "2026-12-02",
+                "name": "P11873",
+                "is_code": True,
+                "sport": "Fuerza",
+                "estimated_seconds": 2802,
+            },
+        },
+    }
+    prompt = build_prompt(activity("running"), [], metrics("running"), context)
+
+    assert "## Contexto histórico (semana de la actividad)" in prompt
+    assert "Objetivo: 15 km; acumulado al 2026-11-26: 5,7 km (38%)." in prompt
+    assert "Historial (14 días): 2 runs (19,2 km), 2 fuerza, 1 gym cardio." in prompt
+    assert "Última calidad: 2026-11-26" in prompt
+    assert "Próxima sesión tras la actividad: 2026-11-27 · Fuerza · 48 min · P10574 (sin detalle de ejercicios)." in prompt
+    assert "## Contexto actual (para la recomendación)" in prompt
+    assert "Objetivo: 15 km; acumulado al 2026-12-02: 0 km (0%)." in prompt
+    assert "Próxima sesión desde hoy: 2026-12-02 · Fuerza · 47 min · P11873 (sin detalle de ejercicios)." in prompt
+
+
+def test_context_blocks_handle_missing_data() -> None:
+    prompt = build_prompt(activity("running"), [], metrics("running"), {})
+
+    assert "Sin contexto histórico disponible." in prompt
+    assert "Sin contexto actual disponible." in prompt

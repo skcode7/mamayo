@@ -12,6 +12,7 @@ from ..ai.use_types import ACTIVITY_ANALYSIS
 from ..config import Settings
 from ..models import ActivityAnalysis, AIModelConfig
 from ..sports.repository import ActivityRepository, FitMetricsRepository
+from .context import build_analysis_context
 from .prompt import build_prompt
 from .repository import AnalysisRepository
 
@@ -75,7 +76,13 @@ class AnalysisService:
             )
 
         notes = [note.content for note in self.notes.list(activity_id)]
-        prompt = build_prompt(activity, notes, self.metrics.get(activity_id))
+        context = build_analysis_context(self.session, activity)
+        prompt = build_prompt(
+            activity,
+            notes,
+            self.metrics.get(activity_id),
+            context,
+        )
         try:
             provider = self.provider_factory(model, self.settings)
         except AIProviderError as exc:

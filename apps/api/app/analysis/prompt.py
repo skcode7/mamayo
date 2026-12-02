@@ -1,4 +1,4 @@
-"""Construcción del prompt de análisis por deporte."""
+"""Construcción del prompt de análisis por deporte en Markdown."""
 
 from __future__ import annotations
 
@@ -32,6 +32,8 @@ CATEGORY_ES = {
     "squat": "Sentadilla",
     "total_body": "Cuerpo completo",
 }
+
+QUALITY_MARKERS = ("4x", "interval", "serie", "remate", "progresiv")
 
 
 def _decimal(value: float | int | None, digits: int = 1) -> str | None:
@@ -114,176 +116,185 @@ def _detail(activity: Activity) -> dict:
     return activity.coros_detail.get("parsed") or {}
 
 
-def _join(parts: list[str | None]) -> str:
-    return "; ".join(part for part in parts if part)
+def _cell(value) -> str:
+    if value is None or value == "":
+        return "—"
+    return str(value)
 
 
-def _common_header(
+def _table(headers: list[str], rows: list[list]) -> list[str]:
+    lines = [
+        "| " + " | ".join(headers) + " |",
+        "|" + "|".join("---" for _ in headers) + "|",
+    ]
+    for row in rows:
+        lines.append("| " + " | ".join(_cell(cell) for cell in row) + " |")
+    return lines
+
+
+def _session_block(activity: Activity, notes: list[str]) -> list[str]:
+    lines = ["## Contexto de la sesión"]
+    lines.append(f"- Sesión: {activity.location or activity.sport_name}")
+    local = format_local(activity.started_at)
+    if local:
+        lines.append(f"- Fecha: {local} (Ecuador)")
+    if notes:
+        lines.append("- Intención declarada:")
+        lines.extend(
+            f"  - {note.replace(chr(10), ' ').strip()}" for note in notes
+        )
+    else:
+        lines.append("- Intención declarada: sin intención declarada.")
+    return lines
+
+
+def _top_climbs(splits: list[dict], limit: int = 2) -> list[str]:
+    climbs = [
+        (split.get("index"), split.get("ascent_m"))
+        for split in splits
+        if (split.get("ascent_m") or 0) > 0
+    ]
+    climbs.sort(key=lambda item: item[1], reverse=True)
+    return [f"km {index} (+{_integer(value)} m)" for index, value in climbs[:limit]]
+
+
+def _summary_block(
     activity: Activity,
     summary: dict,
     kind: str,
     detail: dict,
-    structure: dict | None = None,
+    structure: dict | None,
+    splits: list[dict],
 ) -> list[str]:
-    title = {
-        RUNNING: "Analiza esta salida de running.",
-        STRENGTH: "Analiza esta sesión de fuerza.",
-        CYCLING: "Analiza esta salida en bicicleta.",
-        GYM: "Analiza esta sesión de gym cardio.",
-        GENERIC: "Analiza esta actividad de entrenamiento.",
-    }[kind]
-    lines = [title, ""]
-    session = activity.location or activity.sport_name
-    lines.append(f"Sesión: {session}")
-    local = format_local(activity.started_at)
-    if local:
-        lines.append(f"Fecha: {local} (Ecuador)")
-
+    rows: list[list] = []
     distance = summary.get("distance_meters") or activity.distance_meters
     timer = summary.get("timer_seconds") or activity.duration_seconds
     elapsed = summary.get("elapsed_seconds")
     if distance:
-        lines.append(f"Distancia: {format_distance(distance)}")
+        rows.append(["Distancia", format_distance(distance)])
     if timer:
-        duration = f"Duración: {format_duration(timer)} en movimiento"
+        value = f"{format_duration(timer)} en movimiento"
         if elapsed and elapsed > timer + 30:
-            duration += f"; {format_duration(elapsed)} total"
-        lines.append(duration)
+            value += f"; {format_duration(elapsed)} total"
+        rows.append(["Duración", value])
 
     pace = summary.get("pace_seconds_per_km") or activity.avg_pace_seconds_per_km
+    adjusted = detail.get("adjusted_pace_seconds_per_km")
+    best = detail.get("best_kilometer_seconds_per_km")
     if kind in (RUNNING, CYCLING):
         if kind == RUNNING and pace:
-            pace_text = f"Ritmo: {format_pace(pace)} en movimiento"
-            if elapsed and distance:
-                total_pace = format_pace(float(elapsed) / (float(distance) / 1000))
-                pace_text += f"; {total_pace} total"
-            lines.append(pace_text)
+            value = format_pace(pace)
+            if adjusted:
+                value += f"; ajustado {format_pace(adjusted)}"
+            rows.append(["Ritmo", value])
         speed = summary.get("avg_speed_kmh")
         if kind == CYCLING and speed:
-            speed_text = f"Velocidad: media {_fixed_decimal(speed, 1)} km/h"
+            value = f"media {_fixed_decimal(speed, 1)} km/h"
             if summary.get("max_speed_kmh"):
-                speed_text += (
-                    f"; máxima {_fixed_decimal(summary['max_speed_kmh'], 1)} km/h"
-                )
-            lines.append(speed_text)
-
+                value += f"; máxima {_fixed_decimal(summary['max_speed_kmh'], 1)} km/h"
+            rows.append(["Velocidad", value])
+        if kind == RUNNING and best:
+            rows.append(["Mejor km", format_pace(best)])
     avg_hr = summary.get("avg_hr") or activity.avg_hr
     max_hr = summary.get("max_hr")
     if avg_hr or max_hr:
-        hr = "FC:"
-        if avg_hr:
-            hr += f" media {avg_hr}"
-        if max_hr:
-            hr += f", máx {max_hr}"
-        lines.append(f"{hr} ppm")
-
+        rows.append(
+            [
+                "FC",
+                f"media {_integer(avg_hr) or '—'} / máx {_integer(max_hr) or '—'} ppm",
+            ]
+        )
     cadence = summary.get("cadence")
+    max_cadence = summary.get("max_cadence")
     cadence_unit = summary.get("cadence_unit")
     if cadence and cadence_unit:
-        parts = [f"Cadencia: {_decimal(cadence, 0)} {cadence_unit}"]
-        if summary.get("stride_length_m"):
-            parts.append(f"zancada: {_decimal(summary['stride_length_m'], 2)} m")
-        if summary.get("power_w"):
-            parts.append(f"potencia: {summary['power_w']} W")
-        lines.append(_join(parts))
-    elif summary.get("power_w"):
-        lines.append(f"Potencia: {summary['power_w']} W")
-
+        value = f"media {_integer(cadence)} {cadence_unit}"
+        if max_cadence:
+            value += f" / máx {_integer(max_cadence)} {cadence_unit}"
+        rows.append(["Cadencia", value])
+    if summary.get("stride_length_m"):
+        rows.append(["Zancada", f"{_decimal(summary['stride_length_m'], 2)} m"])
+    if summary.get("power_w"):
+        rows.append(["Potencia", f"{_integer(summary['power_w'])} W"])
     ascent = summary.get("ascent_m")
     descent = summary.get("descent_m")
     if (ascent not in (None, 0)) or (descent not in (None, 0)):
-        lines.append(f"Desnivel: +{ascent or 0} / -{descent or 0} m")
-
+        value = f"+{_integer(ascent) or 0} / -{_integer(descent) or 0} m"
+        climbs = _top_climbs(splits)
+        if climbs:
+            value += "; subida principal " + ", ".join(climbs)
+        rows.append(["Desnivel", value])
     if summary.get("temperature_c") is not None:
-        lines.append(f"Temperatura media: {_decimal(summary['temperature_c'], 0)} °C")
-    if summary.get("calories") or activity.calories:
-        lines.append(f"Calorías: {summary.get('calories') or activity.calories} kcal")
-
-    if kind == GYM:
-        lines.append(
-            "No hay distancia, ritmo, cadencia ni potencia registrados."
+        rows.append(
+            ["Temperatura", f"{_decimal(summary['temperature_c'], 0)} °C"]
         )
-    if kind == GENERIC:
-        lines.append("No hay un bloque específico para este deporte.")
+    calories = summary.get("calories") or activity.calories
+    if calories:
+        rows.append(["Calorías", f"{_integer(calories)} kcal"])
     if kind == STRENGTH:
-        work_sets = summary.get("work_sets")
-        rest_sets = summary.get("rest_sets")
-        if work_sets is not None:
-            lines.append(f"Series de trabajo: {work_sets}; descansos: {rest_sets}")
+        if summary.get("work_sets") is not None:
+            rows.append(
+                [
+                    "Series",
+                    f"{summary['work_sets']} de trabajo; "
+                    f"{summary.get('rest_sets') or 0} de descanso",
+                ]
+            )
         if summary.get("total_reps") is not None:
-            lines.append(
-                f"Trabajo: {summary['total_reps']} repeticiones; volumen externo "
-                f"{_decimal(summary.get('external_volume_kg'), 1)} kg·rep "
-                "(peso × repeticiones; no incluye peso corporal)"
+            rows.append(
+                [
+                    "Trabajo",
+                    f"{summary['total_reps']} repeticiones; volumen externo "
+                    f"{_decimal(summary.get('external_volume_kg'), 1)} kg·rep",
+                ]
             )
         if summary.get("rest_seconds") is not None:
-            rest_text = (
-                f"Descanso: {format_duration(summary['rest_seconds'])} total"
-            )
+            value = f"{format_duration(summary['rest_seconds'])} total"
             if summary.get("rest_sets"):
-                rest_text += (
-                    f", {round(summary['rest_seconds'] / summary['rest_sets'])} s promedio"
+                value += (
+                    f"; {round(summary['rest_seconds'] / summary['rest_sets'])} s "
+                    "promedio"
                 )
             if summary.get("work_rest_ratio") is not None:
-                rest_text += (
-                    f"; relación trabajo/descanso "
-                    f"{_decimal(summary['work_rest_ratio'], 1)}:1"
+                value += (
+                    f"; relación {_decimal(summary['work_rest_ratio'], 1)}:1"
                 )
-            lines.append(rest_text)
+            rows.append(["Descanso", value])
         blocks = (structure or {}).get("blocks") or []
-        start_block = next(
-            (
-                block.get("seconds")
-                for block in blocks
-                if block.get("type") == "inicio"
-            ),
+        start = next(
+            (block.get("seconds") for block in blocks if block.get("type") == "inicio"),
             None,
         )
-        end_block = next(
+        end = next(
             (block.get("seconds") for block in blocks if block.get("type") == "fin"),
             None,
         )
-        if start_block or end_block:
-            block_parts = []
-            if start_block:
-                block_parts.append(f"{format_duration(start_block)} al inicio")
-            if end_block:
-                block_parts.append(f"{format_duration(end_block)} al final")
-            lines.append(
-                "Bloques de cuerpo completo: "
-                + " y ".join(block_parts)
-                + "; no se cuentan como trabajo"
-            )
-        elif summary.get("block_seconds"):
-            lines.append(
-                "Bloques de cuerpo completo: "
-                f"{format_duration(summary['block_seconds'])} en total; "
-                "no se cuentan como trabajo"
-            )
+        if start or end:
+            parts = []
+            if start:
+                parts.append(f"{format_duration(start)} al inicio")
+            if end:
+                parts.append(f"{format_duration(end)} al final")
+            rows.append(["Bloques", " y ".join(parts)])
         if summary.get("beyond_sets_seconds"):
-            lines.append(
-                f"Fuera de series: {format_duration(summary['beyond_sets_seconds'])}"
+            rows.append(
+                ["Fuera de series", format_duration(summary["beyond_sets_seconds"])]
             )
-    elif summary.get("pause_count"):
-        pause_text = (
-            f"Pausas: {summary['pause_count']}, "
-            f"{format_duration(summary['pause_seconds'])} en total"
-        )
-        if summary.get("longest_pause_seconds"):
-            pause_text += (
-                f"; la mayor {format_duration(summary['longest_pause_seconds'])}"
+    else:
+        if summary.get("pause_count"):
+            value = (
+                f"{summary['pause_count']}, "
+                f"{format_duration(summary['pause_seconds'])} en total"
             )
-        lines.append(pause_text)
+            if summary.get("longest_pause_seconds"):
+                value += f"; la mayor {format_duration(summary['longest_pause_seconds'])}"
+            rows.append(["Pausas", value])
 
     rpe = detail.get("perceived_effort")
-    if rpe:
-        lines.append(f"Esfuerzo percibido: {rpe}")
-    else:
-        lines.append("Esfuerzo percibido: sin dato.")
-
+    rows.append(["Esfuerzo percibido", rpe or "sin dato."])
     load_parts = []
     if detail.get("training_load") is not None:
-        load_parts.append(f"Carga COROS: {_decimal(detail['training_load'], 1)}")
+        load_parts.append(f"carga {_decimal(detail['training_load'], 1)}")
     if detail.get("aerobic_te") is not None:
         load_parts.append(f"TE aeróbico {_decimal(detail['aerobic_te'], 1)}")
     if detail.get("anaerobic_te") is not None:
@@ -293,199 +304,439 @@ def _common_header(
     if detail.get("performance"):
         load_parts.append(f"performance {detail['performance']}")
     if load_parts:
-        lines.append(_join(load_parts))
-
+        rows.append(["Carga COROS", "; ".join(load_parts)])
     if kind == RUNNING:
         if summary.get("hr_drift_bpm") is not None:
-            drift = _decimal(summary["hr_drift_bpm"], 0)
-            lines.append(f"Deriva de FC: {drift} ppm entre la primera y la segunda mitad.")
+            rows.append(
+                [
+                    "Deriva de FC",
+                    f"{_integer(summary['hr_drift_bpm'])} ppm entre mitades",
+                ]
+            )
         percentiles = [
             summary.get("pace_p10_s_km"),
             summary.get("pace_p50_s_km"),
             summary.get("pace_p90_s_km"),
         ]
         if all(value is not None for value in percentiles):
-            lines.append(
-                "Ritmo p10/p50/p90: "
-                + " / ".join(format_pace(value).replace(" /km", "") for value in percentiles)
-                + " /km"
+            rows.append(
+                [
+                    "Ritmo p10/p50/p90",
+                    " / ".join(
+                        format_pace(value).replace(" /km", "") for value in percentiles
+                    )
+                    + " /km",
+                ]
             )
+    lines = ["## Resumen", *_table(["Dato", "Valor"], rows)]
+    if not summary:
+        lines.append("Métricas FIT: no disponibles.")
+    if kind == GYM:
+        lines.append("Sin distancia, ritmo, cadencia ni potencia registrados.")
+    if kind == GENERIC and summary:
+        lines.append("No hay un bloque específico para este deporte.")
     return lines
 
 
-def _laps_block(laps: list[dict], kind: str) -> list[str]:
+def _quality_block(notes: list[str], laps: list[dict]) -> list[str]:
+    notes_text = " ".join(notes).lower()
+    if not any(marker in notes_text for marker in QUALITY_MARKERS):
+        return []
+    fast = []
+    recoveries = []
+    for lap in laps:
+        duration = lap.get("duration_seconds")
+        pace = lap.get("pace_seconds_per_km")
+        distance = lap.get("distance_meters") or 0
+        cadence = lap.get("cadence") or 0
+        if duration and duration <= 35 and pace and pace <= 300 and distance >= 50:
+            fast.append(lap)
+        elif (
+            duration
+            and duration >= 30
+            and pace
+            and pace >= 540
+            and cadence <= 140
+        ):
+            recoveries.append(lap)
+    if not fast:
+        return []
+    rows = []
+    for index, lap in enumerate(fast, start=1):
+        cadence = lap.get("cadence")
+        max_cadence = lap.get("max_cadence")
+        cadence_text = _cell(
+            f"{_integer(cadence)}/{_integer(max_cadence)}"
+            if cadence and max_cadence
+            else _integer(cadence) or _integer(max_cadence)
+        )
+        if cadence_text != "—" and lap.get("cadence_unit"):
+            cadence_text += f" {lap['cadence_unit']}"
+        rows.append(
+            [
+                index,
+                format_distance(lap.get("distance_meters")),
+                format_short_duration(lap.get("duration_seconds")),
+                format_pace(lap.get("pace_seconds_per_km")),
+                f"{_integer(lap.get('avg_hr')) or '—'}/"
+                f"{_integer(lap.get('max_hr')) or '—'}",
+                cadence_text,
+                f"{_integer(lap.get('power_w'))} W" if lap.get("power_w") else "—",
+                f"{_fixed_decimal(lap.get('max_speed_kmh'), 1)} km/h"
+                if lap.get("max_speed_kmh")
+                else "—",
+            ]
+        )
+    lines = [
+        "## Calidad",
+        *_table(
+            [
+                "#",
+                "km",
+                "Tiempo",
+                "Ritmo",
+                "FC",
+                "Cadencia media/máx",
+                "Potencia",
+                "Vel. máx",
+            ],
+            rows,
+        ),
+    ]
+    if recoveries:
+        lines.append(
+            "Recuperaciones caminando: "
+            + "; ".join(
+                f"{format_short_duration(lap.get('duration_seconds'))} a "
+                f"{format_pace(lap.get('pace_seconds_per_km'))}"
+                for lap in recoveries
+            )
+            + "."
+        )
+    return lines
+
+
+def _laps_table(laps: list[dict], kind: str) -> list[str]:
     if kind not in (RUNNING, CYCLING) or not laps:
         return []
-    lines = ["", "Laps:"]
-    for index, lap in enumerate(laps[:50], start=1):
-        parts = [
-            f"{index}. {format_distance(lap.get('distance_meters'))} en "
-            f"{format_duration(lap.get('duration_seconds'))}"
+    if kind == RUNNING:
+        headers = [
+            "#",
+            "km",
+            "Tiempo",
+            "Ritmo",
+            "FC",
+            "Cadencia media/máx",
+            "Potencia",
+            "Desnivel",
         ]
-        if kind == RUNNING:
-            parts.append(format_pace(lap.get("pace_seconds_per_km")))
-        else:
-            speed = lap.get("speed_kmh")
-            if speed is not None:
-                parts.append(f"{_fixed_decimal(speed, 1)} km/h")
-        if lap.get("avg_hr") or lap.get("max_hr"):
-            parts.append(
-                f"FC {_integer(lap.get('avg_hr')) or '—'}/"
-                f"{_integer(lap.get('max_hr')) or '—'}"
-            )
-        if lap.get("cadence") and lap.get("cadence_unit"):
-            parts.append(f"{_integer(lap['cadence'])} {lap['cadence_unit']}")
-        if lap.get("power_w"):
-            parts.append(f"{_integer(lap['power_w'])} W")
-        if (lap.get("ascent_m") not in (None, 0)) or (
-            lap.get("descent_m") not in (None, 0)
-        ):
-            parts.append(
-                f"+{_integer(lap.get('ascent_m')) or 0} / "
-                f"-{_integer(lap.get('descent_m')) or 0} m"
-            )
-        lines.append("; ".join(part for part in parts if part))
+    else:
+        headers = [
+            "#",
+            "km",
+            "Tiempo",
+            "Velocidad",
+            "FC",
+            "Cadencia media/máx",
+            "Potencia",
+            "Desnivel",
+        ]
+    rows = []
+    for index, lap in enumerate(laps[:50], start=1):
+        speed = None
+        if kind == CYCLING and lap.get("speed_kmh") is not None:
+            speed = f"{_fixed_decimal(lap['speed_kmh'], 1)} km/h"
+        rows.append(
+            [
+                index,
+                format_distance(lap.get("distance_meters")),
+                format_duration(lap.get("duration_seconds")),
+                format_pace(lap.get("pace_seconds_per_km"))
+                if kind == RUNNING
+                else speed,
+                f"{_integer(lap.get('avg_hr')) or '—'}/"
+                f"{_integer(lap.get('max_hr')) or '—'}",
+                _cadence_cell(lap),
+                f"{_integer(lap.get('power_w'))} W" if lap.get("power_w") else "—",
+                _elevation_cell(lap),
+            ]
+        )
+    lines = ["## Laps", *_table(headers, rows)]
     if len(laps) > 50:
         lines.append(f"… {len(laps) - 50} laps omitidos.")
     return lines
 
 
-def _splits_block(splits: list[dict], kind: str) -> list[str]:
+def _splits_table(splits: list[dict], kind: str) -> list[str]:
     if kind not in (RUNNING, CYCLING) or not splits:
         return []
-    label = "Splits de 1 km:" if kind == RUNNING else "Splits de 5 km:"
-    lines = ["", label]
+    headers = [
+        "#",
+        "km",
+        "Tiempo",
+        "Ritmo" if kind == RUNNING else "Velocidad",
+        "FC",
+        "Cadencia media/máx",
+        "Potencia",
+        "Desnivel",
+    ]
+    rows = []
     for split in splits[:50]:
-        parts = [
-            f"{split['index']}. {format_distance(split.get('distance_meters'))} en "
-            f"{format_duration(split.get('duration_seconds'))}"
-        ]
-        if kind == RUNNING:
-            parts.append(format_pace(split.get("pace_seconds_per_km")))
-        else:
-            if split.get("speed_kmh") is not None:
-                parts.append(f"{_fixed_decimal(split['speed_kmh'], 1)} km/h")
-        if split.get("avg_hr") or split.get("max_hr"):
-            parts.append(
-                f"FC {_integer(split.get('avg_hr')) or '—'}/"
-                f"{_integer(split.get('max_hr')) or '—'}"
-            )
-        if split.get("cadence") and split.get("cadence_unit"):
-            parts.append(f"{_integer(split['cadence'])} {split['cadence_unit']}")
-        if split.get("power_w"):
-            parts.append(f"{_integer(split['power_w'])} W")
-        if (split.get("ascent_m") not in (None, 0)) or (
-            split.get("descent_m") not in (None, 0)
-        ):
-            parts.append(
-                f"+{_integer(split.get('ascent_m')) or 0} / "
-                f"-{_integer(split.get('descent_m')) or 0} m"
-            )
-        lines.append("; ".join(part for part in parts if part))
+        speed = None
+        if kind == CYCLING and split.get("speed_kmh") is not None:
+            speed = f"{_fixed_decimal(split['speed_kmh'], 1)} km/h"
+        rows.append(
+            [
+                split.get("index"),
+                format_distance(split.get("distance_meters")),
+                format_duration(split.get("duration_seconds")),
+                format_pace(split.get("pace_seconds_per_km"))
+                if kind == RUNNING
+                else speed,
+                f"{_integer(split.get('avg_hr')) or '—'}/"
+                f"{_integer(split.get('max_hr')) or '—'}",
+                _cadence_cell(split),
+                f"{_integer(split.get('power_w'))} W"
+                if split.get("power_w")
+                else "—",
+                _elevation_cell(split),
+            ]
+        )
+    lines = ["## Splits", *_table(headers, rows)]
     if len(splits) > 50:
         lines.append(f"… {len(splits) - 50} splits omitidos.")
     return lines
 
 
-def _exercise_lines(sets: list[dict]) -> list[str]:
+def _cadence_cell(row: dict) -> str:
+    cadence = row.get("cadence")
+    max_cadence = row.get("max_cadence")
+    unit = row.get("cadence_unit") or ""
+    if cadence and max_cadence:
+        return f"{_integer(cadence)}/{_integer(max_cadence)} {unit}".strip()
+    if cadence:
+        return f"{_integer(cadence)} {unit}".strip()
+    if max_cadence:
+        return f"máx {_integer(max_cadence)} {unit}".strip()
+    return "—"
+
+
+def _elevation_cell(row: dict) -> str:
+    ascent = row.get("ascent_m") or 0
+    descent = row.get("descent_m") or 0
+    if ascent == 0 and descent == 0:
+        return "—"
+    return f"+{_integer(ascent)}/-{_integer(descent)}"
+
+
+def _exercise_table(sets: list[dict]) -> list[str]:
     work = [row for row in sets if row.get("block") == "trabajo"]
     if not work:
         return []
     groups: dict[str, list[dict]] = {}
     for row in work:
         groups.setdefault(row.get("category") or "sin categoría", []).append(row)
-    lines = ["", "Ejercicios:"]
-    for index, (category, rows) in enumerate(list(groups.items())[:12], start=1):
-        names = {row.get("exercise") for row in rows if row.get("exercise")}
-        series = len(rows)
-        with_subtype = sum(1 for row in rows if row.get("exercise"))
+    rows = []
+    for category, items in list(groups.items())[:12]:
+        names = {row.get("exercise") for row in items if row.get("exercise")}
+        series = len(items)
+        with_subtype = sum(1 for row in items if row.get("exercise"))
         label = CATEGORY_ES.get(category, category)
         if len(names) == 1 and with_subtype == series:
             label += f" ({next(iter(names))})"
         elif len(names) > 1:
             label += f" (subtipos: {', '.join(sorted(names))})"
         elif with_subtype:
-            subtype = next(iter(names))
-            label += (
-                f" ({subtype} en {with_subtype} de {series} series)"
-            )
-        reps = [row.get("repetitions") for row in rows]
-        durations = [row.get("duration_seconds") for row in rows]
+            label += f" ({next(iter(names))} en {with_subtype} de {series} series)"
+        reps = [row.get("repetitions") for row in items]
+        durations = [row.get("duration_seconds") for row in items]
         weights = [
-            row.get("weight_kg") for row in rows if row.get("weight_kg") is not None
+            row.get("weight_kg") for row in items if row.get("weight_kg") is not None
         ]
-        volume = sum(row.get("volume_kg") or 0 for row in rows)
+        volume = sum(row.get("volume_kg") or 0 for row in items)
         rests = [
             row.get("rest_after_seconds")
-            for row in rows
+            for row in items
             if row.get("rest_after_seconds") is not None
         ]
         fc_values = [
             (row.get("duration_seconds") or 0, row.get("avg_hr"))
-            for row in rows
+            for row in items
             if row.get("avg_hr") is not None
         ]
-        fc_max = [row.get("max_hr") for row in rows if row.get("max_hr") is not None]
-
-        if reps and all(value == reps[0] for value in reps) and reps[0] is not None:
-            volume_text = f"{series}×{reps[0]}"
-        elif any(value not in (None, 0) for value in reps):
-            volume_text = (
-                f"{series} series de "
-                + "/".join(str(value or 0) for value in reps)
-            )
-        elif durations and all(value == durations[0] for value in durations):
-            volume_text = f"{series}×{format_short_duration(durations[0])}"
-        else:
-            volume_text = f"{series} series"
-
-        if weights:
-            low, high = min(weights), max(weights)
-            if low == high:
-                volume_text += f" @ {_decimal(low, 1)} kg"
-            else:
-                volume_text += f" @ {_decimal(low, 1)}–{_decimal(high, 1)} kg"
-
-        parts = [f"{index}. {label}: {volume_text}"]
-        if volume:
-            parts.append(f"{_decimal(volume, 1)} kg·rep")
-        if fc_values:
-            total = sum(duration for duration, _ in fc_values)
-            avg = (
-                round(sum(duration * value for duration, value in fc_values) / total, 1)
-                if total
-                else None
-            )
-            parts.append(
-                f"FC {_decimal(avg, 1) or '—'}/"
-                f"{_integer(max(fc_max)) if fc_max else '—'}"
-            )
-        if rests:
-            parts.append(f"descanso medio {round(sum(rests) / len(rests))} s")
-        lines.append("; ".join(parts) + ".")
+        fc_max = [row.get("max_hr") for row in items if row.get("max_hr") is not None]
+        rows.append(
+            [
+                label,
+                series,
+                _reps_cell(reps, durations),
+                _weight_cell(weights),
+                f"{_decimal(volume, 1)} kg·rep" if volume else "—",
+                f"{round(sum(rests) / len(rests))} s" if rests else "—",
+                _fc_cell(fc_values, fc_max),
+            ]
+        )
+    lines = [
+        "## Ejercicios",
+        *_table(
+            ["Ejercicio", "Series", "Reps", "Peso", "Volumen", "Descanso", "FC"],
+            rows,
+        ),
+    ]
     if len(groups) > 12:
         lines.append(f"… {len(groups) - 12} ejercicios omitidos.")
     return lines
 
 
-def _instructions(kind: str) -> str:
-    focus = {
-        RUNNING: "esfuerzo, ejecución, qué cuidar y una recomendación concreta",
-        CYCLING: "esfuerzo, ejecución, qué cuidar y una recomendación concreta",
-        STRENGTH: (
-            "carga y volumen, distribución de series y descansos, esfuerzo "
-            "cardiovascular, qué cuidar y una recomendación concreta"
-        ),
-        GYM: (
-            "esfuerzo cardiovascular, continuidad, qué cuidar y una recomendación "
-            "concreta"
-        ),
-        GENERIC: "esfuerzo, ejecución, qué cuidar y una recomendación concreta",
-    }[kind]
+def _reps_cell(reps: list, durations: list) -> str:
+    if reps and all(value == reps[0] for value in reps) and reps[0] is not None:
+        return str(reps[0])
+    if any(value not in (None, 0) for value in reps):
+        return "/".join(str(value or 0) for value in reps)
+    if durations and all(value == durations[0] for value in durations):
+        return format_short_duration(durations[0])
+    return "—"
+
+
+def _weight_cell(weights: list[float]) -> str:
+    if not weights:
+        return "—"
+    low, high = min(weights), max(weights)
+    if low == high:
+        return f"{_decimal(low, 1)} kg"
+    return f"{_decimal(low, 1)}–{_decimal(high, 1)} kg"
+
+
+def _fc_cell(values: list[tuple[float, int]], maxima: list[int]) -> str:
+    if not values:
+        return "—"
+    total = sum(duration for duration, _ in values)
+    average = (
+        round(sum(duration * hr for duration, hr in values) / total, 1)
+        if total
+        else None
+    )
+    max_hr = max(maxima) if maxima else None
+    return f"{_decimal(average, 1) or '—'}/{_integer(max_hr) or '—'}"
+
+
+def _goal_line(goal: dict | None) -> list[str]:
+    if not goal:
+        return ["- Sin objetivo registrado."]
+    target = goal.get("target_meters")
+    current = goal.get("current_km")
+    as_of = goal.get("as_of")
+    suffix = f" al {as_of}" if as_of else ""
+    if target:
+        percent = goal.get("percent")
+        return [
+            f"- Objetivo: {_decimal(target / 1000, 1)} km; "
+            f"acumulado{suffix}: {_decimal(current, 1)} km ({percent or 0}%).",
+            f"- Semana anterior: {_decimal(goal.get('previous_km'), 1)} km.",
+        ]
+    return [
+        f"- Objetivo: sin objetivo registrado; acumulado{suffix}: "
+        f"{_decimal(current, 1)} km.",
+        f"- Semana anterior: {_decimal(goal.get('previous_km'), 1)} km.",
+    ]
+
+
+def _history_line(history: dict | None, label: str = "Historial") -> str:
+    if not history:
+        return f"- {label}: sin actividades recientes."
+    parts = []
+    if history.get("runs"):
+        parts.append(
+            f"{history['runs']} runs ({_decimal(history.get('run_km'), 1)} km)"
+        )
+    if history.get("strength"):
+        parts.append(f"{history['strength']} fuerza")
+    if history.get("gym"):
+        parts.append(f"{history['gym']} gym cardio")
+    if history.get("cycling"):
+        parts.append(f"{history['cycling']} ciclismo")
+    if not parts:
+        return f"- {label}: sin actividades recientes."
+    return f"- {label}: " + ", ".join(parts) + "."
+
+
+def _quality_line(history: dict | None) -> str:
+    quality = (history or {}).get("last_quality")
+    if not quality:
+        return "- Sin sesión de calidad registrada."
     return (
-        f"Responde en español de Ecuador con tú y sin voseo, en 4 a 6 frases: "
-        f"{focus}. No repitas todos los números; interpreta lo relevante. "
-        "Si falta un dato, dilo. No des diagnóstico médico ni inventes datos."
+        f"- Última calidad: {quality['date']} · {quality['sport_name']} · "
+        f"“{quality['note']}”."
+    )
+
+
+def _workout_line(workout: dict | None, prefix: str) -> str:
+    if not workout:
+        return f"- {prefix}: sin sesión planificada."
+    duration = (
+        f"{round(workout['estimated_seconds'] / 60)} min"
+        if workout.get("estimated_seconds")
+        else "sin duración"
+    )
+    name = workout.get("name") or "sin nombre"
+    detail = " (sin detalle de ejercicios)" if workout.get("is_code") else ""
+    return (
+        f"- {prefix}: {workout['date']} · {workout['sport']} · {duration} · "
+        f"{name}{detail}."
+    )
+
+
+def _context_blocks(context: dict | None) -> list[str]:
+    context = context or {}
+    historical = context.get("historical")
+    current = context.get("current")
+    lines = ["## Contexto histórico (semana de la actividad)"]
+    if not historical:
+        lines.append("- Sin contexto histórico disponible.")
+    else:
+        lines.append(
+            f"- Semana: {historical.get('week_start')} a {historical.get('week_end')}."
+        )
+        lines.extend(_goal_line(historical.get("goal")))
+        lines.append(_history_line(historical.get("history"), "Historial (14 días)"))
+        lines.append(_quality_line(historical.get("history")))
+        lines.append(
+            _workout_line(
+                historical.get("next_workout"),
+                "Próxima sesión tras la actividad",
+            )
+        )
+    lines.append("## Contexto actual (para la recomendación)")
+    if not current:
+        lines.append("- Sin contexto actual disponible.")
+    else:
+        lines.append(
+            f"- Semana actual: {current.get('week_start')} a {current.get('week_end')}."
+        )
+        lines.extend(_goal_line(current.get("goal")))
+        lines.append(_history_line(current.get("history"), "Historial (7 días)"))
+        lines.append(
+            _workout_line(current.get("next_workout"), "Próxima sesión desde hoy")
+        )
+    return lines
+
+
+def _instructions(kind: str) -> str:
+    return (
+        "Responde en español de Ecuador con tú y sin voseo, en tres secciones breves "
+        "y máximo 350 palabras:\n"
+        "1. Lectura de la sesión: qué pasó y por qué, conectando las métricas "
+        "relevantes (FC, ritmo o carga, desnivel, calor y cadencia cuando existan).\n"
+        "2. Lo que hiciste bien y qué cuidar: reconoce las decisiones de "
+        "autorregulación (caminar, bajar el ritmo) y no las trates como fallos.\n"
+        "3. Para la próxima: usa el contexto actual (objetivo semanal y próxima "
+        "sesión) para proponer un ajuste concreto. Calcula el faltante con el "
+        "acumulado de la semana actual; no uses los kilómetros de la actividad ni "
+        "el historial de 7 días como acumulado semanal, y no mezcles la semana "
+        "histórica con la actual.\n"
+        "No repitas todos los números. No digas que falta un dato que aparece en las "
+        "tablas. No inventes sesiones, ejercicios ni kilómetros. No des diagnóstico "
+        "médico."
     )
 
 
@@ -493,6 +744,7 @@ def build_prompt(
     activity: Activity,
     notes: list[str],
     metrics: ActivityFitMetrics | None = None,
+    context: dict | None = None,
 ) -> str:
     summary = (
         metrics.summary
@@ -504,16 +756,27 @@ def build_prompt(
     splits = (
         metrics.splits if metrics is not None and metrics.status == "parsed" else []
     )
+    structure = metrics.structure if metrics is not None else None
     kind = sport_kind(activity, summary or {})
     detail = _detail(activity)
-    structure = metrics.structure if metrics is not None else None
-    lines = _common_header(activity, summary or {}, kind, detail, structure)
-    if not summary:
-        lines.append("Métricas FIT: no disponibles.")
-    lines.extend(_laps_block(laps or [], kind))
-    lines.extend(_splits_block(splits or [], kind))
+    lines = _session_block(activity, notes)
+    lines.extend(
+        _summary_block(
+            activity,
+            summary or {},
+            kind,
+            detail,
+            structure,
+            splits or [],
+        )
+    )
+    if kind == RUNNING:
+        lines.extend(_quality_block(notes, laps or []))
+    if kind in (RUNNING, CYCLING):
+        lines.extend(_laps_table(laps or [], kind))
+        lines.extend(_splits_table(splits or [], kind))
     if kind == STRENGTH:
-        lines.extend(_exercise_lines(sets or []))
-    note_text = "\n".join(f"- {note}" for note in notes) if notes else "Sin notas."
-    lines.extend(["", "Notas del usuario:", note_text, "", _instructions(kind)])
+        lines.extend(_exercise_table(sets or []))
+    lines.extend(_context_blocks(context))
+    lines.extend(["", "## Respuesta", _instructions(kind)])
     return "\n".join(lines)

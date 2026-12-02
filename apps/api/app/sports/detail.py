@@ -87,6 +87,9 @@ def parse_activity_detail(text: str) -> dict:
         "adjusted_pace_seconds_per_km": _pace(
             raw_lines.get("Adjusted Pace", "")
         ),
+        "best_kilometer_seconds_per_km": _pace(
+            raw_lines.get("Best Kilometer", "")
+        ),
         "average_hr": _integer(raw_lines.get("Average Heart Rate", "")),
         "average_cadence": _integer(raw_lines.get("Average Cadence", "")),
         "average_stride_m": _stride_meters(
