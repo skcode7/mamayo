@@ -3,42 +3,52 @@
 ## Why
 
 El análisis actual solo recibe el resumen normalizado de la actividad. El FIT ya
-guardado contiene frecuencia cardíaca, velocidad, desnivel, cadencia, zancada,
-potencia y los laps de la sesión. Aprovechar esos datos mejora el análisis sin que el
-usuario tenga que subir capturas de COROS.
+guardado contiene frecuencia cardíaca, ritmo, desnivel, cadencia, zancada, potencia,
+laps y, en fuerza, series con peso y repeticiones. Además, COROS entrega esfuerzo
+percibido, carga y TE con `getActivityDetail`. Aprovechar esos datos mejora el análisis
+sin que el usuario tenga que subir capturas.
 
 ## What Changes
 
-- Parsear el FIT con `fitdecode` y guardar métricas estructuradas por actividad.
-- Extraer resumen, laps y una estructura probable de la sesión
-  (calentamiento–principal–vuelta a la calma).
-- Guardar el resultado en `activity_fit_metrics`, con versión del parser y error.
-- Parsear al sincronizar un FIT nuevo y ofrecer un backfill para los existentes.
+- Parsear el FIT de running, fuerza, ciclismo y gym cardio y guardar métricas
+  agregadas por actividad.
+- Guardar resumen, laps completos, sets de fuerza y splits agregados. No guardar ni
+  enviar la serie de registros por segundo.
+- Incluir en el resumen: distancia, tiempo en movimiento, tiempo total, pausas, ritmo
+  o velocidad media, FC media/máx, cadencia, zancada, potencia, desnivel y
+  temperatura promedio.
+- Consultar `getActivityDetail` durante el sync para guardar esfuerzo percibido,
+  carga de entrenamiento, TE aeróbico/anaeróbico, foco y performance.
 - Exponer `GET /activities/{id}/fit-metrics`.
-- Incluir un bloque compacto de métricas FIT en el prompt de análisis, con límites
-  para no inflar el contexto.
-- Mantener el análisis de actividad sin razonamiento; usar el mismo
-  `activity_analysis`.
-- No se envían series temporales completas ni se calculan zonas de FC sin perfil.
+- Construir el prompt con un bloque por deporte: running, fuerza, ciclismo y gym
+  cardio. Cualquier otro deporte usa un bloque genérico con el resumen disponible.
+- Incluir todos los laps, sin asumir que el lap del medio es el principal.
+- Mantener el análisis sin razonamiento y usar el mismo `activity_analysis`.
+- No enviar series por segundo, GPS, claves S3, IDs externos ni calcular zonas de FC
+  sin perfil.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `activity-fit-metrics`: extracción, almacenamiento y exposición de métricas FIT, y
-  su inclusión acotada en el prompt de análisis.
+- `activity-fit-metrics`: extracción, almacenamiento y exposición de métricas FIT
+  agregadas, y su inclusión en el prompt de análisis.
 
 ### Modified Capabilities
 
-Ninguna.
+- `activities`: agrega el detalle de COROS por actividad (esfuerzo percibido, carga,
+  TE, foco y performance) y su backfill.
 
 ## Impact
 
 - Nueva dependencia `fitdecode`.
-- Nueva tabla y migración.
-- Nuevo módulo de parsing FIT y repositorio.
-- Cambios en la sincronización de actividades y en el servicio de análisis.
-- Backfill para actividades ya existentes.
-- Tests del parser, repositorio, prompt y backfill.
-- Documentación en `docs/fit-metrics.md`, `docs/ai.md` y README.
-- Sin cambios en proveedores de IA ni en la UI de análisis.
+- Nueva tabla `activity_fit_metrics` y migración.
+- Nueva columna `coros_detail` en `activities` y migración.
+- Nuevo módulo de parsing FIT, parser de `getActivityDetail` y repositorio.
+- Cambios en la sincronización de actividades, en el servicio de análisis y en el
+  endpoint de métricas.
+- Backfill de FIT y de detalle de COROS para actividades existentes.
+- Tests del parser, detalle, repositorio, prompt por deporte y backfill.
+- Documentación en `docs/fit-metrics.md`, `docs/ai.md`, README y `apps/api/README.md`.
+- Sin cambios en proveedores de IA, en el modelo `activity_analysis` ni en la UI de
+  análisis.

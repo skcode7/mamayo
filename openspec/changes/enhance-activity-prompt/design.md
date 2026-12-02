@@ -2,39 +2,46 @@
 
 ## Context
 
-El FIT de una actividad de COROS contiene mucho más que el resumen de
-`querySportRecords`. En una muestra real de 13,5 km hay 5.298 registros y 3 laps:
+El FIT de COROS contiene más datos que el resumen de `querySportRecords`:
 
-- Lap 1: 10 min, 1,38 km, FC media 132.
-- Lap 2: 77 min, 12 km, FC media 152.
-- Lap 3: 53 s, 0,12 km, FC media 156.
+- Running 13,5 km: 5.298 registros y 3 laps manuales. Hay FC, ritmo, desnivel,
+  cadencia, zancada, potencia y temperatura.
+- Fuerza 1-dic: 20 sets con ejercicio, peso, repeticiones, descanso y FC.
+- Fuerza 27-nov: 34 sets; confirma el mismo formato.
+- Gym cardio: solo duración, FC, calorías y temperatura; velocidad, cadencia y
+  potencia llegan en cero.
+- `getActivityDetail` agrega esfuerzo percibido, carga, TE aeróbico/anaeróbico, foco y
+  performance.
 
-El `session` trae FC, velocidad, desnivel, cadencia, zancada, potencia, temperatura y
-calorías. Los laps permiten reconstruir la estructura. Ver `proposal.md` y la delta
-spec.
+No hay una muestra de ciclismo todavía. Ver `proposal.md` y la delta spec.
 
 ## Goals / Non-Goals
 
 **Goals:**
 
-- Extraer y guardar un resumen FIT por actividad.
-- Guardar laps y estructura detectable.
-- Incluir un bloque compacto en el prompt de análisis.
+- Guardar métricas FIT agregadas por actividad.
+- Guardar laps completos, sets de fuerza y splits agregados.
+- Guardar el detalle de COROS para esfuerzo percibido y carga.
+- Construir un prompt por deporte con datos reales y sin registros por segundo.
 - Mantener el análisis sin razonamiento.
 
 **Non-Goals:**
 
-- Enviar la serie temporal completa al modelo.
-- Calcular zonas de FC o carga sin perfil.
+- Guardar o enviar la serie de registros por segundo.
+- Enviar coordenadas GPS, claves S3 o IDs externos.
+- Calcular zonas de FC o carga propia sin perfil.
 - Interpretar imágenes o capturas.
 - Cambiar el proveedor o el modelo de `activity_analysis`.
+- Modificar la UI de análisis.
 
 ## Decisions
 
-### Dependencia `fitdecode`
+### Fuente de cada dato
 
-Se agrega `fitdecode` al backend. El parser lee `session`, `lap` y `record`; usa
-`record` solo para métricas derivadas si hacen falta, no se guarda la serie completa.
+El FIT es la fuente principal de métricas medidas. `getActivityDetail` se usa solo
+para los campos que no están en el FIT: esfuerzo percibido, carga, TE, foco y
+performance. No se mezclan valores duplicados ni se usa el “Moving Average Pace” de
+COROS cuando el FIT ya trae ritmo.
 
 ### Tabla `activity_fit_metrics`
 
@@ -45,77 +52,273 @@ Un registro por actividad:
 - `parser_version`.
 - `summary` JSON.
 - `laps` JSON.
-- `structure` JSON.
+- `sets` JSON.
+- `splits` JSON.
+- `structure` JSON solo con bloques explícitos; vacío para running.
 - `error`, `parsed_at`, timestamps.
 
-El resumen incluye FC media/máx, ritmo/velocidad media/máx, desnivel, cadencia,
-zancada, potencia, temperatura, calorías, distancia, duración y cantidad de registros.
-Los laps incluyen distancia, duración, ritmo, FC media/máx, desnivel, cadencia,
-zancada y potencia. Los campos ausentes quedan en `null`.
+El resumen incluye distancia, tiempo en movimiento, tiempo total, pausas, ritmo o
+velocidad, FC media/máx, cadencia, zancada, potencia, desnivel, temperatura,
+calorías, cantidad de registros, RPE y carga. Los campos ausentes quedan en `null`.
 
-### Estructura de sesión
+### `activities.coros_detail`
 
-Si hay al menos 3 laps, el lap más largo concentra más del 50% de la distancia o
-duración, y el primero y el último representan menos del 25% cada uno, se etiquetan
-como `calentamiento`, `principal` y `vuelta a la calma`. Si los laps son splits
-regulares (por ejemplo 1 km), no hay lap dominante y no se inventan fases. Para más de
-3 laps, el primero y el último se etiquetan y los intermedios quedan como principal.
+Se agrega una columna JSON con:
 
-### Parseo en sync y backfill
-
-Al descargar un FIT, el servicio de actividades intenta parsearlo y guardar el
-registro; un fallo se registra como warning y no aborta la sincronización. Un script
-`scripts/parse_fit_metrics.py` recorre actividades con FIT y sin métricas para el
-backfill. El reparseo actualiza el registro por `activity_id`.
-
-### Endpoint
-
-`GET /activities/{id}/fit-metrics` devuelve `summary`, `laps` (máximo 20) y
-`structure`. Si no hay registro o el parseo falló, responde `404` con el error
-correspondiente. No expone series temporales ni claves S3.
-
-### Prompt
-
-Cuando hay métricas, se agrega:
-
-```text
-Métricas del FIT:
-- FC: media 149, máx 170 ppm
-- Ritmo: 6:32 /km; velocidad máxima ...
-- Desnivel: +103 / -106 m
-- Cadencia: 83 spm; zancada 920 mm
-- Potencia: 203 W; temperatura 23 °C
-- Estructura: calentamiento 1,38 km, principal 12 km, vuelta a la calma 0,12 km
-- Laps: ...
+```json
+{
+  "parsed": {
+    "perceived_effort": "Somewhat Tired",
+    "training_load": 257,
+    "aerobic_te": 4.1,
+    "anaerobic_te": 2.8,
+    "training_focus": "Base",
+    "performance": "Normal"
+  },
+  "raw": "texto original de getActivityDetail",
+  "fetched_at": "2026-12-02T..."
+}
 ```
 
-Se incluyen hasta 12 laps: si hay más, los primeros 6 y los últimos 6 con la cantidad
-omitida. Sin métricas, el prompt conserva el formato básico actual.
+El texto crudo se conserva para trazabilidad, pero no se expone en endpoints. La
+columna es nullable para actividades sin detalle.
 
-### Verificación
+### Carga del detalle en sync
 
-Tests del parser con un FIT fixture, repositorio, prompt con/sin métricas y backfill.
-El fixture debe ser pequeño y no contener datos personales. Se verifica que un FIT
-inválido no rompa el sync y que el prompt no supere el límite de laps.
+Después de importar actividades, el sync consulta `getActivityDetail` solo para las
+que no tienen `coros_detail`. Se limita a 10 por ejecución para no disparar la
+latencia ni la cuota; si quedan pendientes, se registra un aviso. Un fallo se registra
+como warning y no aborta la sincronización. Un script de backfill completa las
+actividades existentes.
+
+### Laps completos y estructura
+
+Se guardan todos los laps, sin recortes ni etiquetas de fase. No se asume que el lap
+del medio sea el principal. `structure` solo contiene bloques explícitos, por ejemplo
+el bloque `total_body` inicial/final de una sesión de fuerza. Para running queda vacío.
+
+### Splits agregados
+
+Los splits se calculan desde los registros, pero solo se guardan filas agregadas:
+
+- Running: 1 km.
+- Ciclismo: 5 km.
+- Sin distancia: lista vacía.
+- Máximo 50 filas por bloque; si hay más, se agrupan.
+
+No se guarda la serie por segundo.
+
+### Sets de fuerza
+
+Se parsean los mensajes `set`. La categoría y el subtipo se decodifican con el perfil
+de `fitdecode`. Si falta el subtipo, el nombre específico queda nulo y no se inventa.
+La FC y las calorías se unen desde el lap con el mismo `message_index`.
+
+Los bloques `total_body` inicial/final se marcan como `inicio` y `fin`; sus
+repeticiones no se suman al volumen de trabajo. El volumen externo es
+`peso × repeticiones` y no incluye peso corporal.
+
+Para el prompt, los sets se agrupan por categoría y subtipo, con un máximo de 12
+ejercicios. Si un grupo mezcla subtipos, se indica cuántas series tienen subtipo y
+cuántas no.
+
+### Prompt por deporte
+
+El prompt comparte un encabezado con los datos de la actividad y después usa un bloque
+según el deporte. La fecha se muestra en hora de Ecuador. Los tiempos se muestran como
+`h:mm:ss`, los ritmos como `m:ss /km` y las velocidades como `km/h`.
+
+Bloque de running:
+
+```text
+Analiza esta salida de running.
+
+Sesión: Tirada larga
+Fecha: 2026-11-29 07:15 (Ecuador)
+Distancia: 13,50 km
+Duración: 1:28:16 en movimiento; 1:44:31 total
+Ritmo: 6:32 /km en movimiento; 7:44 /km total
+FC: media 149, máx 170 ppm
+Cadencia: 166 spm; zancada: 0,92 m; potencia: 203 W
+Desnivel: +103 / -106 m
+Temperatura media: 23 °C
+Pausas: 6, 16:21 en total; la mayor 14:50
+Esfuerzo percibido: Somewhat Tired
+Carga COROS: 257; TE aeróbico 4,1; TE anaeróbico 2,8; foco Base; performance Normal
+Deriva de FC: +14 ppm entre la primera y la segunda mitad; ritmo estable
+Ritmo p10/p50/p90: 5:56 / 6:21 / 7:00 /km
+
+Laps:
+1. 1,38 km en 10:00; 7:13 /km; FC 132/151; 160 spm; 185 W; +20 / -15 m
+2. 12,00 km en 1:17:23; 6:26 /km; FC 152/170; 166 spm; 206 W; +83 / -91 m
+3. 0,12 km en 0:53; 7:20 /km; FC 156/161; 166 spm; 174 W; +0 / -0 m
+
+Splits de 1 km:
+...
+
+Notas del usuario:
+Sin notas.
+
+Responde en español de Ecuador con tú y sin voseo, en 4 a 6 frases:
+esfuerzo, ejecución, qué cuidar y una recomendación concreta. No repitas todos
+los números; interpreta lo relevante. Si falta un dato, dilo. No des diagnóstico
+médico ni inventes datos.
+```
+
+Bloque de fuerza:
+
+```text
+Analiza esta sesión de fuerza.
+
+Sesión: Lower Body - W2
+Fecha: 2026-12-01 05:18 (Ecuador)
+Duración: 27:02 en movimiento; 31:29 total
+FC: media 93, máx 113 ppm
+Calorías: 189 kcal
+Temperatura media: 29 °C
+Esfuerzo percibido: Easy
+Carga COROS: 1; TE aeróbico 0,1; TE anaeróbico 0,0
+
+Métricas del FIT:
+- Series de trabajo: 9; descansos: 9
+- Trabajo: 134 repeticiones; volumen externo 903 kg·rep (peso × repeticiones; no incluye peso corporal)
+- Descanso: 6:04 total, 40 s promedio; relación trabajo/descanso 1,8:1
+- Bloques de cuerpo completo: 5:00 al inicio y 5:00 al final; no se cuentan como trabajo
+- Fuera de series: 4:28
+
+Ejercicios:
+1. Peso muerto (barbell_deadlift): 2×10 @ 11 kg; 220 kg·rep; FC 95/109; descanso medio 33 s.
+2. Sentadilla (squat): 2×10 @ 7,5 kg; 150 kg·rep; FC 98/109; descanso medio 48 s.
+3. Estabilidad de cadera: 5 series de 15/15/15/29/20; 4,5–10 kg; 533 kg·rep; FC 94/109; descanso medio 41 s. Subtipo informado en 2 series: standing_adduction; en 3 no viene.
+
+Notas del usuario:
+Sin notas.
+
+Responde en español de Ecuador con tú y sin voseo, en 4 a 6 frases:
+carga y volumen, distribución de series y descansos, esfuerzo cardiovascular,
+qué cuidar y una recomendación concreta. No repitas todos los números; interpreta
+lo relevante. Si falta un dato, dilo. No des diagnóstico médico ni inventes datos.
+```
+
+Bloque de ciclismo (provisional, se valida con una salida real):
+
+```text
+Analiza esta salida en bicicleta.
+
+Sesión: ...
+Fecha: ... (Ecuador)
+Distancia: ... km
+Duración: ... en movimiento; ... total
+Velocidad: media ... km/h; máxima ... km/h
+FC: media ..., máx ... ppm
+Cadencia: ... rpm
+Potencia: media ... W
+Desnivel: +... / -... m
+Temperatura media: ... °C
+Pausas: ...
+Esfuerzo percibido: ...
+Carga COROS: ...; TE aeróbico ...; TE anaeróbico ...; foco ...; performance ...
+
+Laps:
+...
+
+Splits de 5 km:
+...
+
+Responde en español de Ecuador con tú y sin voseo, en 4 a 6 frases:
+esfuerzo, ejecución, qué cuidar y una recomendación concreta. No repitas todos
+los números; interpreta lo relevante. Si falta un dato, dilo. No des diagnóstico
+médico ni inventes datos.
+```
+
+Bloque de gym cardio:
+
+```text
+Analiza esta sesión de gym cardio.
+
+Sesión: Gym Cardio
+Fecha: ... (Ecuador)
+Duración: ...
+FC: media ..., máx ... ppm
+Calorías: ...
+Temperatura media: ... °C
+Esfuerzo percibido: Very Easy
+Carga COROS: ...; TE aeróbico ...; TE anaeróbico ...
+
+No hay distancia, ritmo, cadencia ni potencia registrados.
+
+Responde en español de Ecuador con tú y sin voseo, en 4 a 6 frases:
+esfuerzo cardiovascular, continuidad, qué cuidar y una recomendación concreta.
+No repitas todos los números; si falta un dato, dilo. No des diagnóstico médico
+ni inventes datos.
+```
+
+Bloque genérico:
+
+```text
+Analiza esta actividad de entrenamiento.
+
+Deporte: ...
+Fecha: ... (Ecuador)
+Duración: ...
+FC: media ..., máx ... ppm
+Calorías: ...
+Esfuerzo percibido: ...
+
+Métricas FIT disponibles:
+- ...
+
+No hay un bloque específico para este deporte.
+
+Notas del usuario:
+...
+
+Responde en español de Ecuador con tú y sin voseo, en 4 a 6 frases:
+esfuerzo, ejecución, qué cuidar y una recomendación concreta. No repitas todos
+los números; si falta un dato, dilo. No des diagnóstico médico ni inventes datos.
+```
+
+### Formato y límites
+
+- Los laps se listan completos; máximo 50 filas. Si hay más, se agrupan.
+- Los splits se listan completos; máximo 50 filas.
+- Los ejercicios de fuerza se agrupan; máximo 12.
+- No se incluyen registros por segundo, GPS, claves S3 ni IDs externos.
+- No se calculan zonas de FC.
+- La respuesta sigue siendo de 4 a 6 frases y no repite todos los números.
+
+### Modelo
+
+Se mantiene `activity_analysis` con `reasoning.effort = none`, `temperature=0.2` y
+`max_tokens=2500`.
 
 ## Risks / Trade-offs
 
-- **Heurística de estructura** → solo se etiqueta con lap dominante; si no, se deja
-  como splits.
-- **FIT con campos faltantes** → todos los opcionales son nullable.
-- **Crecimiento del prompt** → resumen y máximo 12 laps, sin serie temporal.
-- **Backfill costoso** → script manual y por lotes; no se ejecuta en cada request.
-- **Privacidad** → el resumen y los laps se envían al proveedor; no se envían datos
-  crudos ni coordenadas.
+- **Prompt largo** → límites de 50 laps/splits y 12 ejercicios; el resumen evita
+  listar la serie completa.
+- **`getActivityDetail` agrega latencia** → solo actividades sin detalle y máximo 10
+  por sync; el resto se completa con backfill.
+- **Subtipo de ejercicio ausente** → queda nulo; no se inventa el nombre.
+- **Repeticiones de `total_body`** → se excluyen del volumen de trabajo.
+- **Datos duplicados entre FIT y COROS** → el FIT manda en métricas; COROS solo aporta
+  RPE, carga, TE, foco y performance.
+- **Ciclismo provisional** → el bloque se valida con una salida real; si el FIT no
+  trae potencia o cadencia, se omiten.
+- **Backfill costoso** → scripts manuales por lotes; no se ejecutan en cada request.
+- **Privacidad** → se envían métricas agregadas; no se envían registros crudos,
+  coordenadas ni archivos.
 
 ## Migration Plan
 
 1. Agregar `fitdecode`.
-2. Crear `activity_fit_metrics`.
-3. Desplegar parser, sync y endpoint.
-4. Ejecutar backfill de las actividades existentes.
-5. Rollback: eliminar la tabla; el análisis vuelve al prompt básico.
+2. Crear `activity_fit_metrics` y agregar `activities.coros_detail`.
+3. Desplegar parser FIT, parser de detalle, sync, endpoint y prompt por deporte.
+4. Ejecutar el backfill de FIT y de detalle.
+5. Revisar análisis reales de running, fuerza y gym cardio; validar ciclismo cuando
+   exista una salida.
+6. Rollback: eliminar la tabla y la columna; el análisis vuelve al prompt básico.
 
 ## Open Questions
 
-Ninguna.
+Ninguna bloqueante. El bloque de ciclismo queda provisional hasta analizar una salida
+real, sin cambiar la arquitectura.
