@@ -1,0 +1,163 @@
+# Spec Delta
+
+## Purpose
+
+Guardar el perfil único del dueño, importar lo disponible de COROS, mantener historial
+de peso y condición física, y usarlo como contexto del análisis y la planificación.
+
+## ADDED Requirements
+
+### Requirement: Perfil único editable
+
+La API SHALL exponer un perfil único con nickname, altura, fecha de nacimiento,
+género, zona horaria, unidades, FC máxima, FC de reposo, zonas de FC y preferencias.
+El email SHALL provenir de auth y no SHALL editarse desde el perfil.
+
+#### Scenario: Perfil existente
+
+- **WHEN** el usuario consulta su perfil
+- **THEN** recibe los datos guardados
+- **AND** el email coincide con el dueño autenticado
+
+#### Scenario: Editar perfil
+
+- **WHEN** el usuario cambia altura, peso, fecha de nacimiento, género, unidades o
+  zonas
+- **THEN** la API guarda los cambios
+- **AND** conserva el historial anterior
+
+#### Scenario: Perfil incompleto
+
+- **WHEN** todavía no existe perfil
+- **THEN** la API indica que el onboarding está pendiente
+- **AND** no inventa datos personales
+
+### Requirement: Importación desde COROS
+
+La API SHALL importar de `queryUserInfo` altura, peso, fecha de nacimiento, género y
+nickname, y de `queryFitnessAssessmentOverview` VO2max, threshold pace y predicciones.
+Los campos ausentes SHALL quedar nulos y el usuario SHALL poder editarlos.
+
+#### Scenario: Importación completa
+
+- **WHEN** COROS devuelve perfil y fitness
+- **THEN** la API prellena altura, peso, nacimiento, género, nickname, VO2max y
+  threshold pace
+- **AND** guarda un snapshot de condición física
+
+#### Scenario: Campo ausente
+
+- **WHEN** COROS no devuelve un campo
+- **THEN** queda nulo
+- **AND** no se inventa un valor
+
+#### Scenario: COROS no conectado
+
+- **WHEN** la importación falla
+- **THEN** la API lo indica
+- **AND** el onboarding permite continuar con entrada manual
+
+### Requirement: Peso e historial
+
+La API SHALL guardar mediciones de peso con fecha y SHALL devolver el historial
+ordenado. El perfil SHALL usar la última medición como peso actual.
+
+#### Scenario: Registrar peso
+
+- **WHEN** el usuario guarda un peso válido
+- **THEN** se crea una medición con fecha
+- **AND** el perfil muestra ese peso como actual
+
+#### Scenario: Historial
+
+- **WHEN** el usuario consulta el peso
+- **THEN** recibe las mediciones ordenadas
+- **AND** puede ver la evolución
+
+#### Scenario: Peso inválido
+
+- **WHEN** el peso es cero o negativo
+- **THEN** la API responde `422`
+
+### Requirement: Condición física e historial
+
+La API SHALL guardar snapshots de VO2max, threshold pace y predicciones, y SHALL
+devolver el último valor y el historial. Los snapshots no SHALL sobrescribir los
+anteriores.
+
+#### Scenario: Snapshot nuevo
+
+- **WHEN** se importa o registra una evaluación
+- **THEN** se guarda con fecha y fuente
+- **AND** el perfil muestra el último valor
+
+#### Scenario: Historial de fitness
+
+- **WHEN** el usuario consulta el historial
+- **THEN** recibe los snapshots ordenados
+- **AND** no se pierden los anteriores
+
+### Requirement: Historial de sueño, HRV y FC de reposo
+
+La API SHALL exponer el historial de sueño, HRV y FC de reposo desde `health_daily`,
+con rango de fechas y sin inventar días faltantes.
+
+#### Scenario: Datos disponibles
+
+- **WHEN** existen días de salud sincronizados
+- **THEN** el perfil muestra sueño, HRV y FC de reposo
+- **AND** respeta el rango solicitado
+
+#### Scenario: Día sin dato
+
+- **WHEN** falta un día
+- **THEN** se muestra como vacío
+- **AND** no se interpola
+
+### Requirement: Onboarding posterior al login
+
+La PWA SHALL mostrar el onboarding cuando el perfil no esté completo. El onboarding
+SHALL importar o pedir los datos básicos, confirmar peso y zonas, permitir definir el
+objetivo semanal y marcar el perfil como completo.
+
+#### Scenario: Primer acceso con perfil vacío
+
+- **WHEN** el usuario inicia sesión y no existe perfil
+- **THEN** se abre `/onboarding`
+- **AND** no puede usar el dashboard hasta completar o guardar los datos mínimos
+
+#### Scenario: Importar y confirmar
+
+- **WHEN** el usuario importa COROS
+- **THEN** revisa y edita los campos
+- **AND** al guardar se crea el perfil y el primer peso
+
+#### Scenario: Sin COROS
+
+- **WHEN** COROS no está conectado
+- **THEN** el onboarding permite completar el perfil a mano
+- **AND** no bloquea por campos opcionales
+
+#### Scenario: Onboarding completado
+
+- **WHEN** el perfil ya está completo
+- **THEN** el onboarding no vuelve a mostrarse
+- **AND** el usuario va al dashboard
+
+### Requirement: Zonas de FC y preferencias
+
+El perfil SHALL guardar FC máxima, FC de reposo, zonas y preferencias. Las zonas SHALL
+poder calcularse desde la FC máxima o editarse manualmente, sin inventar zonas si falta
+la FC máxima.
+
+#### Scenario: Calcular zonas
+
+- **WHEN** existe FC máxima
+- **THEN** la API puede proponer zonas
+- **AND** el usuario puede ajustarlas antes de guardar
+
+#### Scenario: Sin FC máxima
+
+- **WHEN** falta la FC máxima
+- **THEN** no se inventan zonas
+- **AND** el perfil pide el dato o deja las zonas vacías

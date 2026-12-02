@@ -1,0 +1,193 @@
+# Design
+
+## Context
+
+Auth OTP ya funciona. Falta el perfil que da contexto al análisis. COROS expone:
+
+- `queryUserInfo`: altura, peso, fecha de nacimiento, género y nickname. No expone
+  email; el email del perfil sale de auth.
+- `queryFitnessAssessmentOverview`: VO2max, running level, threshold pace y
+  predicciones.
+
+El dashboard tiene Sincronizar, Abrir COROS y Salir como botones sueltos. El usuario
+pidió un ícono de usuario junto al selector de periodo con esas acciones.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Perfil único editable.
+- Importación de COROS y entrada manual.
+- Historial de peso y fitness.
+- Historial de sueño, HRV y FC de reposo desde salud.
+- Zonas de FC y preferencias.
+- Onboarding después del login.
+- Menú de usuario en el dashboard.
+
+**Non-Goals:**
+
+- Multiusuario.
+- Cambiar auth, sesión o login.
+- Generación de planes.
+- Nuevas fuentes de datos.
+- Gráficos avanzados o push.
+- Editar el email de auth desde el perfil.
+
+## Decisions
+
+### Modelo
+
+`user_profile` (una fila):
+
+- `id`.
+- `nickname`.
+- `height_cm`.
+- `birth_date`.
+- `gender`.
+- `timezone` (default `America/Guayaquil`).
+- `units` (`metric` o `imperial`).
+- `max_hr`, `resting_hr`.
+- `hr_zones` JSON.
+- `preferences` JSON.
+- `onboarding_completed_at`.
+- timestamps.
+
+El email no se guarda en el perfil: se lee de `auth_config`/`AUTH_EMAIL` y es de solo
+lectura.
+
+`body_measurements`:
+
+- `id`, `measured_on` (date), `weight_kg`, `body_fat_pct` opcional, `notes`,
+  timestamps.
+- El peso actual es la última medición.
+
+`fitness_snapshots`:
+
+- `id`, `captured_on` (date), `vo2max`, `running_level`,
+  `threshold_pace_seconds_per_km`, `predictions` JSON, `source`, timestamps.
+
+Sueño, HRV y FC de reposo se leen de `health_daily`; no se duplican.
+
+### Importación de COROS
+
+`POST /profile/import-coros` consulta `queryUserInfo` y
+`queryFitnessAssessmentOverview` y devuelve un borrador:
+
+- Altura, peso, nacimiento, género y nickname.
+- VO2max, running level, threshold pace y predicciones.
+- Campos ausentes en `null`.
+
+No guarda automáticamente. El onboarding confirma y guarda. Si el usuario ya tiene
+perfil, la importación puede actualizar los snapshots y proponer un peso nuevo, pero
+no pisa ediciones sin confirmación.
+
+### Onboarding
+
+Después del login, el layout consulta el estado del perfil. Si no está completo,
+redirige a `/onboarding`.
+
+Pasos:
+
+1. Importar COROS o continuar a mano.
+2. Confirmar datos básicos: nickname, altura, nacimiento, género, zona horaria y
+   unidades.
+3. Peso y zonas: peso inicial, FC máxima y de reposo; calcular zonas si hay FC máxima.
+4. Objetivo semanal de running usando el endpoint existente.
+5. Guardar perfil, primer peso, snapshot de fitness y marcar onboarding completo.
+
+Los campos mínimos son nickname, altura, nacimiento, género, zona horaria, unidades y
+peso. Las zonas y el objetivo semanal pueden completarse después si faltan datos.
+
+### Zonas de FC
+
+Si hay `max_hr`, se proponen cinco zonas por porcentaje de FC máxima:
+
+- Z1 50–60 %.
+- Z2 60–70 %.
+- Z3 70–80 %.
+- Z4 80–90 %.
+- Z5 90–100 %.
+
+El usuario puede ajustar los límites. Sin `max_hr` no se inventan zonas.
+
+### API
+
+```http
+GET   /profile
+PATCH /profile
+POST  /profile/import-coros
+POST  /profile/onboarding
+POST  /profile/weight
+GET   /profile/weight
+GET   /profile/history?days=90
+```
+
+`GET /profile` devuelve el perfil y `onboarding_required`. `GET /profile/history`
+devuelve peso, fitness, sueño, HRV y FC de reposo en el rango; los días sin dato
+quedan vacíos.
+
+### UI de perfil
+
+`/profile`:
+
+- Encabezado con nickname y email.
+- Formulario editable.
+- Peso actual y acción para agregar medición.
+- Historial de peso en lista.
+- Zonas de FC.
+- Preferencias.
+- Historial de sueño, HRV y FC de reposo.
+- Snapshots de VO2max, threshold pace y predicciones.
+
+Se usan listas y tarjetas; no se agrega una librería de gráficos.
+
+### Menú de usuario
+
+En el dashboard, junto al selector 7/28/90:
+
+- Ícono de usuario.
+- Al abrirlo: nickname/email (enlace a `/profile`) y acciones:
+  - Sincronizar.
+  - Abrir COROS.
+  - Salir.
+- Sincronizar ejecuta `POST /sync/manual` y muestra carga/resultado.
+- Abrir COROS usa `rel="noopener noreferrer"`.
+- Salir revoca la sesión y vuelve a `/login`.
+- Los botones sueltos de Sincronizar, Abrir COROS y Salir salen del encabezado.
+- En 360 px el menú se ancla y no se desborda; en móvil puede ser un panel inferior.
+
+### Layout y guard
+
+El layout ya verifica auth. Después de autenticar, consulta el perfil. Si
+`onboarding_required` y la ruta no es `/onboarding`, redirige. Si el perfil está
+completo y el usuario entra a `/onboarding`, redirige al dashboard.
+
+### Privacidad
+
+El perfil es personal. No se expone en endpoints públicos. El email se muestra solo
+al dueño autenticado. No se guardan notas médicas en este cambio.
+
+## Risks / Trade-offs
+
+- **Onboarding obligatorio** → solo se exigen campos mínimos; el resto puede
+  completarse después.
+- **COROS sin email** → se usa el email de auth; no se intenta adivinar.
+- **Importación pisa ediciones** → la importación devuelve un borrador y el usuario
+  confirma.
+- **Zonas sin FC máxima** → quedan vacías y se piden después.
+- **Historial grande** → límite de días y paginación simple.
+- **Menú en móvil** → panel anclado con foco y cierre por teclado.
+- **Sin gráficos** → listas y tarjetas; los gráficos llegan en otro cambio.
+
+## Migration Plan
+
+1. Crear `user_profile`, `body_measurements` y `fitness_snapshots`.
+2. Desplegar API de perfil e importación.
+3. Desplegar onboarding y `/profile`.
+4. Revisar con datos reales de COROS.
+5. Rollback: eliminar las tablas nuevas; el dashboard sigue funcionando sin perfil.
+
+## Open Questions
+
+Ninguna bloqueante. Los gráficos y los objetivos deportivos generales quedan para
+cambios posteriores.
