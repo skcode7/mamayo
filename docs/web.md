@@ -59,7 +59,7 @@ pnpm generate:api
 
 ## Dashboard
 
-- Periodo predeterminado: 28 días.
+- Periodo predeterminado: 7 días.
 - Selector: 7, 28 o 90 días.
 - Primer grupo: actividades, distancia, duración y ritmo promedio.
 - Segundo grupo: próximo workout, sueño promedio, VFC/HRV promedio y distancia de

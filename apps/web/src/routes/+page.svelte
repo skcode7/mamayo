@@ -35,7 +35,7 @@
 
   const PERIODS = [7, 28, 90] as const;
 
-  let days = $state(28);
+  let days = $state(7);
   let summary = $state<DashboardSummary | null>(null);
   let loading = $state(true);
   let error = $state<string | null>(null);
@@ -416,7 +416,6 @@
       <div class="grid gap-6 lg:grid-cols-2">
         <Section
           title="Actividades recientes"
-          subtitle="Las últimas tres, aunque estén fuera del periodo"
           actionLabel="Ver todas"
           actionHref="/activities"
         >
@@ -433,7 +432,6 @@
 
         <Section
           title="Competencias recientes"
-          subtitle="Las últimas tres, aunque estén fuera del periodo"
           actionLabel="Ver todas"
           actionHref="/competitions"
         >

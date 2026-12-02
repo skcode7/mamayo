@@ -54,8 +54,9 @@ src/
 
 ## Dashboard, actividades y competencias
 
-El dashboard muestra el objetivo semanal sobre las tarjetas, dos grupos de cuatro
-métricas, tres actividades recientes y tres competencias recientes. Los enlaces a
+El dashboard abre con el periodo de 7 días y muestra el objetivo semanal sobre las
+tarjetas, dos grupos de cuatro métricas, tres actividades recientes y tres
+competencias recientes. Los enlaces a
 COROS abren en una pestaña nueva; las listas internas navegan a `/activities` y
 `/competitions`. Pulsar el periodo activo vuelve a consultar la API local; no
 sincroniza con COROS. La acción **Sincronizar** ejecuta `POST /sync/manual` y
