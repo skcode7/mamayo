@@ -40,6 +40,7 @@
 - [x] 5.8 Mover **Sincronizar con COROS** junto a **Guardar datos** y el borrador debajo del formulario; verificar 360 px y escritorio.
 - [x] 5.9 Agregar el tab **Predicciones** con 5 km, 10 km, media y maratón; verificar tarjetas en móvil y tabla en escritorio.
 - [x] 5.10 Colorear las zonas de FC y quitar “Actual:” del tab Peso; verificar contraste, colores y sin desbordes.
+- [x] 5.11 Quitar el peso junto al título de Peso y resumir los valores de COROS al sincronizar; verificar con datos reales.
 
 ## 6. Verificación final
 

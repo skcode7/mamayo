@@ -28,7 +28,7 @@ COROS no expone el email; el perfil muestra el email de auth como solo lectura.
 | Tab | Contenido |
 |---|---|
 | Datos | Datos personales editables, condición física y zonas de FC |
-| Peso | Peso actual, historial y medidas de bioimpedancia |
+| Peso | Historial y medidas de bioimpedancia |
 | Sueño-HRV-FC | Grilla de registros diarios con **Ver más** |
 | Predicciones | Tiempos estimados por COROS para 5 km, 10 km, media y maratón |
 
@@ -57,7 +57,8 @@ dato actual, campo por campo:
 
 El usuario puede aceptar un campo o **Aceptar todo**; recién ahí se aplica. Aceptar el
 peso agrega una medición y aceptar la condición física agrega un snapshot. Los datos
-descartados no modifican el perfil.
+descartados no modifican el perfil. El panel también resume lo que COROS reportó
+(nickname, altura y peso) aunque no haya diferencias, para poder verificarlo.
 
 ### Peso y bioimpedancia
 

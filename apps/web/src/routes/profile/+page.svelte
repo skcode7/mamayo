@@ -118,6 +118,17 @@
 
   let hrZones = $derived((profile?.hr_zones ?? []) as unknown as HrZone[]);
   let proposals = $derived(buildProposals(draft, profile, fitness));
+  let corosSummary = $derived(
+    draft
+      ? [
+          draft.nickname ? `nickname ${draft.nickname}` : null,
+          draft.height_cm != null ? formatCm(draft.height_cm) : null,
+          draft.weight_kg != null ? formatWeight(draft.weight_kg) : null
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : ''
+  );
   let predictionSnapshots = $derived(
     fitnessHistory.filter(
       (row) => row.predictions && Object.keys(row.predictions).length > 0
@@ -350,9 +361,18 @@
     notice = null;
     try {
       draft = await importCorosProfile();
-      notice = proposals.length
-        ? 'Revisa los datos de COROS y acepta los que quieras aplicar.'
-        : 'Tu perfil ya está al día con COROS.';
+      if (proposals.length) {
+        notice = 'Revisa los datos de COROS y acepta los que quieras aplicar.';
+      } else {
+        const values = [
+          draft.nickname ? `nickname ${draft.nickname}` : null,
+          draft.height_cm != null ? formatCm(draft.height_cm) : null,
+          draft.weight_kg != null ? formatWeight(draft.weight_kg) : null
+        ].filter(Boolean);
+        notice = values.length
+          ? `COROS no reporta cambios: ${values.join(' · ')}.`
+          : 'Tu perfil ya está al día con COROS.';
+      }
     } catch (cause) {
       error = messageFor(cause);
     } finally {
@@ -665,6 +685,9 @@
               </button>
             </div>
           </div>
+          {#if corosSummary}
+            <p class="mt-1 text-xs text-stone-500">COROS: {corosSummary}</p>
+          {/if}
 
           <ul class="mt-3 divide-y divide-orange-200/70">
             {#each proposals as proposal (proposal.key)}
@@ -771,12 +794,7 @@
       class="mt-4"
     >
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <h2 class="text-base font-semibold text-stone-900">Peso y composición</h2>
-          <span class="rounded-full bg-stone-100 px-3 py-1 text-sm font-medium text-stone-800">
-            {formatWeight(profile?.current_weight_kg)}
-          </span>
-        </div>
+        <h2 class="text-base font-semibold text-stone-900">Peso y composición</h2>
         <button
           type="button"
           onclick={openWeightDialog}

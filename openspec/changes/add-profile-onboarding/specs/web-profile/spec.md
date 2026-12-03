@@ -63,6 +63,7 @@ calculados por COROS.
   datos**
 - **THEN** la web consulta el borrador y lo muestra debajo del formulario, junto al
   dato actual, campo por campo
+- **AND** resume los valores reportados por COROS aunque no haya diferencias
 - **AND** el usuario puede aceptar un campo o **Aceptar todo**
 - **AND** solo los campos aceptados se aplican
 - **AND** los campos descartados no cambian el perfil

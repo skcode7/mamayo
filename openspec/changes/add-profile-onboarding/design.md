@@ -145,7 +145,7 @@ fitness, sueño, HRV y FC de reposo en el rango; los días sin dato quedan vací
     acepta por campo o con **Aceptar todo**.
   - Zonas de FC con color por zona y snapshot de condición física.
 - **Peso**:
-  - Peso actual como valor destacado, sin el prefijo “Actual:”.
+  - Sin resumen de peso junto al título; la última medida encabeza el historial.
   - Acción **+** para abrir el modal de nueva medida.
   - Historial de peso y bioimpedancia: tarjetas de dos columnas en móvil y tabla en
     escritorio.
