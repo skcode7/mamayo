@@ -108,6 +108,10 @@ tests de contrato y un contexto verificable, sin endpoint de generación.
   proveedores nuevos.
 - **Preferencias no configuradas** → la generación futura deberá usar defaults
   explícitos o pedir completarlas.
+- **Soporte de fuerza creada por MCP no confirmado** → probar en la fase 2 si un
+  workout de fuerza creado desde MCP se puede actualizar con `updateWorkoutDetails`,
+  `updateScheduledWorkout` o `updateTrainingPlan`; si no, limitar la escritura a
+  running/ciclismo/trail y usar **Abrir COROS**.
 
 ## Migration Plan
 

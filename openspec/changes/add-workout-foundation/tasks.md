@@ -35,5 +35,6 @@
 ## Workflow follow-up
 
 - Implementar la fase 2: árbol de decisión, prompt, modelo `workout_generation`, endpoint y UI de sugerencia.
+- **Fase 2 — prueba pendiente:** intentar crear un workout de fuerza desde MCP con las herramientas disponibles (`createScheduledWorkout`, `createSingleWorkout` o `scheduleWorkout`) y, si se crea, probar su actualización con `updateWorkoutDetails`, `updateScheduledWorkout` y `updateTrainingPlan`. Registrar si COROS permite crear/actualizar fuerza o si solo se puede desde la app; ajustar la fase 3 según el resultado.
 - Implementar la fase 3: overrides locales y escritura COROS para create/update cuando el deporte y el plan lo permitan.
 - Revisar la limitación de mover/eliminar: MCP no lo soporta; usar **Abrir COROS** cuando corresponda.
