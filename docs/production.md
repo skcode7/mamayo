@@ -1,12 +1,12 @@
 # Despliegue de producción
 
-**Dominios:** `app.carlosencalada.dev` (PWA) y `api.carlosencalada.dev` (API).
+**Dominios:** `fit.carlosencalada.dev` (PWA) y `api.carlosencalada.dev` (API).
 **Callback OAuth:** `https://api.carlosencalada.dev/integrations/coros/callback`.
 
 ## Coolify
 
 1. Registrar el VPS como servidor en Coolify Cloud.
-2. Crear dos subdominios DNS: `app` y `api`.
+2. Crear dos subdominios DNS: `fit` y `api`.
 3. Crear el recurso `api` desde el Dockerfile con base directory `apps/api`.
 4. Exponer el puerto `8000` y asignar `api.carlosencalada.dev`.
 5. Configurar las variables de entorno del recurso.
@@ -14,6 +14,63 @@
 
 PostgreSQL necesita la imagen con `pgvector` (`pgvector/pgvector:pg18`). Si Coolify
 no permite fijar la imagen en su recurso de base de datos, usar un servicio Compose.
+
+## Aplicación web (PWA)
+
+El frontend es una SPA de SvelteKit con `adapter-static` que genera `build/`.
+Se construye y sirve desde un Dockerfile versionado en `apps/web/`; Coolify usa
+el build pack **Dockerfile** para ejecutar `pnpm build` dentro de la imagen y
+Nginx sirve el resultado en el puerto `80`.
+
+### Recurso en Coolify
+
+- **Nombre:** `mamayo-app`
+- **Repositorio:** `skcode7/mamayo:main`
+- **Base directory:** `apps/web`
+- **Dockerfile:** `apps/web/Dockerfile` (ya versionado en el repo)
+- **Puerto:** `80`
+- **Dominio:** `https://fit.carlosencalada.dev`
+- **Build arg:** `PUBLIC_API_URL=https://fitapi.carlosencalada.dev`
+
+El build arg `PUBLIC_API_URL` se inyecta en tiempo de compilación y queda
+expuesto en `build/_app/env.js`; no contiene secretos ni credenciales de la API.
+
+### Build local de prueba
+
+```bash
+docker build \
+  --build-arg PUBLIC_API_URL=https://fitapi.carlosencalada.dev \
+  -f apps/web/Dockerfile apps/web \
+  -t mamayo-web:test
+```
+
+### Rutas que debe responder
+
+| Ruta | Comportamiento esperado |
+|---|---|
+| `/` | Shell de la PWA (index.html) |
+| `/login` | Shell de la PWA, router cliente-side muestra `/login` |
+| `/activities` | Shell de la PWA, router cliente-side muestra `/activities` |
+| `/sw.js` | Service worker, `Cache-Control: no-cache` |
+| `/manifest.webmanifest` | Manifest de la PWA, `Cache-Control: no-cache` |
+| `/_app/env.js` | Configuración pública de la API, `Cache-Control: no-cache` |
+| `/recurso-inexistente.ext` | `404` (no devuelve `index.html`) |
+
+### Migración del recurso web
+
+1. Desplegar `mamayo-web-runtime` (o el recurso Dockerfile existente) con un
+   dominio temporal de Coolify y el build arg de producción.
+2. Validar las rutas de la tabla anterior y confirmar `404` para assets
+   inexistentes.
+3. Mover `fit.carlosencalada.dev` al recurso validado.
+4. Renombrar el recurso a `mamayo-app`.
+5. Retirar cualquier recurso web estático o temporal de Mamayo que no sea
+   `mamayo-app`; verificar con `coolify app list` que no queden duplicados.
+
+Si la validación falla antes de mover el dominio, conservar `fit.carlosencalada.dev`
+en el recurso actual, corregir el build y volver a probar. Si falla después del
+cambio de dominio, revertir el dominio al recurso anterior y redeplegar el
+recurso que pasó la validación.
 
 ## Variables de producción
 
