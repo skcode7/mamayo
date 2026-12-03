@@ -93,6 +93,10 @@ precachea el shell. El dashboard pide los datos a la API en cada consulta; si no
 red, muestra un aviso y el shell sigue disponible. No se cachean respuestas de la
 API.
 
+Los iconos salen de `static/brand/zancada/`. El favicon, apple-touch y la PWA usan la
+variante clara; el menú de usuario usa la oscura. `out/identidad-visual/` es la fuente
+local y no se versiona.
+
 El service worker solo se registra en build de producción. Para probar la
 instalación:
 

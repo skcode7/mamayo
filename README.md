@@ -370,10 +370,14 @@ ignorados por Git.
 | PostgreSQL | [Best Practices](https://www.skills.sh/mindrally/skills/postgresql-best-practices) · [Database Engineering](https://www.skills.sh/manutej/luxor-claude-marketplace/postgresql-database-engineering) · [Table Design](https://www.skills.sh/wshobson/agents/postgresql-table-design) |
 | Python / FastAPI | [Design Patterns](https://www.skills.sh/wshobson/agents/python-design-patterns) · [FastAPI](https://www.skills.sh/mindrally/skills/fastapi-python) · [Modern Python](https://www.skills.sh/trailofbits/skills/modern-python) · [Python Pro](https://www.skills.sh/jeffallan/claude-skills/python-pro) · [Awesome LLM Apps](https://www.skills.sh/shubhamsaboo/awesome-llm-apps/python-expert) |
 | Svelte / Tailwind | [SvelteKit Structure](https://www.skills.sh/spences10/svelte-skills-kit/sveltekit-structure) · [Svelte 5](https://www.skills.sh/ejirocodes/agent-skills/svelte5-best-practices) · [Tailwind](https://www.skills.sh/giuseppe-trisciuoglio/developer-kit/tailwind-css-patterns) |
+| Marca / SVG | [Diseñador de logos SVG](.opencode/skills/svg-logo-designer/SKILL.md) |
 | Git | [Conventional Commits](https://github.com/gabrielkoerich/skills/blob/main/conventional-commits/SKILL.md) |
 
 Las skills de PostgreSQL, FastAPI, Svelte y Tailwind deben evaluarse y adaptarse
-antes de adoptarlas como convención del repo.
+antes de adoptarlas como convención del repo. La skill de identidad visual ya
+está adaptada en `.opencode/skills/svg-logo-designer/`. La marca zancada vive
+versionada en `apps/web/static/brand/zancada/`; `out/identidad-visual/` es la fuente
+local y no se versiona.
 
 ## Despliegue
 

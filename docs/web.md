@@ -183,7 +183,12 @@ La grabación real y el coach quedan para cambios del Hito 3.
 ## PWA
 
 El service worker precarga el shell y los assets estáticos. El manifest incluye
-iconos de 192 y 512 px. Para probar la instalación:
+iconos de 192, 512 y maskable de 512 px. La identidad visual usa el set `01-zancada`
+versionado en `apps/web/static/brand/zancada/`: el favicon, apple-touch y la PWA usan
+la variante clara; el menú de usuario usa la oscura. `out/identidad-visual/` es la
+fuente local de trabajo y no se versiona.
+
+Para probar la instalación:
 
 1. Abrir `http://localhost:5173` en Chrome.
 2. Usar el ícono de instalar de la barra de direcciones.
