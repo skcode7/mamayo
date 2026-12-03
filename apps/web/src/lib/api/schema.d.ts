@@ -2547,7 +2547,9 @@ export interface operations {
     };
     manual_sync_sync_manual_post: {
         parameters: {
-            query?: never;
+            query?: {
+                days?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2561,6 +2563,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ManualSyncRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

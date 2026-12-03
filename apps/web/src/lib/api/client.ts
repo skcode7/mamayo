@@ -33,6 +33,9 @@ export type FitnessRead = components['schemas']['FitnessRead'];
 export type ApplyImportRequest = components['schemas']['ApplyImportRequest'];
 export type HealthPage = components['schemas']['HealthPageRead'];
 
+export const DEFAULT_MANUAL_SYNC_DAYS = 5;
+export const DEFAULT_INITIAL_SYNC_DAYS = 20;
+
 export const apiBaseUrl = (
   env.PUBLIC_API_URL || 'http://localhost:8000'
 ).replace(/\/$/, '');
@@ -545,8 +548,12 @@ export async function syncActivities(
   return data;
 }
 
-export async function syncAll(): Promise<ManualSyncResult> {
-  const { data, error, response } = await client.POST('/sync/manual');
+export async function syncAll(
+  days = DEFAULT_MANUAL_SYNC_DAYS
+): Promise<ManualSyncResult> {
+  const { data, error, response } = await client.POST('/sync/manual', {
+    params: { query: { days } }
+  });
 
   if (!response.ok) {
     throw new ApiError(

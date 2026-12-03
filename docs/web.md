@@ -86,8 +86,10 @@ Ver [`docs/auth.md`](auth.md) y [`docs/profile.md`](profile.md).
 - Los valores nulos se muestran con `—`, no como cero.
 - Pulsar el periodo activo vuelve a consultar el resumen local; no sincroniza con
   COROS.
-- **Sincronizar**, dentro del menú de usuario, ejecuta `POST /sync/manual`, actualiza
-  actividades, salud y planes y recarga el resumen. Muestra el resultado por ámbito.
+- **Sincronizar**, dentro del menú de usuario, ejecuta `POST /sync/manual?days=5`,
+  actualiza actividades, salud y planes y recarga el resumen. Muestra el resultado por
+  ámbito. La primera sincronización del onboarding usa los días elegidos, 20 por
+  defecto.
 - El menú también abre COROS y cierra sesión. El selector de periodo queda en el
   encabezado.
 - El próximo workout excluye sesiones `Completed`; si la de hoy ya se hizo, muestra la

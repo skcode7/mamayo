@@ -11,7 +11,14 @@ Después del login, si el perfil no está completo, la PWA abre `/onboarding`:
 2. Confirmar nickname, altura, nacimiento, género, zona horaria y unidades.
 3. Registrar peso, FC máxima y FC de reposo.
 4. Definir el objetivo semanal de running.
-5. Guardar y volver al dashboard.
+5. Elegir los días de la primera sincronización, con **20** por defecto.
+6. Guardar, ejecutar la sincronización total y volver al dashboard.
+
+Los días iniciales se usan solo en esa primera llamada y no se guardan. Si la
+sincronización falla, el perfil queda completo y se puede reintentar o continuar al
+dashboard. Las sincronizaciones manuales posteriores usan **5** días de lookback.
+Estos defaults viven en constantes; moverlos a una tabla de parámetros queda para un
+cambio posterior.
 
 La importación usa:
 

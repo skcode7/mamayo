@@ -59,9 +59,9 @@ tarjetas, dos grupos de cuatro métricas, tres actividades recientes y tres
 competencias recientes. Los enlaces a
 COROS abren en una pestaña nueva; las listas internas navegan a `/activities` y
 `/competitions`. Pulsar el periodo activo vuelve a consultar la API local; no
-sincroniza con COROS. La acción **Sincronizar** ejecuta `POST /sync/manual` y
-actualiza actividades, salud y planes. El próximo workout excluye sesiones
-completadas.
+sincroniza con COROS. La acción **Sincronizar** ejecuta `POST /sync/manual?days=5` y
+actualiza actividades, salud y planes. La primera sincronización del onboarding usa
+los días elegidos, 20 por defecto. El próximo workout excluye sesiones completadas.
 
 El widget de objetivo semanal muestra acumulado, objetivo, porcentaje, barra y semana
 anterior. “Definir objetivo” abre un formulario en kilómetros y guarda en metros vía

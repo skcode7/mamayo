@@ -9,6 +9,8 @@ from ..sports.sync import SyncService
 from ..time import utcnow
 from .schemas import ManualScopeRead, ManualSyncRead
 
+DEFAULT_MANUAL_SYNC_DAYS = 5
+
 
 class ManualSyncService:
     def __init__(
@@ -21,13 +23,13 @@ class ManualSyncService:
         self.health = health
         self.plans = plans
 
-    async def run(self) -> ManualSyncRead:
+    async def run(self, days: int = DEFAULT_MANUAL_SYNC_DAYS) -> ManualSyncRead:
         today = utcnow().date()
         actions = {
             "activities": lambda: self.activities.sync_activities(
-                days=7, include_fit=True
+                days=days, include_fit=True
             ),
-            "health": lambda: self.health.sync_health(days=7),
+            "health": lambda: self.health.sync_health(days=days),
             "plans": lambda: self.plans.sync_plans(
                 start_date=today,
                 end_date=today + timedelta(days=14),

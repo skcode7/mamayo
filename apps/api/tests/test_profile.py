@@ -111,6 +111,7 @@ def test_compute_hr_zones() -> None:
 
 
 def test_profile_onboarding_import_and_update(session, settings) -> None:
+    today = local_date("America/Guayaquil")
     current = settings.model_copy(update={"auth_email": "owner@example.com"})
     service = ProfileService(session, current, FakeSource())
 
@@ -152,7 +153,7 @@ def test_profile_onboarding_import_and_update(session, settings) -> None:
 
     weight = service.add_weight(
         WeightCreate(
-            measured_on=date(2026, 12, 2),
+            measured_on=today,
             weight_kg=74.5,
             body_fat_pct=18.4,
             muscle_mass_kg=58.1,
@@ -182,7 +183,7 @@ def test_profile_onboarding_import_and_update(session, settings) -> None:
 
     session.add(
         HealthDaily(
-            date=date(2026, 12, 2),
+            date=today,
             sleep_total_minutes=420,
             hrv_avg_ms=55,
             resting_hr=50,
@@ -201,6 +202,7 @@ def test_profile_onboarding_import_and_update(session, settings) -> None:
 
 
 def test_profile_api(client) -> None:
+    today = local_date("America/Guayaquil")
     initial = client.get("/profile")
     assert initial.status_code == 200
     assert initial.json()["onboarding_required"] is True
@@ -225,7 +227,7 @@ def test_profile_api(client) -> None:
     weight = client.post(
         "/profile/weight",
         json={
-            "measured_on": "2026-12-02",
+            "measured_on": today.isoformat(),
             "weight_kg": 74.5,
             "body_fat_pct": 18.4,
             "muscle_mass_kg": 58.1,

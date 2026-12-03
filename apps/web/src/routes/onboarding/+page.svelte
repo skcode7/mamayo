@@ -4,9 +4,11 @@
 
   import {
     ApiError,
+    DEFAULT_INITIAL_SYNC_DAYS,
     completeOnboarding,
     fetchProfile,
     importCorosProfile,
+    syncAll,
     type FitnessInput,
     type OnboardingRequest
   } from '$lib/api/client';
@@ -16,6 +18,11 @@
   let importing = $state(false);
   let error = $state<string | null>(null);
   let notice = $state<string | null>(null);
+  let profileSaved = $state(false);
+  let syncing = $state(false);
+  let syncError = $state<string | null>(null);
+  let syncStatus = $state<string | null>(null);
+  let initialSyncDays = $state(String(DEFAULT_INITIAL_SYNC_DAYS));
   let email = $state<string | null>(null);
   let nickname = $state('');
   let heightCm = $state('');
@@ -35,6 +42,11 @@
     return cause instanceof ApiError
       ? cause.message
       : 'No se pudo conectar con la API.';
+  }
+
+  function parseSyncDays(): number | null {
+    const value = Number(initialSyncDays);
+    return Number.isInteger(value) && value >= 1 && value <= 90 ? value : null;
   }
 
   function zonePreview(max: number) {
@@ -100,8 +112,34 @@
     }
   }
 
+  async function runInitialSync(
+    days = parseSyncDays() ?? DEFAULT_INITIAL_SYNC_DAYS
+  ) {
+    if (syncing) return;
+    syncing = true;
+    syncError = null;
+    syncStatus = null;
+    try {
+      const result = await syncAll(days);
+      if (result.status === 'completed') {
+        await goto('/', { replaceState: true });
+        return;
+      }
+      syncStatus =
+        result.status === 'partial'
+          ? 'Sincronización parcial: algunos ámbitos no se actualizaron.'
+          : 'La sincronización no se completó.';
+      syncError =
+        'El perfil quedó guardado. Puedes reintentar o continuar al dashboard.';
+    } catch (cause) {
+      syncError = `El perfil quedó guardado, pero la sincronización falló: ${messageFor(cause)}`;
+    } finally {
+      syncing = false;
+    }
+  }
+
   async function submit() {
-    if (busy) return;
+    if (busy || profileSaved) return;
     error = null;
     notice = null;
     const weight = Number(weightKg.replace(',', '.'));
@@ -111,6 +149,11 @@
     }
     if (!Number.isFinite(weight) || weight <= 0) {
       error = 'Ingresa un peso mayor que cero.';
+      return;
+    }
+    const syncDays = parseSyncDays();
+    if (syncDays == null) {
+      error = 'Elige entre 1 y 90 días para la primera sincronización.';
       return;
     }
     const goal = Number(goalKm.replace(',', '.'));
@@ -131,7 +174,9 @@
     busy = true;
     try {
       await completeOnboarding(body);
-      await goto('/', { replaceState: true });
+      profileSaved = true;
+      busy = false;
+      await runInitialSync(syncDays);
     } catch (cause) {
       error = messageFor(cause);
     } finally {
@@ -162,13 +207,62 @@
   {#if loading}
     <p class="mt-6 text-sm text-stone-500">Cargando perfil…</p>
   {:else}
-    <form
-      class="mt-6 space-y-5"
-      onsubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
+    {#if profileSaved}
+      <section class="mt-6 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-orange-600">
+          Perfil guardado
+        </p>
+        <h2 class="mt-1 text-lg font-semibold text-stone-900">
+          Primera sincronización
+        </h2>
+        <p class="mt-2 text-sm text-stone-500">
+          Trayendo los últimos {initialSyncDays} días de COROS. Esto puede tardar unos
+          minutos.
+        </p>
+
+        {#if syncing}
+          <p role="status" class="mt-4 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-700">
+            Sincronizando actividades, salud y planes…
+          </p>
+        {/if}
+        {#if syncStatus}
+          <p class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            {syncStatus}
+          </p>
+        {/if}
+        {#if syncError}
+          <p role="alert" class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+            {syncError}
+          </p>
+        {/if}
+
+        {#if !syncing}
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onclick={() => void runInitialSync()}
+              class="rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-800"
+            >
+              Reintentar sincronización
+            </button>
+            <button
+              type="button"
+              onclick={() => void goto('/', { replaceState: true })}
+              class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
+            >
+              Continuar al dashboard
+            </button>
+          </div>
+        {/if}
+      </section>
+    {:else}
+      <form
+        class="mt-6 space-y-5"
+        onsubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
       <section class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -304,6 +398,28 @@
         </label>
       </section>
 
+      <section class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+        <h2 class="text-base font-semibold text-stone-900">
+          Primera sincronización
+        </h2>
+        <p class="mt-1 text-sm text-stone-500">
+          Cuántos días hacia atrás quieres traer de COROS. Las sincronizaciones
+          manuales posteriores usan 5 días.
+        </p>
+        <label class="mt-3 block text-sm font-medium text-stone-700">
+          Días a sincronizar
+          <input
+            type="number"
+            min="1"
+            max="90"
+            bind:value={initialSyncDays}
+            inputmode="numeric"
+            disabled={busy}
+            class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500 disabled:bg-stone-50"
+          />
+        </label>
+      </section>
+
       {#if error}
         <p role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
           {error}
@@ -320,8 +436,9 @@
         disabled={busy}
         class="w-full rounded-xl bg-stone-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {busy ? 'Guardando…' : 'Guardar y continuar'}
+        {busy ? 'Guardando…' : 'Guardar y sincronizar'}
       </button>
-    </form>
+      </form>
+    {/if}
   {/if}
 </div>

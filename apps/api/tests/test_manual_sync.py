@@ -33,8 +33,10 @@ def run(scope: str, status: str = "completed") -> SyncRun:
 class FakeActivities:
     def __init__(self, error: Exception | None = None) -> None:
         self.error = error
+        self.days: int | None = None
 
     async def sync_activities(self, *, days: int, include_fit: bool) -> SyncRun:
+        self.days = days
         if self.error:
             raise self.error
         return run("activities")
@@ -43,8 +45,10 @@ class FakeActivities:
 class FakeHealth:
     def __init__(self, error: Exception | None = None) -> None:
         self.error = error
+        self.days: int | None = None
 
     async def sync_health(self, *, days: int) -> SyncRun:
+        self.days = days
         if self.error:
             raise self.error
         return run("health")
@@ -53,15 +57,22 @@ class FakeHealth:
 class FakePlans:
     def __init__(self, error: Exception | None = None) -> None:
         self.error = error
+        self.start_date = None
+        self.end_date = None
 
     async def sync_plans(self, *, start_date, end_date) -> SyncRun:
+        self.start_date = start_date
+        self.end_date = end_date
         if self.error:
             raise self.error
         return run("plans")
 
 
 def test_manual_sync_completes_all_scopes() -> None:
-    service = ManualSyncService(FakeActivities(), FakeHealth(), FakePlans())
+    activities = FakeActivities()
+    health = FakeHealth()
+    plans = FakePlans()
+    service = ManualSyncService(activities, health, plans)
 
     result = asyncio.run(service.run())
 
@@ -69,6 +80,21 @@ def test_manual_sync_completes_all_scopes() -> None:
     assert set(result.scopes) == {"activities", "health", "plans"}
     assert all(scope.status == "completed" for scope in result.scopes.values())
     assert result.scopes["activities"].run is not None
+    assert activities.days == 5
+    assert health.days == 5
+    assert (plans.end_date - plans.start_date).days == 14
+
+
+def test_manual_sync_accepts_custom_lookback() -> None:
+    activities = FakeActivities()
+    health = FakeHealth()
+    service = ManualSyncService(activities, health, FakePlans())
+
+    result = asyncio.run(service.run(days=20))
+
+    assert result.status == "completed"
+    assert activities.days == 20
+    assert health.days == 20
 
 
 def test_manual_sync_partial_when_one_scope_fails() -> None:
@@ -99,7 +125,11 @@ def test_manual_sync_failed_when_all_scopes_fail() -> None:
 
 
 class FakeManualService:
-    async def run(self) -> ManualSyncRead:
+    def __init__(self) -> None:
+        self.days: int | None = None
+
+    async def run(self, days: int = 5) -> ManualSyncRead:
+        self.days = days
         return ManualSyncRead(
             status="completed",
             scopes={
@@ -111,11 +141,20 @@ class FakeManualService:
 
 
 def test_manual_sync_router(app, client) -> None:
-    app.dependency_overrides[get_manual_sync_service] = lambda: FakeManualService()
+    fake = FakeManualService()
+    app.dependency_overrides[get_manual_sync_service] = lambda: fake
     try:
         response = client.post("/sync/manual")
         assert response.status_code == 200
         assert response.json()["status"] == "completed"
         assert set(response.json()["scopes"]) == {"activities", "health", "plans"}
+        assert fake.days == 5
+
+        response = client.post("/sync/manual?days=20")
+        assert response.status_code == 200
+        assert fake.days == 20
+
+        assert client.post("/sync/manual?days=0").status_code == 422
+        assert client.post("/sync/manual?days=91").status_code == 422
     finally:
         app.dependency_overrides.clear()

@@ -210,7 +210,7 @@ La API expone el ciclo OAuth de producción:
 | `GET /integrations/coros/status` | Indica `connected`, `needs_reauth` y vencimiento |
 | `DELETE /integrations/coros` | Desconecta y borra tokens y cliente |
 | `POST /integrations/coros/sync?days=7` | Importa actividades y descarga FIT |
-| `POST /sync/manual` | Sincroniza actividades, salud y planes |
+| `POST /sync/manual?days=5` | Sincroniza actividades, salud y planes; 5 días por defecto |
 | `POST /integrations/coros/sync/health?days=7` | Importa salud, sueño, HRV, FC, estrés y recuperación |
 | `GET /activities` | Historial paginado de actividades |
 | `GET/PATCH/DELETE /activities/{id}` | Detalle, edición y borrado lógico |
@@ -237,6 +237,10 @@ La API expone el ciclo OAuth de producción:
 | `GET /goals/weekly-running` | Objetivo semanal de running y progreso |
 | `PUT /goals/weekly-running` | Define o cambia el objetivo semanal |
 
+La sincronización manual usa 5 días de lookback para actividades y salud; la primera
+carga del onboarding usa los días elegidos (20 por defecto). Planes mantiene el rango
+de hoy a +14 días.
+
 La sincronización de actividades guarda el payload crudo de COROS y los FIT en S3
 (`coros/fit/{sport_type}/{external_id}.fit`). También parsea el FIT en métricas
 agregadas y consulta `getActivityDetail` para esfuerzo percibido, carga y TE. La cuota
@@ -244,7 +248,7 @@ de COROS es de 50 archivos por 24 horas; si se agota, las actividades se conserv
 el FIT queda pendiente. Ver [`docs/fit-metrics.md`](docs/fit-metrics.md).
 
 ```bash
-curl -X POST "http://localhost:8000/sync/manual"
+curl -X POST "http://localhost:8000/sync/manual?days=5"
 curl -X POST "http://localhost:8000/integrations/coros/sync?days=7"
 curl "http://localhost:8000/activities?limit=20"
 curl "http://localhost:8000/activities/1/fit"
