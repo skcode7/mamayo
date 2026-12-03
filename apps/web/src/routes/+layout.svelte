@@ -57,6 +57,24 @@
         console.warn('No se pudo registrar el service worker', error);
       });
     }
+
+    if (dev && 'serviceWorker' in navigator) {
+      void navigator.serviceWorker
+        .getRegistrations()
+        .then(async (registrations) => {
+          if (!registrations.length) return;
+          await Promise.all(
+            registrations.map((registration) => registration.unregister())
+          );
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((key) => caches.delete(key)));
+          }
+        })
+        .catch(() => {
+          // El modo desarrollo no depende del service worker.
+        });
+    }
   });
 </script>
 
