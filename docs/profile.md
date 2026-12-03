@@ -131,6 +131,10 @@ color por zona: azul, cian, verde, naranja y rojo, de Z1 a Z5.
 - Condición física en `fitness_snapshots`.
 - Sueño, HRV y FC de reposo desde `health_daily`.
 
+Las fechas de nuevas mediciones y snapshots se calculan con la zona horaria del perfil
+(`America/Guayaquil` por defecto), no con la fecha UTC. Los timestamps de creación siguen
+guardándose en UTC.
+
 ## Menú de usuario
 
 El dashboard muestra un ícono junto al selector 7/28/90. El menú incluye:

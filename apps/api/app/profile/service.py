@@ -11,7 +11,7 @@ from ..goals.repository import WeeklyGoalRepository
 from ..goals.service import week_start
 from ..models import HealthDaily, UserProfile
 from ..sports.coros import CorosMCPDataSource
-from ..time import utcnow
+from ..time import local_date, utcnow
 from .coros import parse_fitness_assessment, parse_user_info
 from .repository import (
     BodyMeasurementRepository,
@@ -87,6 +87,9 @@ class ProfileService:
         row = self.auth.get()
         return row.owner_email if row is not None else None
 
+    def _today(self, timezone: str | None) -> date:
+        return local_date(timezone, utcnow())
+
     def get(self) -> ProfileRead:
         row = self.profiles.get()
         latest = self.weights.latest()
@@ -136,15 +139,16 @@ class ProfileService:
         values = {key: value for key, value in values.items() if value is not None}
         if values:
             self.profiles.save(values)
+        today = self._today(row.timezone)
         if payload.weight_kg is not None:
             self.weights.add(
-                measured_on=utcnow().date(),
+                measured_on=today,
                 weight_kg=float(payload.weight_kg),
                 body_fat_pct=None,
                 notes="COROS",
             )
         if payload.fitness is not None:
-            self._save_fitness(payload.fitness)
+            self._save_fitness(payload.fitness, today)
         return self.get()
 
     async def onboarding(self, payload: OnboardingRequest) -> ProfileRead:
@@ -172,7 +176,7 @@ class ProfileService:
         if values.get("max_hr") and not values.get("hr_zones"):
             values["hr_zones"] = compute_hr_zones(int(values["max_hr"]))
         saved = self.profiles.save(values, complete=True)
-        today = utcnow().date()
+        today = self._today(values.get("timezone"))
         self.weights.add(
             measured_on=today,
             weight_kg=float(weight),
@@ -181,7 +185,8 @@ class ProfileService:
         )
         if fitness:
             self._save_fitness(
-                FitnessInput(**fitness) if isinstance(fitness, dict) else fitness
+                FitnessInput(**fitness) if isinstance(fitness, dict) else fitness,
+                today,
             )
         if goal:
             self.goals.upsert(week_start(today), int(goal))
@@ -223,7 +228,8 @@ class ProfileService:
         )
 
     def history(self, days: int) -> HistoryRead:
-        today = utcnow().date()
+        row = self.profiles.get()
+        today = self._today(row.timezone if row else None)
         start = today - timedelta(days=days - 1)
         health = self.session.scalars(
             select(HealthDaily)
@@ -286,9 +292,9 @@ class ProfileService:
             has_more=offset + len(rows) < total,
         )
 
-    def _save_fitness(self, fitness: FitnessInput) -> None:
+    def _save_fitness(self, fitness: FitnessInput, captured_on: date) -> None:
         self.fitness.add(
-            captured_on=utcnow().date(),
+            captured_on=captured_on,
             vo2max=fitness.vo2max,
             running_level=fitness.running_level,
             threshold_pace_seconds_per_km=fitness.threshold_pace_seconds_per_km,

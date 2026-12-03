@@ -97,6 +97,13 @@ metabólica y proteína. El perfil SHALL usar la última medición como peso act
 - **WHEN** el peso es cero o negativo
 - **THEN** la API responde `422`
 
+#### Scenario: Fecha local
+
+- **WHEN** se registra un peso o snapshot desde COROS
+- **THEN** la fecha se calcula con la zona horaria del perfil
+- **AND** una sincronización nocturna en Guayaquil no se guarda con el día UTC
+  siguiente
+
 ### Requirement: Condición física e historial
 
 La API SHALL guardar snapshots de VO2max, threshold pace y predicciones, y SHALL

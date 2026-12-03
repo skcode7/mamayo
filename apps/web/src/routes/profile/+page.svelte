@@ -727,22 +727,22 @@
           <h3 class="text-sm font-semibold text-stone-900">Condición física</h3>
           {#if fitness}
             <p class="mt-1 text-sm text-stone-500">Último registro de COROS</p>
-            <dl class="mt-3 grid grid-cols-2 gap-3">
+            <dl class="mt-3 grid grid-cols-3 gap-2">
               <div>
-                <dt class="text-xs text-stone-500">VO2max</dt>
-                <dd class="tabular text-lg font-semibold text-stone-900">
+                <dt class="text-[11px] text-stone-500">VO2max</dt>
+                <dd class="tabular text-base font-semibold text-stone-900 sm:text-lg">
                   {formatMetric(fitness.vo2max, '')}
                 </dd>
               </div>
               <div>
-                <dt class="text-xs text-stone-500">Threshold</dt>
-                <dd class="tabular text-lg font-semibold text-stone-900">
+                <dt class="text-[11px] text-stone-500">Threshold</dt>
+                <dd class="tabular text-base font-semibold text-stone-900 sm:text-lg">
                   {formatPace(fitness.threshold_pace_seconds_per_km)}
                 </dd>
               </div>
               <div>
-                <dt class="text-xs text-stone-500">Nivel de running</dt>
-                <dd class="tabular text-lg font-semibold text-stone-900">
+                <dt class="text-[11px] text-stone-500">Nivel</dt>
+                <dd class="tabular text-base font-semibold text-stone-900 sm:text-lg">
                   {formatMetric(fitness.running_level, '')}
                 </dd>
               </div>

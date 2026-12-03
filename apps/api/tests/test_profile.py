@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import date
+from datetime import UTC, date, datetime
 
 from app.models import HealthDaily
 from app.profile.coros import parse_fitness_assessment, parse_user_info
@@ -13,6 +13,7 @@ from app.profile.schemas import (
     WeightCreate,
 )
 from app.profile.service import ProfileService, compute_hr_zones
+from app.time import local_date
 
 USER_INFO = """User Profile Information
 ========================
@@ -58,6 +59,45 @@ def test_parse_coros_profile() -> None:
     assert fitness["running_level"] == 73
     assert fitness["threshold_pace_seconds_per_km"] == 312
     assert fitness["predictions"]["five_k"] == 1497
+
+
+def test_local_date_uses_profile_timezone() -> None:
+    fixed = datetime(2026, 12, 3, 0, 26, tzinfo=UTC)
+
+    assert local_date("America/Guayaquil", fixed) == date(2026, 12, 2)
+    assert local_date("Zona/Invalida", fixed) == date(2026, 12, 2)
+
+
+def test_profile_dates_use_local_timezone(session, settings, monkeypatch) -> None:
+    fixed = datetime(2026, 12, 3, 0, 26, tzinfo=UTC)
+    monkeypatch.setattr("app.profile.service.utcnow", lambda: fixed)
+    service = ProfileService(session, settings, FakeSource())
+
+    asyncio.run(
+        service.onboarding(
+            OnboardingRequest(
+                nickname="karlos",
+                height_cm=168,
+                birth_date=date(1984, 3, 9),
+                gender="male",
+                timezone="America/Guayaquil",
+                units="metric",
+                weight_kg=75.2,
+                fitness=FitnessInput(vo2max=42),
+            )
+        )
+    )
+    assert service.weights.latest().measured_on == date(2026, 12, 2)
+    assert service.fitness.list()[0].captured_on == date(2026, 12, 2)
+
+    service.apply_import(
+        ApplyImportRequest(
+            weight_kg=74.0,
+            fitness=FitnessInput(vo2max=43),
+        )
+    )
+    assert service.weights.latest().measured_on == date(2026, 12, 2)
+    assert service.fitness.list()[0].captured_on == date(2026, 12, 2)
 
 
 def test_compute_hr_zones() -> None:
