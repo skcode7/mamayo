@@ -178,13 +178,13 @@ resaltarse en rojo cuando sea menor a 7 horas y la VFC/HRV cuando sea menor a 50
 
 ### Requirement: Atajos a COROS
 
-La interfaz SHALL ofrecer atajos al dashboard y al calendario de COROS. Los atajos
-SHALL abrir en una pestaña nueva con `rel="noopener noreferrer"` y no SHALL requerir
-una sesión propia de la plataforma.
+La interfaz SHALL ofrecer atajos al dashboard y al calendario de COROS desde el menú
+de usuario o desde las tarjetas correspondientes. Los atajos SHALL abrir en una
+pestaña nueva con `rel="noopener noreferrer"`.
 
 #### Scenario: Dashboard de COROS
 
-- **WHEN** el usuario activa el botón de COROS en el encabezado
+- **WHEN** el usuario activa “Abrir COROS” en el menú de usuario
 - **THEN** se abre `https://t.coros.com/admin/views/dash-board` en una pestaña nueva
 
 #### Scenario: Calendario de COROS
