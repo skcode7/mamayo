@@ -8,5 +8,5 @@
 
 ## 2. Migración y despliegue en Coolify
 
-- [ ] 2.1 Configurar y desplegar el recurso Dockerfile existente desde `skcode7/mamayo:main`, con base `/apps/web`, `PUBLIC_API_URL=https://fitapi.carlosencalada.dev` como build arg y dominio temporal; verificar las rutas cliente y recursos PWA antes de mover el dominio público.
-- [ ] 2.2 Mover `fit.carlosencalada.dev` al recurso validado, dejar el nombre final `mamayo-app` y retirar el recurso web estático anterior; verificar con `coolify app list` que no quede otro recurso web de Mamayo ni uno llamado `mamayo-web-runtime`, y con HTTPS que `/`, `/login` y `/activities` respondan correctamente.
+- [x] 2.1 Configurar y desplegar el recurso Dockerfile existente desde `skcode7/mamayo:main`, con base `/apps/web`, `PUBLIC_API_URL=https://fitapi.carlosencalada.dev` como build arg y dominio temporal; verificar las rutas cliente y recursos PWA antes de mover el dominio público.
+- [x] 2.2 Mover `fit.carlosencalada.dev` al recurso validado, dejar el nombre final `mamayo-app` y retirar el recurso web estático anterior; verificar con `coolify app list` que no quede otro recurso web de Mamayo ni uno llamado `mamayo-web-runtime`, y con HTTPS que `/`, `/login` y `/activities` respondan correctamente.
