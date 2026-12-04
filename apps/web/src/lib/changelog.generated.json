@@ -1,0 +1,218 @@
+{
+  "schemaVersion": 1,
+  "versions": [
+    {
+      "version": "0.7.0",
+      "date": "2026-12-04",
+      "sections": [
+        {
+          "kind": "added",
+          "items": [
+            {
+              "text": "Notas de actividad con tipo intención o retroalimentación, separadas en el prompt de análisis",
+              "change": "add-analysis-inputs"
+            },
+            {
+              "text": "Detalle de ejercicios de fuerza con retroalimentación por ejercicio y campo de retroalimentación de la sesión",
+              "change": "add-analysis-inputs"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.6.0",
+      "date": "2026-12-04",
+      "sections": [
+        {
+          "kind": "added",
+          "items": [
+            {
+              "text": "Historial de cambios versionado en `CHANGELOG.md`, con las versiones anteriores reconstruidas desde los changes archivados",
+              "change": "add-changelog"
+            },
+            {
+              "text": "Generación del JSON que consume la PWA y comandos para regenerarlo y verificarlo",
+              "change": "add-changelog"
+            },
+            {
+              "text": "Vista `/novedades` con el historial completo y entrada **Novedades** en el menú de usuario, con indicador de versión no leída",
+              "change": "add-changelog"
+            }
+          ]
+        },
+        {
+          "kind": "changed",
+          "items": [
+            {
+              "text": "`docs/changelog.md` pasa a `docs/coros-changelog-watch.md` para distinguirlo del historial del producto",
+              "change": "add-changelog"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.5.0",
+      "date": "2026-12-04",
+      "sections": [
+        {
+          "kind": "added",
+          "items": [
+            {
+              "text": "Identidad visual zancada en favicon, iconos de la PWA y menú de usuario",
+              "change": "add-zancada-brand"
+            },
+            {
+              "text": "Imagen de Docker y configuración de Nginx para publicar la PWA en producción",
+              "change": "web-production-deployment"
+            }
+          ]
+        },
+        {
+          "kind": "changed",
+          "items": [
+            {
+              "text": "La sincronización manual acepta días de lookback y el onboarding elige los días de la primera carga, con 20 días por defecto",
+              "change": "add-initial-sync-days"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.4.0",
+      "date": "2026-12-02",
+      "sections": [
+        {
+          "kind": "added",
+          "items": [
+            {
+              "text": "Autenticación por OTP con NoPass.me, sesión de 30 días y protección de los endpoints",
+              "change": "add-otp-auth"
+            },
+            {
+              "text": "Perfil único con onboarding, historial de peso, zonas de FC y datos importados desde COROS",
+              "change": "add-profile-onboarding"
+            },
+            {
+              "text": "Sincronización manual completa de actividades, salud y planes desde el dashboard",
+              "change": "add-manual-sync"
+            },
+            {
+              "text": "Acción **Sincronizar** en el listado de actividades, con resultado por ámbito",
+              "change": "add-activity-sync-button"
+            }
+          ]
+        },
+        {
+          "kind": "changed",
+          "items": [
+            {
+              "text": "El dashboard usa 7 días por defecto y quita los subtítulos redundantes de las listas",
+              "change": "adjust-dashboard-defaults"
+            },
+            {
+              "text": "El análisis de actividades incluye métricas FIT por deporte y laps completos",
+              "change": "enhance-activity-prompt"
+            },
+            {
+              "text": "El prompt de análisis separa lectura histórica y recomendación actual, con contexto de la semana y del plan",
+              "change": "improve-activity-analysis-context"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.3.0",
+      "date": "2026-12-01",
+      "sections": [
+        {
+          "kind": "added",
+          "items": [
+            {
+              "text": "Edición y borrado lógico de actividades migradas, con `manual_override` para que la sincronización no pise los cambios",
+              "change": "add-activities-crud"
+            },
+            {
+              "text": "Notas de texto por actividad y análisis generado con IA mediante OpenRouter",
+              "change": "add-activity-notes-ai"
+            },
+            {
+              "text": "Objetivo semanal de running con acumulado, progreso y resultado de la semana anterior",
+              "change": "add-weekly-running-goal"
+            }
+          ]
+        },
+        {
+          "kind": "changed",
+          "items": [
+            {
+              "text": "Dashboard refinado con próximo workout, sueño y VFC/HRV, rutas `/activities` y `/competitions` con paginación de servidor",
+              "change": "refine-web-dashboard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.2.0",
+      "date": "2026-11-30",
+      "sections": [
+        {
+          "kind": "added",
+          "items": [
+            {
+              "text": "PWA en SvelteKit con SPA, Tailwind, shell instalable y estados de carga, error y vacío",
+              "change": "scaffold-web-pwa"
+            },
+            {
+              "text": "Endpoint `GET /dashboard/summary` con agregados de actividades, salud, plan y competencias",
+              "change": "add-dashboard-api"
+            },
+            {
+              "text": "Registro de competencias, importación desde CSV y vínculo con actividades",
+              "change": "add-competitions"
+            },
+            {
+              "text": "Vigilancia del changelog del MCP de COROS con snapshots, eventos y estado por fuente",
+              "change": "monitor-coros-changelog"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "kind": "added",
+          "items": [
+            {
+              "text": "Sonda de validación del MCP de COROS con OAuth, PKCE, herramientas y renovación de token",
+              "change": "validate-coros-mcp-access"
+            },
+            {
+              "text": "Integración de producción con COROS: registro del cliente, callback, cifrado de tokens y estado de la conexión",
+              "change": "implement-coros-oauth"
+            },
+            {
+              "text": "Sincronización manual de actividades, descarga de FIT y respuesta cruda de COROS",
+              "change": "implement-activity-sync"
+            },
+            {
+              "text": "Sincronización de salud diaria, sueño, HRV, frecuencia cardíaca, estrés y recuperación",
+              "change": "implement-health-sync"
+            },
+            {
+              "text": "Sincronización de solo lectura de la biblioteca de planes y el calendario de sesiones",
+              "change": "implement-plan-sync"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

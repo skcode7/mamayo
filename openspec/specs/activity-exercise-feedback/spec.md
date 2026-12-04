@@ -1,12 +1,11 @@
-# Spec Delta
+# activity-exercise-feedback Specification
 
 ## Purpose
-
 Guardar la retroalimentación del usuario por ejercicio de una sesión de fuerza, con una
 clave estable derivada de los datos del FIT, para decidir cargas y ejercicios en las
 sesiones siguientes.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Retroalimentación por ejercicio
 
@@ -43,6 +42,17 @@ actividad activa. Cada entrada SHALL identificarse por `exercise_key`, con forma
 - **WHEN** la actividad no existe o está eliminada
 - **THEN** la API responde `404`
 
+#### Scenario: Consultar retroalimentación
+
+- **WHEN** se consulta `GET /activities/{id}/exercise-feedback`
+- **THEN** la API devuelve todas las entradas de la actividad
+- **AND** responde una lista vacía si no hay entradas
+
+#### Scenario: Borrar con la actividad
+
+- **WHEN** se borra una actividad
+- **THEN** sus entradas de retroalimentación por ejercicio dejan de exponerse
+
 ### Requirement: Ejercicios de la sesión
 
 La API SHALL exponer `GET /activities/{id}/exercises` con una fila por ejercicio de
@@ -62,14 +72,3 @@ devolver una lista vacía.
 - **WHEN** la actividad no tiene métricas FIT parseadas
 - **THEN** la API devuelve una lista vacía
 - **AND** no falla
-
-#### Scenario: Consultar retroalimentación
-
-- **WHEN** se consulta `GET /activities/{id}/exercise-feedback`
-- **THEN** la API devuelve todas las entradas de la actividad
-- **AND** responde una lista vacía si no hay entradas
-
-#### Scenario: Borrar con la actividad
-
-- **WHEN** se borra una actividad
-- **THEN** sus entradas de retroalimentación por ejercicio dejan de exponerse
