@@ -119,6 +119,21 @@ conectar COROS.
 alembic upgrade head
 ```
 
+**En Coolify:** El contenedor de la API ejecuta `alembic upgrade head` como parte del
+`start_command`, pero en la práctica Coolify no aplica el `start_command` de manera
+consistente al iniciar un contenedor existente. Para garantizar que las migraciones
+siempre se apliquen, configurar un **post_deployment_command** en Coolify:
+
+1. En la UI de Coolify, en la configuración del recurso `mamayo-api`, establecer:
+   - **Post Deployment Command:** `alembic upgrade head`
+   - **Container:** `mamayo-api`
+2. Alternativa vía CLI/API: actualizar el recurso con `post_deployment_command:
+   "alembic upgrade head"` y `post_deployment_command_container: "mamayo-api"`.
+
+Esto ejecuta las migraciones después de cada despliegue, sin depender del
+`start_command`. El `start_command` (`sh -c "alembic upgrade head && uvicorn
+app.main:app --host 0.0.0.0 --port 8000"`) se mantiene como respaldo.
+
 Rollback completo:
 
 ```bash
@@ -172,3 +187,98 @@ propia base y su propia `TOKEN_ENCRYPTION_KEY`.
 - Respaldar PostgreSQL, la clave de cifrado y el bucket de FIT por separado.
 - Mantener el bucket privado y usar credenciales S3 con permisos mínimos.
 - El `refresh_token` rota: no editarlo a mano en `.env`.
+
+## Hallazgos de despliegue
+
+Esta sección registra los problemas encontrados durante el despliegue de producción
+y cómo se resolvieron, para servir de referencia en futuros proyectos.
+
+### API devolvía 500 — tabla `auth_config` no existía
+
+**Síntoma:** El endpoint `GET /auth/status` devolvía `500 Internal Server Error`.
+El onboarding en Android mostraba "No se puede conectar con la API".
+
+**Causa:** Las migraciones de Alembic no se habían aplicado en la base de datos de
+producción. La tabla `auth_config` no existía. El contenedor de la API usaba el
+`CMD` del Dockerfile (`uvicorn app.main:app`) directamente, ignorando el
+`start_command` configurado en Coolify (`sh -c "alembic upgrade head && uvicorn
+app.main:app --host 0.0.0.0 --port 8000"`). Reinicios del contenedor no
+resolveron el problema porque Coolify no aplicó el `start_command` como se esperaba.
+
+**Resolución:**
+
+1. Configurar `post_deployment_command: alembic upgrade head` en el recurso
+   `mamayo-api` de Coolify (con `post_deployment_command_container: mamayo-api`).
+2. Hacer un nuevo deploy para que el comando se ejecute.
+3. Verificar que `GET /auth/status` devolviera `200` con el JSON de estado.
+
+**Lección:** Para proyectos con migraciones de base de datos, siempre configurar
+`post_deployment_command` en Coolify en lugar de depender del `start_command`.
+El `start_command` es útil como respaldo, pero no se aplica de manera confiable al
+reiniciar contenedores existentes.
+
+### Build arg `PUBLIC_API_URL` llegaba vacío al build de Docker
+
+**Síntoma:** El archivo `build/_app/env.js` generado tenía
+`PUBLIC_API_URL: ""` en lugar de `https://fitapi.carlosencalada.dev`.
+
+**Causa:** Coolify pasaba la variable como `--build-arg 'BUILDARG_PUBLIC_API_URL'`
+(sin valor) en lugar de `--build-arg 'PUBLIC_API_URL=https://fitapi.carlosencalada.dev'`.
+El prefijo `BUILDARG_` en el nombre de la variable de entorno causaba un mal
+manejo por parte del sistema de build args de Coolify.
+
+**Resolución:** Crear la variable de entorno en Coolify con nombre `PUBLIC_API_URL`
+(without prefijo `BUILDARG_`) y `is_buildtime=true`. Coolify expone la variable
+directamente en el entorno de build, y el Dockerfile la lee con `ENV PUBLIC_API_URL=$PUBLIC_API_URL`.
+
+**Lección:** En Coolify, para build args de Dockerfile, crear la variable de entorno
+sin el prefijo `BUILDARG_`. El campo `is_buildtime=true` expone la variable en el
+entorno de build; `is_runtime=false` evita que se inyecte en el contenedor runtime.
+
+### Balanceador de Coolify no reconfiguró reglas al cambiar de dominio
+
+**Síntoma:** Tras asignar `fit.carlosencalada.dev` al recurso `mamayo-web-runtime`
+(reconstruido con Dockerfile + nginx.conf), las rutas `/login` y `/activities`
+devolvían 404/503 aunque el contenedor respondía 200 en el dominio temporal.
+
+**Causa:** Coolify no reconfiguró las reglas de Traefik para el nuevo dominio
+cuando el dominio se movió entre recursos con build packs diferentes (static →
+dockerfile). El balanceador adelantaba las reglas del recurso anterior.
+
+**Resolución:**
+
+1. Asignar el dominio con `force_domain_override=true` directamente al recurso
+   destino vía API de Coolify.
+2. Cambiar el `build_pack` del recurso a `dockerfile` y hacer un deploy forzado
+   para reconstruir con el Dockerfile y nginx.conf válidos.
+3. Verificar que el contenedor usara nginx 1.27.5 (nuestra imagen) y no nginx
+   1.31.10 (imagen static pack).
+
+**Lección:** Al mover un dominio entre recursos en Coolify, asignar el dominio con
+`force_domain_override=true` vía API y reconstruir el recurso destino con el
+Dockerfile correcto. No confiar en que el balanceador reconfigura automáticamente.
+
+### Recursos duplicados tras clones de prueba
+
+**Síntoma:** Varios recursos con nombre `mamayo-app` coexistiendo, algunos con
+estado `exited:unhealthy`.
+
+**Resolución:** Identificar el recurso correcto (build_pack: dockerfile, nginx 1.27.5,
+FQDN `fit.carlosencalada.dev`) y eliminar los recursos clonados y el recurso
+anterior `mamayo-web-runtime` con `coolify app delete --force`.
+
+**Lección:** Al hacer clones de prueba para validar un deploy, eliminar los recursos
+temporalmente creados antes de considerar el despliegue completo.
+
+### Resumen de configuración de la API en Coolify
+
+| Campo | Valor |
+|---|---|
+| `build_pack` | `dockerfile` |
+| `base_directory` | `/apps/api` |
+| `start_command` | `sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"` |
+| `post_deployment_command` | `alembic upgrade head` |
+| `post_deployment_command_container` | `mamayo-api` |
+| `install_command` | *(no configurado)* |
+| `build_command` | *(no configurado)* |
+| Dockerfile CMD | `["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]` |
