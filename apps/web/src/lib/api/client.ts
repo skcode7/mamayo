@@ -592,6 +592,19 @@ export async function saveWeeklyGoal(
   return data;
 }
 
+export async function fetchCorosConnected(): Promise<boolean> {
+  const { data, error, response } = await client.GET(
+    '/integrations/coros/status'
+  );
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo consultar el estado de COROS.'),
+      response.status
+    );
+  }
+  return data?.connected ?? false;
+}
+
 export function connectCoros(): void {
   if (typeof window === 'undefined') return;
   // Navegación de nivel superior para que el navegador maneje el redirect OAuth

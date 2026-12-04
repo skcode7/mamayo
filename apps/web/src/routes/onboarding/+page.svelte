@@ -7,6 +7,7 @@
     DEFAULT_INITIAL_SYNC_DAYS,
     completeOnboarding,
     connectCoros,
+    fetchCorosConnected,
     fetchProfile,
     importCorosProfile,
     syncAll,
@@ -89,8 +90,7 @@
       maxHr = profile.max_hr ? String(profile.max_hr) : '';
       restingHr = profile.resting_hr ? String(profile.resting_hr) : '';
 
-      const { data: corosStatus } = await client.GET('/integrations/coros/status');
-      corosConnected = corosStatus?.connected ?? false;
+      corosConnected = await fetchCorosConnected();
     } catch (cause) {
       error = messageFor(cause);
     } finally {
@@ -461,4 +461,5 @@
       </button>
       </form>
     {/if}
+  {/if}
   </div>
