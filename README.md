@@ -282,7 +282,7 @@ detalle de planes activos, pero no crea ni modifica nada en COROS. Ver
 
 El watcher del changelog consulta el repositorio oficial del MCP una vez al día,
 guarda snapshots y crea eventos solo cuando el contenido cambia. Es informativo: no
-modifica la integración. Ver [`docs/changelog.md`](docs/changelog.md).
+modifica la integración. Ver [`docs/coros-changelog-watch.md`](docs/coros-changelog-watch.md).
 
 El dashboard entrega en una sola respuesta los agregados de actividades, salud, plan,
 próximas sesiones y competencias recientes. Es de solo lectura y no incluye métricas
@@ -409,6 +409,7 @@ local y no se versiona.
 
 | Archivo | Contenido |
 |---|---|
+| `CHANGELOG.md` | Historial de versiones y cambios del producto |
 | `info/brief_plataforma_personal_entrenamiento.md` | Definición funcional y alcance |
 | `info/stack_plataforma_entrenamiento.md` | Arquitectura, stack y despliegue |
 | `info/guia_prueba_mcp_coros_python.md` | Prueba de OAuth y herramientas del MCP |
@@ -417,7 +418,7 @@ local y no se versiona.
 | `docs/health.md` | Sincronización y alcance de salud |
 | `docs/plans.md` | Sincronización de planes y calendario |
 | `docs/competitions.md` | Resultados oficiales e importación CSV |
-| `docs/changelog.md` | Vigilancia del changelog del MCP de COROS |
+| `docs/coros-changelog-watch.md` | Vigilancia del changelog del MCP de COROS |
 | `docs/dashboard.md` | Resumen agregado para la pantalla principal |
 | `docs/goals.md` | Objetivo semanal de running y progreso |
 | `docs/activities.md` | Edición y borrado lógico de actividades |

@@ -22,6 +22,7 @@
   import Section from '$lib/components/Section.svelte';
   import StatCard from '$lib/components/StatCard.svelte';
   import WeeklyGoalCard from '$lib/components/WeeklyGoalCard.svelte';
+  import { hasUnreadChangelog } from '$lib/changelog';
   import {
     HRV_LOW_MS,
     SLEEP_LOW_MINUTES,
@@ -51,6 +52,7 @@
   let loggingOut = $state(false);
   let profile = $state<Profile | null>(null);
   let online = $state(true);
+  let changelogUnread = $state(false);
   let requestId = 0;
 
   let goalDialog = $state<HTMLDialogElement | null>(null);
@@ -243,6 +245,7 @@
 
   onMount(() => {
     online = navigator.onLine;
+    changelogUnread = hasUnreadChangelog();
     const handleOnline = () => {
       online = true;
       void load();
@@ -317,6 +320,7 @@
           email={profile?.email}
           syncing={syncingAll}
           loggingOut={loggingOut}
+          hasUnreadChangelog={changelogUnread}
           onSync={() => void runFullSync()}
           onLogout={() => void logout()}
         />

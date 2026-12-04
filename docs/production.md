@@ -155,7 +155,7 @@ python scripts/check_changelog.py
 Consulta las fuentes habilitadas de `source_watch`, guarda el snapshot y crea un
 evento si el contenido cambió. No modifica la integración ni envía notificaciones.
 El comando devuelve `1` si alguna fuente falló; revisar `last_error` en
-`GET /integrations/coros/changelog/status`. Ver [`docs/changelog.md`](changelog.md).
+`GET /integrations/coros/changelog/status`. Ver [`docs/coros-changelog-watch.md`](coros-changelog-watch.md).
 
 ## Almacenamiento de FIT
 

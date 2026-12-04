@@ -8,6 +8,7 @@
     email,
     syncing = false,
     loggingOut = false,
+    hasUnreadChangelog = false,
     onSync,
     onLogout
   }: {
@@ -15,6 +16,7 @@
     email?: string | null;
     syncing?: boolean;
     loggingOut?: boolean;
+    hasUnreadChangelog?: boolean;
     onSync?: () => void;
     onLogout?: () => void;
   } = $props();
@@ -78,6 +80,21 @@
         </p>
         {#if email}
           <p class="mt-0.5 truncate text-xs text-stone-500">{email}</p>
+        {/if}
+      </a>
+      <a
+        href="/novedades"
+        role="menuitem"
+        onclick={close}
+        class="flex w-full items-center gap-2 border-b border-stone-100 px-4 py-3 text-left text-sm text-stone-700 transition hover:bg-stone-50"
+      >
+        <span class="font-semibold text-stone-900">Novedades</span>
+        {#if hasUnreadChangelog}
+          <span
+            aria-hidden="true"
+            class="ml-auto h-2 w-2 rounded-full bg-orange-600"
+          ></span>
+          <span class="sr-only">Hay novedades sin leer</span>
         {/if}
       </a>
       <button

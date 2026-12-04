@@ -12,7 +12,9 @@
     "build": "vite build",
     "preview": "vite preview --outDir build --host 0.0.0.0 --port 5173",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-    "generate:api": "openapi-typescript http://localhost:8000/openapi.json -o src/lib/api/schema.d.ts"
+    "generate:api": "openapi-typescript http://localhost:8000/openapi.json -o src/lib/api/schema.d.ts",
+    "changelog:build": "node ../../scripts/changelog-to-json.mjs",
+    "changelog:check": "node ../../scripts/changelog-to-json.mjs --check"
   },
   "dependencies": {
     "openapi-fetch": "0.17.0"

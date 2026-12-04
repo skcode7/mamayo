@@ -48,6 +48,8 @@ Es una variable pública de build: no debe contener tokens ni credenciales.
 | `pnpm preview` | Sirve el build en `:5173` |
 | `pnpm check` | Valida tipos y componentes Svelte |
 | `pnpm generate:api` | Regenera los tipos desde el OpenAPI |
+| `pnpm changelog:build` | Regenera el JSON del historial desde `CHANGELOG.md` |
+| `pnpm changelog:check` | Falla si el JSON quedó desactualizado o falta un change archivado |
 
 El schema `src/lib/api/schema.d.ts` se commitea. Regenerarlo cuando cambie el
 contrato de la API:
@@ -182,6 +184,22 @@ El dashboard muestra dos botones fijos:
   consulta proveedores de IA.
 
 La grabación real y el coach quedan para cambios del Hito 3.
+
+## Novedades
+
+`/novedades` muestra el historial versionado del producto. La fuente única es
+`CHANGELOG.md`, en la raíz del repositorio; la PWA consume
+`src/lib/changelog.generated.json`, que se versiona y viaja en el bundle.
+
+- El JSON se regenera con `pnpm changelog:build` y se verifica con
+  `pnpm changelog:check`.
+- La verificación falla si el JSON quedó desactualizado o si un change de
+  `openspec/changes/archive/` no aparece en el historial.
+- El menú de usuario muestra **Novedades** en negrita y un punto naranja cuando la
+  última versión no se ha visto en ese dispositivo.
+- El estado de leído vive en `localStorage` (`mamayo.changelog.lastSeen`); no se
+  sincroniza entre dispositivos.
+- Como el JSON va en el bundle, la vista funciona sin conexión y no consulta la API.
 
 ## PWA
 

@@ -18,6 +18,8 @@ está en `README.md`; no repetirlo aquí.
   aprobado.
 - Planificar con OpenSpec según el README. Generar los artefactos con los comandos,
   no a mano.
+- Al archivar un change, agregar su entrada en `CHANGELOG.md`, regenerar el JSON con
+  `pnpm changelog:build` desde `apps/web` y verificar con `pnpm changelog:check`.
 - Seguir el orden de hitos y el primer paso crítico definidos en el README.
 - Respetar las convenciones de Git y commits del README.
 - Al actualizar este archivo, no duplicar contenido del README: enlazar a la
