@@ -33,7 +33,9 @@ def create_note(
     activity_id: int, payload: NoteCreate, db: Session = Depends(get_db)
 ) -> NoteRead:
     _ensure_activity(db, activity_id)
-    row = ActivityNoteRepository(db).create(activity_id, payload.content.strip())
+    row = ActivityNoteRepository(db).create(
+        activity_id, payload.content.strip(), payload.kind
+    )
     return NoteRead.from_row(row)
 
 

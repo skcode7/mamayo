@@ -9,13 +9,16 @@
     fetchActivities,
     fetchLatestAnalysis,
     fetchNotes,
+    fetchSessionExercises,
     generateAnalysis,
+    saveExerciseFeedback,
     updateActivity,
     updateNote,
     type Activity,
     type ActivityAnalysis,
     type ActivityNote,
     type ActivityUpdate,
+    type SessionExercise,
     type SyncResult
   } from '$lib/api/client';
   import SyncButton from '$lib/components/SyncButton.svelte';
@@ -58,6 +61,18 @@
   let analysisLoading = $state(false);
   let analysisRunning = $state(false);
   let analysisError = $state<string | null>(null);
+  let indication = $state('');
+  let exercises = $state<SessionExercise[]>([]);
+  let exercisesLoading = $state(false);
+  let exercisesError = $state<string | null>(null);
+  let drafts = $state<Record<string, string>>({});
+  let exerciseStatus = $state<Record<string, 'saving' | 'saved' | 'error'>>({});
+  let feedbackNote = $state<ActivityNote | null>(null);
+  let sessionFeedback = $state('');
+  let savingFeedback = $state(false);
+  let feedbackError = $state<string | null>(null);
+  let feedbackNotice = $state<string | null>(null);
+  let noteKind = $state<'intention' | 'feedback'>('intention');
 
   let editDialog = $state<HTMLDialogElement | null>(null);
   let deleteDialog = $state<HTMLDialogElement | null>(null);
@@ -193,6 +208,7 @@
     notes = [];
     notesError = null;
     noteContent = '';
+    noteKind = 'intention';
     editingNoteId = null;
     analysis = null;
     notesDialog?.showModal();
@@ -215,6 +231,12 @@
     notesError = null;
   }
 
+  function kindLabel(kind: string): string {
+    if (kind === 'feedback') return 'Retroalimentación';
+    if (kind === 'indication') return 'Indicación';
+    return 'Intención';
+  }
+
   async function saveNote() {
     if (!notesActivity) return;
     const content = noteContent.trim();
@@ -228,7 +250,8 @@
       if (editingNoteId !== null) {
         await updateNote(notesActivity.id, editingNoteId, content);
       } else {
-        await createNote(notesActivity.id, content);
+        await createNote(notesActivity.id, content, noteKind);
+        noteKind = 'intention';
       }
       await loadNotes(notesActivity.id);
       editingNoteId = null;
@@ -258,19 +281,81 @@
     }
   }
 
+  function errorText(cause: unknown, fallback: string): string {
+    return cause instanceof ApiError ? cause.message : fallback;
+  }
+
+  function formatNumber(value: number): string {
+    return String(Math.round(value * 10) / 10).replace('.', ',');
+  }
+
+  function formatReps(reps: (number | null)[], durations: (number | null)[]): string {
+    const values = reps.filter((value): value is number => value != null);
+    if (values.length && values.length === reps.length) {
+      return values.every((value) => value === values[0])
+        ? String(values[0])
+        : values.join('/');
+    }
+    if (
+      durations.length &&
+      durations.every((value) => value != null && value === durations[0])
+    ) {
+      return formatDuration(durations[0]);
+    }
+    return values.length ? values.join('/') : '—';
+  }
+
+  function formatWeightRange(min: number | null, max: number | null): string {
+    if (min == null || max == null) return '—';
+    if (min === max) return `${formatNumber(min)} kg`;
+    return `${formatNumber(min)}–${formatNumber(max)} kg`;
+  }
+
+  function formatFc(avg: number | null, max: number | null): string {
+    if (avg == null) return '—';
+    return `${Math.round(avg)}/${max ?? '—'} ppm`;
+  }
+
+  async function loadAnalysisInputs(activityId: number) {
+    exercisesLoading = true;
+    exercisesError = null;
+    feedbackError = null;
+    try {
+      const list = await fetchSessionExercises(activityId);
+      exercises = list.items;
+      drafts = Object.fromEntries(
+        list.items.map((item) => [item.key, item.feedback ?? ''])
+      );
+    } catch (cause) {
+      exercises = [];
+      exercisesError = errorText(cause, 'No se pudieron cargar los ejercicios.');
+    } finally {
+      exercisesLoading = false;
+    }
+    try {
+      const page = await fetchNotes(activityId);
+      feedbackNote = page.items.find((note) => note.kind === 'feedback') ?? null;
+      sessionFeedback = feedbackNote?.content ?? '';
+    } catch (cause) {
+      feedbackError = errorText(cause, 'No se pudo cargar la retroalimentación.');
+    }
+  }
+
   async function openAnalysis(activity: Activity) {
     analysisActivity = activity;
     analysis = null;
     analysisError = null;
+    indication = '';
+    exercises = [];
+    exerciseStatus = {};
+    feedbackNotice = null;
     analysisLoading = true;
     analysisDialog?.showModal();
+    void loadAnalysisInputs(activity.id);
     try {
       analysis = await fetchLatestAnalysis(activity.id);
     } catch (cause) {
-      analysisError =
-        cause instanceof ApiError
-          ? cause.message
-          : 'No se pudo cargar el análisis.';
+      analysisError = errorText(cause, 'No se pudo cargar el análisis.');
     } finally {
       analysisLoading = false;
     }
@@ -281,14 +366,68 @@
     analysisRunning = true;
     analysisError = null;
     try {
-      analysis = await generateAnalysis(analysisActivity.id);
+      analysis = await generateAnalysis(analysisActivity.id, indication);
+      indication = '';
     } catch (cause) {
-      analysisError =
-        cause instanceof ApiError
-          ? cause.message
-          : 'No se pudo generar el análisis. Intenta de nuevo.';
+      analysisError = errorText(
+        cause,
+        'No se pudo generar el análisis. Intenta de nuevo.'
+      );
     } finally {
       analysisRunning = false;
+    }
+  }
+
+  async function saveExercise(item: SessionExercise) {
+    if (!analysisActivity) return;
+    const content = (drafts[item.key] ?? '').trim();
+    if (content === (item.feedback ?? '').trim()) return;
+    exerciseStatus = { ...exerciseStatus, [item.key]: 'saving' };
+    try {
+      await saveExerciseFeedback(analysisActivity.id, item.key, content);
+      exercises = exercises.map((row) =>
+        row.key === item.key ? { ...row, feedback: content || null } : row
+      );
+      exerciseStatus = { ...exerciseStatus, [item.key]: 'saved' };
+    } catch {
+      exerciseStatus = { ...exerciseStatus, [item.key]: 'error' };
+    }
+  }
+
+  function exerciseStatusText(key: string): string {
+    const status = exerciseStatus[key];
+    if (status === 'saving') return 'Guardando…';
+    if (status === 'saved') return 'Guardado';
+    if (status === 'error') return 'No se guardó. Intenta de nuevo.';
+    return '';
+  }
+
+  async function saveSessionFeedback() {
+    if (!analysisActivity || savingFeedback) return;
+    const content = sessionFeedback.trim();
+    savingFeedback = true;
+    feedbackError = null;
+    feedbackNotice = null;
+    try {
+      if (!content) {
+        if (feedbackNote) {
+          await deleteNote(analysisActivity.id, feedbackNote.id);
+          feedbackNote = null;
+        }
+      } else if (feedbackNote) {
+        feedbackNote = await updateNote(analysisActivity.id, feedbackNote.id, content);
+      } else {
+        feedbackNote = await createNote(analysisActivity.id, content, 'feedback');
+      }
+      sessionFeedback = content;
+      feedbackNotice = 'Retroalimentación guardada.';
+    } catch (cause) {
+      feedbackError = errorText(
+        cause,
+        'No se pudo guardar la retroalimentación. Intenta de nuevo.'
+      );
+    } finally {
+      savingFeedback = false;
     }
   }
 
@@ -970,7 +1109,10 @@
       <ul class="mt-4 max-h-60 space-y-2 overflow-y-auto">
         {#each notes as note (note.id)}
           <li class="rounded-xl border border-stone-200 bg-stone-50 p-3">
-            <p class="whitespace-pre-wrap text-sm text-stone-800">{note.content}</p>
+            <p class="text-xs font-medium uppercase tracking-wide text-stone-500">
+              {kindLabel(note.kind)}
+            </p>
+            <p class="mt-1 whitespace-pre-wrap text-sm text-stone-800">{note.content}</p>
             <div class="mt-2 flex items-center justify-between gap-3 text-xs text-stone-500">
               <span>{formatDateTime(note.created_at)}</span>
               <div class="flex gap-2">
@@ -999,6 +1141,18 @@
       </p>
     {/if}
 
+    {#if editingNoteId === null}
+      <label class="mt-4 block text-sm font-medium text-stone-700">
+        Tipo
+        <select
+          bind:value={noteKind}
+          class="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+        >
+          <option value="intention">Intención</option>
+          <option value="feedback">Retroalimentación</option>
+        </select>
+      </label>
+    {/if}
     <label for="note-content" class="mt-4 block text-sm font-medium text-stone-700">
       {editingNoteId === null ? 'Nueva nota' : 'Editar nota'}
     </label>
@@ -1049,25 +1203,28 @@
 
 <dialog
   bind:this={analysisDialog}
-  class="m-auto w-[min(94vw,34rem)] rounded-2xl border border-stone-200 bg-white p-0 shadow-xl backdrop:bg-stone-900/40"
-  aria-label="Análisis con IA"
+  class="m-auto max-h-[90vh] w-[min(94vw,44rem)] overflow-y-auto rounded-2xl border border-stone-200 bg-white p-0 shadow-xl backdrop:bg-stone-900/40"
+  aria-labelledby="analysis-title"
 >
   <div class="p-5">
     <p class="text-xs font-semibold uppercase tracking-[0.2em] text-orange-600">
       Análisis con IA
     </p>
-    <h2 class="mt-1 text-lg font-semibold text-stone-900">
+    <h2 id="analysis-title" class="mt-1 text-lg font-semibold text-stone-900">
       {analysisActivity?.sport_name ?? 'Actividad'}
     </h2>
     <p class="mt-1 text-sm text-stone-500">
       {formatDateTime(analysisActivity?.started_at ?? null)}
     </p>
 
-    {#if analysisLoading}
-      <p class="mt-4 text-sm text-stone-500">Cargando último análisis…</p>
-    {:else}
-      {#if analysis}
-        <div class="mt-4 rounded-xl bg-stone-50 p-3">
+    <section class="mt-5" aria-labelledby="analysis-result-title">
+      <h3 id="analysis-result-title" class="text-sm font-semibold text-stone-900">
+        Último análisis
+      </h3>
+      {#if analysisLoading}
+        <p class="mt-2 text-sm text-stone-500">Cargando último análisis…</p>
+      {:else if analysis}
+        <div class="mt-2 rounded-xl bg-stone-50 p-3">
           {#if analysis.status === 'completed'}
             <p class="whitespace-pre-wrap text-sm text-stone-800">{analysis.content}</p>
           {:else}
@@ -1080,27 +1237,37 @@
           </p>
         </div>
       {:else}
-        <p class="mt-4 rounded-xl bg-stone-50 px-3 py-6 text-center text-sm text-stone-500">
+        <p class="mt-2 rounded-xl bg-stone-50 px-3 py-4 text-center text-sm text-stone-500">
           Todavía no hay análisis para esta actividad.
         </p>
       {/if}
-
       {#if analysisError}
         <p role="alert" class="mt-2 text-sm text-red-700">{analysisError}</p>
       {/if}
+    </section>
 
-      <div class="mt-5 flex flex-wrap justify-end gap-2">
-        <button
-          type="button"
-          onclick={closeAnalysis}
-          class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
-        >
-          Cerrar
-        </button>
+    <section class="mt-6" aria-labelledby="indication-title">
+      <h3 id="indication-title" class="text-sm font-semibold text-stone-900">
+        Indicación adicional
+      </h3>
+      <p class="mt-1 text-sm text-stone-500">
+        Lo que el registro no muestra: sensaciones, molestias o algo que no
+        completaste. Se guarda como nota y se envía al análisis.
+      </p>
+      <textarea
+        bind:value={indication}
+        rows="3"
+        maxlength="1000"
+        disabled={analysisRunning}
+        aria-label="Indicación adicional para el análisis"
+        placeholder="Ej.: me sentí bien; molestia leve en el tobillo; no completé la última serie."
+        class="mt-2 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 outline-none focus:border-orange-500 disabled:bg-stone-50"
+      ></textarea>
+      <div class="mt-3 flex justify-end">
         <button
           type="button"
           onclick={() => void runAnalysis()}
-          disabled={analysisRunning}
+          disabled={analysisRunning || analysisLoading}
           class="rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {analysisRunning
@@ -1110,6 +1277,160 @@
               : 'Generar análisis'}
         </button>
       </div>
-    {/if}
+    </section>
+
+    <section class="mt-6" aria-labelledby="exercises-title">
+      <h3 id="exercises-title" class="text-sm font-semibold text-stone-900">
+        Ejercicios
+      </h3>
+      {#if exercisesLoading}
+        <p class="mt-2 text-sm text-stone-500">Cargando ejercicios…</p>
+      {:else if exercisesError}
+        <p role="alert" class="mt-2 text-sm text-red-700">{exercisesError}</p>
+      {:else if exercises.length === 0}
+        <p class="mt-2 rounded-xl bg-stone-50 px-3 py-4 text-center text-sm text-stone-500">
+          Sin detalle de series para esta actividad.
+        </p>
+      {:else}
+        <div class="mt-3 hidden overflow-x-auto rounded-xl border border-stone-200 sm:block">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-stone-50 text-stone-500">
+              <tr>
+                <th class="px-2 py-2 font-medium">Ejercicio</th>
+                <th class="px-2 py-2 font-medium">Series</th>
+                <th class="px-2 py-2 font-medium">Reps / tiempo</th>
+                <th class="px-2 py-2 font-medium">Peso</th>
+                <th class="px-2 py-2 font-medium">Descanso</th>
+                <th class="px-2 py-2 font-medium">FC</th>
+                <th class="w-44 px-2 py-2 font-medium">Retroalimentación</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-100">
+              {#each exercises as item (item.key)}
+                <tr class="align-top text-stone-700">
+                  <td class="px-2 py-2 font-medium text-stone-900">{item.label}</td>
+                  <td class="tabular px-2 py-2">{item.series}</td>
+                  <td class="tabular px-2 py-2">
+                    {formatReps(item.repetitions, item.duration_seconds)}
+                  </td>
+                  <td class="tabular px-2 py-2">
+                    {formatWeightRange(item.weight_min_kg, item.weight_max_kg)}
+                  </td>
+                  <td class="tabular px-2 py-2">
+                    {item.rest_avg_seconds != null ? `${item.rest_avg_seconds} s` : '—'}
+                  </td>
+                  <td class="tabular px-2 py-2">{formatFc(item.avg_hr, item.max_hr)}</td>
+                  <td class="px-2 py-2">
+                    <textarea
+                      rows="2"
+                      aria-label={`Retroalimentación de ${item.label}`}
+                      bind:value={drafts[item.key]}
+                      onblur={() => void saveExercise(item)}
+                      placeholder="Puedo subir peso…"
+                      class="w-full rounded-lg border border-stone-300 px-2 py-1 text-xs text-stone-900 outline-none focus:border-orange-500"
+                    ></textarea>
+                    <p class="mt-1 min-h-4 text-[11px] text-stone-500" aria-live="polite">
+                      {exerciseStatusText(item.key)}
+                    </p>
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+
+        <ul class="mt-3 space-y-3 sm:hidden">
+          {#each exercises as item (item.key)}
+            <li class="rounded-xl border border-stone-200 p-3">
+              <div class="flex items-baseline justify-between gap-3">
+                <p class="text-sm font-semibold text-stone-900">{item.label}</p>
+                <p class="text-xs text-stone-500">{item.series} series</p>
+              </div>
+              <dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-sm sm:grid-cols-4">
+                <div>
+                  <dt class="text-xs text-stone-500">Reps / tiempo</dt>
+                  <dd class="tabular text-stone-800">
+                    {formatReps(item.repetitions, item.duration_seconds)}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-stone-500">Peso</dt>
+                  <dd class="tabular text-stone-800">
+                    {formatWeightRange(item.weight_min_kg, item.weight_max_kg)}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-stone-500">Descanso</dt>
+                  <dd class="tabular text-stone-800">
+                    {item.rest_avg_seconds != null ? `${item.rest_avg_seconds} s` : '—'}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-stone-500">FC media/máx</dt>
+                  <dd class="tabular text-stone-800">
+                    {formatFc(item.avg_hr, item.max_hr)}
+                  </dd>
+                </div>
+              </dl>
+              <label class="mt-3 block text-xs font-medium text-stone-600">
+                Retroalimentación de este ejercicio
+                <textarea
+                  rows="2"
+                  bind:value={drafts[item.key]}
+                  onblur={() => void saveExercise(item)}
+                  placeholder="Ej.: puedo subir 2,5 kg; la última serie costó."
+                  class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 outline-none focus:border-orange-500"
+                ></textarea>
+              </label>
+              <p class="mt-1 min-h-4 text-xs text-stone-500" aria-live="polite">
+                {exerciseStatusText(item.key)}
+              </p>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </section>
+
+    <section class="mt-6" aria-labelledby="session-feedback-title">
+      <h3 id="session-feedback-title" class="text-sm font-semibold text-stone-900">
+        Retroalimentación de la sesión
+      </h3>
+      <p class="mt-1 text-sm text-stone-500">
+        Cómo te sentiste en general, qué costó y qué ajustarías.
+      </p>
+      <textarea
+        bind:value={sessionFeedback}
+        rows="3"
+        aria-label="Retroalimentación de la sesión"
+        placeholder="Ej.: las últimas costaron; el calor pesó."
+        class="mt-2 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 outline-none focus:border-orange-500"
+      ></textarea>
+      {#if feedbackError}
+        <p role="alert" class="mt-2 text-sm text-red-700">{feedbackError}</p>
+      {/if}
+      {#if feedbackNotice}
+        <p role="status" class="mt-2 text-sm text-emerald-700">{feedbackNotice}</p>
+      {/if}
+      <div class="mt-3 flex justify-end">
+        <button
+          type="button"
+          onclick={() => void saveSessionFeedback()}
+          disabled={savingFeedback}
+          class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50 disabled:opacity-50"
+        >
+          {savingFeedback ? 'Guardando…' : 'Guardar retroalimentación'}
+        </button>
+      </div>
+    </section>
+
+    <div class="mt-6 flex justify-end">
+      <button
+        type="button"
+        onclick={closeAnalysis}
+        class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
+      >
+        Cerrar
+      </button>
+    </div>
   </div>
 </dialog>

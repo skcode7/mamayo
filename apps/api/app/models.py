@@ -409,6 +409,29 @@ class ActivityNote(Base):
     activity_id: Mapped[int] = mapped_column(
         ForeignKey("activities.id", ondelete="CASCADE"), index=True
     )
+    kind: Mapped[str] = mapped_column(
+        String(16), default="intention", server_default="intention"
+    )
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
+class ActivityExerciseFeedback(Base):
+    __tablename__ = "activity_exercise_feedback"
+    __table_args__ = (
+        UniqueConstraint(
+            "activity_id", "exercise_key", name="uq_exercise_feedback_key"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    activity_id: Mapped[int] = mapped_column(
+        ForeignKey("activities.id", ondelete="CASCADE"), index=True
+    )
+    exercise_key: Mapped[str] = mapped_column(String(128))
     content: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(

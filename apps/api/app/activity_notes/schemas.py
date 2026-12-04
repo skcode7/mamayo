@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
 
 from ..models import ActivityNote
@@ -9,6 +11,7 @@ from ..models import ActivityNote
 
 class NoteCreate(BaseModel):
     content: str = Field(min_length=1, max_length=5000)
+    kind: Literal["intention", "feedback"] = "intention"
 
     @field_validator("content")
     @classmethod
@@ -34,6 +37,7 @@ class NoteUpdate(BaseModel):
 class NoteRead(BaseModel):
     id: int
     activity_id: int
+    kind: str
     content: str
     created_at: datetime
     updated_at: datetime
@@ -43,6 +47,7 @@ class NoteRead(BaseModel):
         return cls(
             id=row.id,
             activity_id=row.activity_id,
+            kind=row.kind or "intention",
             content=row.content,
             created_at=row.created_at,
             updated_at=row.updated_at,

@@ -19,8 +19,10 @@ class ActivityNoteRepository:
         ).all()
         return list(rows)
 
-    def create(self, activity_id: int, content: str) -> ActivityNote:
-        row = ActivityNote(activity_id=activity_id, content=content)
+    def create(
+        self, activity_id: int, content: str, kind: str = "intention"
+    ) -> ActivityNote:
+        row = ActivityNote(activity_id=activity_id, content=content, kind=kind)
         self.session.add(row)
         self.session.commit()
         self.session.refresh(row)

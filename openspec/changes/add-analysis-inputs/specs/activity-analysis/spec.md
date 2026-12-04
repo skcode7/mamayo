@@ -29,7 +29,7 @@ guardarla como nota de tipo `indication` de la actividad y SHALL incluirla en el
 ### Requirement: Prompt con retroalimentación separada
 
 El prompt de análisis SHALL separar la intención declarada, la indicación para ese
-análisis y la retroalimentación del usuario. En fuerza, SHALL incluir una columna de
+análisis y la retroalimentación del usuario. En fuerza, SHALL incluir una sección de
 retroalimentación por ejercicio cuando exista. Cuando no existan notas de un tipo, SHALL
 indicarlo y no inventar contenido.
 
@@ -38,7 +38,8 @@ indicarlo y no inventar contenido.
 - **WHEN** la actividad tiene intención, indicación, retroalimentación de sesión y
   retroalimentación por ejercicio
 - **THEN** el prompt muestra cada una en su sección
-- **AND** la tabla de ejercicios muestra el texto junto a su fila
+- **AND** la retroalimentación por ejercicio aparece en una sección justo después de la
+  tabla de ejercicios, con el nombre de cada ejercicio
 
 #### Scenario: Sin retroalimentación
 

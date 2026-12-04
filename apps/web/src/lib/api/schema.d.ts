@@ -748,6 +748,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/activities/{activity_id}/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Session Exercises */
+        get: operations["session_exercises_activities__activity_id__exercises_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activities/{activity_id}/exercise-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Exercise Feedback */
+        get: operations["list_exercise_feedback_activities__activity_id__exercise_feedback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activities/{activity_id}/exercise-feedback/{exercise_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upsert Exercise Feedback */
+        put: operations["upsert_exercise_feedback_activities__activity_id__exercise_feedback__exercise_key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -928,6 +979,11 @@ export interface components {
             calories?: number | null;
             /** Sets */
             sets?: number | null;
+        };
+        /** AnalysisCreate */
+        AnalysisCreate: {
+            /** Indication */
+            indication?: string | null;
         };
         /** AnalysisRead */
         AnalysisRead: {
@@ -1264,6 +1320,38 @@ export interface components {
             /** Upcoming */
             upcoming: components["schemas"]["ScheduledWorkoutSummary"][];
         };
+        /** ExerciseFeedbackList */
+        ExerciseFeedbackList: {
+            /** Items */
+            items: components["schemas"]["ExerciseFeedbackRead"][];
+            /** Total */
+            total: number;
+        };
+        /** ExerciseFeedbackRead */
+        ExerciseFeedbackRead: {
+            /** Exercise Key */
+            exercise_key: string;
+            /** Content */
+            content: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ExerciseFeedbackUpdate */
+        ExerciseFeedbackUpdate: {
+            /**
+             * Content
+             * @default
+             */
+            content: string;
+        };
         /** FitMetricsRead */
         FitMetricsRead: {
             /** Activity Id */
@@ -1568,6 +1656,12 @@ export interface components {
         NoteCreate: {
             /** Content */
             content: string;
+            /**
+             * Kind
+             * @default intention
+             * @enum {string}
+             */
+            kind: "intention" | "feedback";
         };
         /** NoteList */
         NoteList: {
@@ -1582,6 +1676,8 @@ export interface components {
             id: number;
             /** Activity Id */
             activity_id: number;
+            /** Kind */
+            kind: string;
             /** Content */
             content: string;
             /**
@@ -1759,6 +1855,40 @@ export interface components {
             status: string | null;
             /** Estimated Seconds */
             estimated_seconds: number | null;
+        };
+        /** SessionExerciseList */
+        SessionExerciseList: {
+            /** Items */
+            items: components["schemas"]["SessionExerciseRead"][];
+            /** Total */
+            total: number;
+        };
+        /** SessionExerciseRead */
+        SessionExerciseRead: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Series */
+            series: number;
+            /** Repetitions */
+            repetitions: (number | null)[];
+            /** Duration Seconds */
+            duration_seconds: (number | null)[];
+            /** Weight Min Kg */
+            weight_min_kg: number | null;
+            /** Weight Max Kg */
+            weight_max_kg: number | null;
+            /** Volume Kg */
+            volume_kg: number;
+            /** Rest Avg Seconds */
+            rest_avg_seconds: number | null;
+            /** Avg Hr */
+            avg_hr: number | null;
+            /** Max Hr */
+            max_hr: number | null;
+            /** Feedback */
+            feedback: string | null;
         };
         /** SourceCheckRead */
         SourceCheckRead: {
@@ -3622,7 +3752,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AnalysisCreate"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {
@@ -3632,6 +3766,111 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AnalysisRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    session_exercises_activities__activity_id__exercises_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionExerciseList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exercise_feedback_activities__activity_id__exercise_feedback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseFeedbackList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_exercise_feedback_activities__activity_id__exercise_feedback__exercise_key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: number;
+                exercise_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExerciseFeedbackUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseFeedbackRead"];
+                };
+            };
+            /** @description Retroalimentación borrada. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

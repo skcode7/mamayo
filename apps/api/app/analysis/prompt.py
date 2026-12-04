@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta, timezone
 
 from ..models import Activity, ActivityFitMetrics
+from .exercises import work_groups
 
 ECUADOR = timezone(timedelta(hours=-5))
 RUNNING = "running"
@@ -12,26 +13,6 @@ STRENGTH = "strength"
 CYCLING = "cycling"
 GYM = "gym"
 GENERIC = "generic"
-
-CATEGORY_ES = {
-    "bench_press": "Press de banca",
-    "calf_raise": "Elevación de talones",
-    "carry": "Transporte",
-    "core": "Core",
-    "crunch": "Abdominales",
-    "curl": "Curl",
-    "deadlift": "Peso muerto",
-    "hip_stability": "Estabilidad de cadera",
-    "leg_raise": "Elevación de piernas",
-    "lunge": "Zancada",
-    "plank": "Plancha",
-    "pull_up": "Dominadas",
-    "push_up": "Flexiones",
-    "row": "Remo",
-    "shoulder_press": "Press de hombros",
-    "squat": "Sentadilla",
-    "total_body": "Cuerpo completo",
-}
 
 QUALITY_MARKERS = ("4x", "interval", "serie", "remate", "progresiv")
 
@@ -132,7 +113,12 @@ def _table(headers: list[str], rows: list[list]) -> list[str]:
     return lines
 
 
-def _session_block(activity: Activity, notes: list[str]) -> list[str]:
+def _session_block(
+    activity: Activity,
+    notes: list[str],
+    feedback: list[str],
+    indication: str | None,
+) -> list[str]:
     lines = ["## Contexto de la sesión"]
     lines.append(f"- Sesión: {activity.location or activity.sport_name}")
     local = format_local(activity.started_at)
@@ -145,6 +131,20 @@ def _session_block(activity: Activity, notes: list[str]) -> list[str]:
         )
     else:
         lines.append("- Intención declarada: sin intención declarada.")
+    if indication:
+        lines.append("- Indicación para este análisis:")
+        lines.append(f"  - {indication.replace(chr(10), ' ').strip()}")
+    else:
+        lines.append("- Indicación para este análisis: sin indicación adicional.")
+    if feedback:
+        lines.append("- Retroalimentación del usuario:")
+        lines.extend(
+            f"  - {note.replace(chr(10), ' ').strip()}" for note in feedback
+        )
+    else:
+        lines.append(
+            "- Retroalimentación del usuario: sin retroalimentación de la sesión."
+        )
     return lines
 
 
@@ -530,24 +530,14 @@ def _elevation_cell(row: dict) -> str:
 
 
 def _exercise_table(sets: list[dict]) -> list[str]:
-    work = [row for row in sets if row.get("block") == "trabajo"]
-    if not work:
+    groups = work_groups(sets)
+    if not groups:
         return []
-    groups: dict[str, list[dict]] = {}
-    for row in work:
-        groups.setdefault(row.get("category") or "sin categoría", []).append(row)
     rows = []
-    for category, items in list(groups.items())[:12]:
-        names = {row.get("exercise") for row in items if row.get("exercise")}
+    for group in groups[:12]:
+        items = group.sets
+        label = group.label
         series = len(items)
-        with_subtype = sum(1 for row in items if row.get("exercise"))
-        label = CATEGORY_ES.get(category, category)
-        if len(names) == 1 and with_subtype == series:
-            label += f" ({next(iter(names))})"
-        elif len(names) > 1:
-            label += f" (subtipos: {', '.join(sorted(names))})"
-        elif with_subtype:
-            label += f" ({next(iter(names))} en {with_subtype} de {series} series)"
         reps = [row.get("repetitions") for row in items]
         durations = [row.get("duration_seconds") for row in items]
         weights = [
@@ -586,6 +576,19 @@ def _exercise_table(sets: list[dict]) -> list[str]:
     if len(groups) > 12:
         lines.append(f"… {len(groups) - 12} ejercicios omitidos.")
     return lines
+
+
+def _exercise_feedback_block(sets: list[dict], feedback: dict[str, str]) -> list[str]:
+    if not feedback:
+        return []
+    lines = []
+    for group in work_groups(sets):
+        text = feedback.get(group.key)
+        if text:
+            lines.append(f"- {group.label}: {text.replace(chr(10), ' ').strip()}")
+    if not lines:
+        return []
+    return ["## Retroalimentación por ejercicio", *lines]
 
 
 def _reps_cell(reps: list, durations: list) -> str:
@@ -734,6 +737,9 @@ def _instructions(kind: str) -> str:
         "acumulado de la semana actual; no uses los kilómetros de la actividad ni "
         "el historial de 7 días como acumulado semanal, y no mezcles la semana "
         "histórica con la actual.\n"
+        "Si hay indicación o retroalimentación del usuario, úsala para interpretar la "
+        "sesión y para la próxima, y menciona si contradice los datos sin asumir la "
+        "causa. "
         "No repitas todos los números. No digas que falta un dato que aparece en las "
         "tablas. No inventes sesiones, ejercicios ni kilómetros. No des diagnóstico "
         "médico."
@@ -745,6 +751,10 @@ def build_prompt(
     notes: list[str],
     metrics: ActivityFitMetrics | None = None,
     context: dict | None = None,
+    *,
+    feedback: list[str] | None = None,
+    indication: str | None = None,
+    exercise_feedback: dict[str, str] | None = None,
 ) -> str:
     summary = (
         metrics.summary
@@ -759,7 +769,7 @@ def build_prompt(
     structure = metrics.structure if metrics is not None else None
     kind = sport_kind(activity, summary or {})
     detail = _detail(activity)
-    lines = _session_block(activity, notes)
+    lines = _session_block(activity, notes, feedback or [], indication)
     lines.extend(
         _summary_block(
             activity,
@@ -777,6 +787,7 @@ def build_prompt(
         lines.extend(_splits_table(splits or [], kind))
     if kind == STRENGTH:
         lines.extend(_exercise_table(sets or []))
+        lines.extend(_exercise_feedback_block(sets or [], exercise_feedback or {}))
     lines.extend(_context_blocks(context))
     lines.extend(["", "## Respuesta", _instructions(kind)])
     return "\n".join(lines)

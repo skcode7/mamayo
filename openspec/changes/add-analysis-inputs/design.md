@@ -71,18 +71,22 @@ Nueva tabla `activity_exercise_feedback`:
   `content` (texto no vacío, máximo 2000), `created_at`, `updated_at`.
 - Restricción única `(activity_id, exercise_key)`.
 
-Clave: `categoría:subtipo`, con subtipo vacío si COROS no lo entregó. Si la misma clave
-aparece en dos grupos de trabajo distintos dentro de la misma sesión, se numera en orden
-de aparición: `squat:squat#1`, `squat:squat#2`.
+Clave: `categoría:subtipo`, con subtipo vacío si COROS no lo entregó. Los sets de trabajo
+se agrupan por esa clave, así que cada ejercicio ocupa una sola fila por sesión y la clave
+es única. Si el mismo ejercicio se repite con otros en medio, sus series quedan en la
+misma fila; se acepta esa pérdida de detalle entre bloques a cambio de una clave simple.
 
 Alternativa descartada: guardar por índice de fila. Un cambio de orden en el FIT rompería
 la asociación.
 
 Endpoints:
 
+- `GET /activities/{id}/exercises` devuelve una fila por ejercicio de trabajo con sus
+  métricas y su retroalimentación. Así la pantalla y el prompt usan la misma clave.
 - `GET /activities/{id}/exercise-feedback` devuelve las entradas de la actividad.
-- `PUT /activities/{id}/exercise-feedback/{exercise_key}` crea o reemplaza el texto.
-  Texto vacío borra la entrada y responde `204`.
+- `PUT /activities/{id}/exercise-feedback/{exercise_key}` crea o reemplaza el texto. La
+  clave debe existir en la sesión; si no, responde `404`. Texto vacío borra la entrada y
+  responde `204`.
 
 ### 5. Prompt con secciones separadas
 
@@ -92,8 +96,9 @@ El bloque "Contexto de la sesión" muestra tres subsecciones:
 - **Indicación para este análisis:** la indicación enviada.
 - **Retroalimentación del usuario:** notas `feedback`.
 
-La tabla de ejercicios de fuerza agrega una columna **Retroalimentación** con el texto por
-ejercicio cuando existe. La instrucción final pide considerar esa retroalimentación
+Debajo de la tabla de ejercicios de fuerza va una sección **Retroalimentación por ejercicio**
+con el texto de cada ejercicio que lo tenga. Así no cambia el formato de las filas de la
+tabla. La instrucción final pide considerar esa retroalimentación
 para la próxima sesión, sin inventar ejercicios ni cargas.
 
 ### 6. Pantalla de análisis

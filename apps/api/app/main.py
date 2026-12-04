@@ -14,6 +14,7 @@ from .auth.router import router as auth_router
 from .changelog.router import router as changelog_router
 from .competitions.router import router as competitions_router
 from .coros.router import router as coros_router
+from .exercise_feedback.router import router as exercise_feedback_router
 from .crypto import TokenCipher
 from .dashboard.router import router as dashboard_router
 from .db import make_engine, make_session_factory
@@ -59,6 +60,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ai_router, dependencies=protected)
     app.include_router(activity_notes_router, dependencies=protected)
     app.include_router(analysis_router, dependencies=protected)
+    app.include_router(exercise_feedback_router, dependencies=protected)
 
     @app.get("/health", tags=["health"])
     def health(db: Session = Depends(get_db)) -> dict:

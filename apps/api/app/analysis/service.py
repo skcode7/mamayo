@@ -4,12 +4,14 @@ from collections.abc import Callable
 
 from sqlalchemy.orm import Session
 
+from ..activity_notes.kinds import FEEDBACK, INDICATION, INTENTION
 from ..activity_notes.repository import ActivityNoteRepository
 from ..ai.base import AIMessage, AIProvider, AIProviderError
 from ..ai.provider import build_provider
 from ..ai.repository import AIModelRepository
 from ..ai.use_types import ACTIVITY_ANALYSIS
 from ..config import Settings
+from ..exercise_feedback.repository import ExerciseFeedbackRepository
 from ..models import ActivityAnalysis, AIModelConfig
 from ..sports.repository import ActivityRepository, FitMetricsRepository
 from .context import build_analysis_context
@@ -58,13 +60,16 @@ class AnalysisService:
         self.notes = ActivityNoteRepository(session)
         self.models = AIModelRepository(session)
         self.repository = AnalysisRepository(session)
+        self.exercise_feedback = ExerciseFeedbackRepository(session)
 
     def latest(self, activity_id: int) -> ActivityAnalysis | None:
         if self.activities.get(activity_id) is None:
             raise ActivityNotFoundError("Actividad no encontrada.")
         return self.repository.latest(activity_id)
 
-    def generate(self, activity_id: int) -> ActivityAnalysis:
+    def generate(
+        self, activity_id: int, indication: str | None = None
+    ) -> ActivityAnalysis:
         activity = self.activities.get(activity_id)
         if activity is None:
             raise ActivityNotFoundError("Actividad no encontrada.")
@@ -75,13 +80,25 @@ class AnalysisService:
                 "No hay un modelo de texto habilitado."
             )
 
-        notes = [note.content for note in self.notes.list(activity_id)]
+        text = (indication or "").strip() or None
+        if text is not None:
+            self.notes.create(activity_id, text, kind=INDICATION)
+        notes_rows = self.notes.list(activity_id)
+        intention = [row.content for row in notes_rows if row.kind == INTENTION]
+        feedback = [row.content for row in notes_rows if row.kind == FEEDBACK]
+        exercise_feedback = {
+            row.exercise_key: row.content
+            for row in self.exercise_feedback.list(activity_id)
+        }
         context = build_analysis_context(self.session, activity)
         prompt = build_prompt(
             activity,
-            notes,
+            intention,
             self.metrics.get(activity_id),
             context,
+            feedback=feedback,
+            indication=text,
+            exercise_feedback=exercise_feedback,
         )
         try:
             provider = self.provider_factory(model, self.settings)

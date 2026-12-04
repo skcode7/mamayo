@@ -163,10 +163,11 @@ Cada fila tiene cuatro acciones:
   cambios.
 - **Eliminar:** pide confirmación y hace un borrado lógico; la actividad deja de
   aparecer y el sync no la revive.
-- **Agregar notas:** abre un diálogo con las notas de la actividad; permite alta,
-  edición y borrado de texto.
-- **Análisis IA:** abre un diálogo con el último análisis y permite generar o
-  regenerar uno con el modelo default.
+- **Agregar notas:** abre un diálogo con las notas de la actividad; permite alta con
+  tipo intención o retroalimentación, edición y borrado de texto.
+- **Análisis IA:** abre un diálogo con el último análisis, un campo de indicación
+  adicional, la tabla de ejercicios con retroalimentación por ejercicio y la
+  retroalimentación de la sesión. Permite generar o regenerar con el modelo default.
 
 El alta manual y la restauración de eliminadas quedan para cambios posteriores. El
 análisis usa el modelo de texto default y requiere `OPENROUTER_API_KEY`. Ver

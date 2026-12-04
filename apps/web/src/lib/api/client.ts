@@ -11,6 +11,10 @@ export type ActivityUpdate = components['schemas']['ActivityUpdate'];
 export type ActivityNote = components['schemas']['NoteRead'];
 export type ActivityNoteList = components['schemas']['NoteList'];
 export type ActivityAnalysis = components['schemas']['AnalysisRead'];
+export type NoteKind = 'intention' | 'indication' | 'feedback';
+export type SessionExercise = components['schemas']['SessionExerciseRead'];
+export type SessionExerciseList = components['schemas']['SessionExerciseList'];
+export type ExerciseFeedback = components['schemas']['ExerciseFeedbackRead'];
 export type ScheduledWorkoutSummary =
   components['schemas']['ScheduledWorkoutSummary'];
 export type CompetitionSummary = components['schemas']['CompetitionSummary'];
@@ -417,13 +421,14 @@ export async function fetchNotes(
 
 export async function createNote(
   activityId: number,
-  content: string
+  content: string,
+  kind: 'intention' | 'feedback' = 'intention'
 ): Promise<ActivityNote> {
   const { data, response } = await client.POST(
     '/activities/{activity_id}/notes',
     {
       params: { path: { activity_id: activityId } },
-      body: { content }
+      body: { content, kind }
     }
   );
   if (!response.ok) {
@@ -498,11 +503,16 @@ export async function fetchLatestAnalysis(
 }
 
 export async function generateAnalysis(
-  activityId: number
+  activityId: number,
+  indication?: string | null
 ): Promise<ActivityAnalysis> {
+  const text = indication?.trim() ?? '';
   const { data, response } = await client.POST(
     '/activities/{activity_id}/analysis',
-    { params: { path: { activity_id: activityId } } }
+    {
+      params: { path: { activity_id: activityId } },
+      body: { indication: text ? text : null }
+    }
   );
   if (!response.ok) {
     throw new ApiError(
@@ -514,6 +524,49 @@ export async function generateAnalysis(
     throw new ApiError('La API devolvió una respuesta vacía.', response.status);
   }
   return data;
+}
+
+export async function fetchSessionExercises(
+  activityId: number
+): Promise<SessionExerciseList> {
+  const { data, error, response } = await client.GET(
+    '/activities/{activity_id}/exercises',
+    { params: { path: { activity_id: activityId } } }
+  );
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudieron cargar los ejercicios.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function saveExerciseFeedback(
+  activityId: number,
+  exerciseKey: string,
+  content: string
+): Promise<ExerciseFeedback | null> {
+  const { data, error, response } = await client.PUT(
+    '/activities/{activity_id}/exercise-feedback/{exercise_key}',
+    {
+      params: {
+        path: { activity_id: activityId, exercise_key: exerciseKey }
+      },
+      body: { content }
+    }
+  );
+  if (response.status === 204) return null;
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo guardar la retroalimentación.'),
+      response.status
+    );
+  }
+  return data ?? null;
 }
 
 function errorDetail(error: unknown, fallback: string): string {
@@ -602,7 +655,7 @@ export async function fetchCorosConnected(): Promise<boolean> {
       response.status
     );
   }
-  return data?.connected ?? false;
+  return data?.connected === true;
 }
 
 export function connectCoros(): void {
