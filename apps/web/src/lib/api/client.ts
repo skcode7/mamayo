@@ -591,3 +591,10 @@ export async function saveWeeklyGoal(
   }
   return data;
 }
+
+export function connectCoros(): void {
+  if (typeof window === 'undefined') return;
+  // Navegación de nivel superior para que el navegador maneje el redirect OAuth
+  // y COROS pueda establecer cookies de sesión correctamente.
+  window.location.href = `${apiBaseUrl}/integrations/coros/authorize`;
+}

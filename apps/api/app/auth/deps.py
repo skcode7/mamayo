@@ -22,7 +22,7 @@ def require_auth(
     request: Request,
     service: AuthService = Depends(get_auth_service),
 ) -> AuthSession | None:
-    if request.url.path == "/integrations/coros/callback":
+    if request.url.path in ("/integrations/coros/callback", "/integrations/coros/authorize"):
         return None
     row = service.current_session(token_from_request(request))
     if row is None:
