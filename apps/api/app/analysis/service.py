@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 from sqlalchemy.orm import Session
 
-from ..activity_notes.kinds import FEEDBACK, INDICATION, INTENTION
+from ..activity_notes.kinds import FEEDBACK, INTENTION
 from ..activity_notes.repository import ActivityNoteRepository
 from ..ai.base import AIMessage, AIProvider, AIProviderError
 from ..ai.provider import build_provider
@@ -67,9 +67,7 @@ class AnalysisService:
             raise ActivityNotFoundError("Actividad no encontrada.")
         return self.repository.latest(activity_id)
 
-    def generate(
-        self, activity_id: int, indication: str | None = None
-    ) -> ActivityAnalysis:
+    def generate(self, activity_id: int) -> ActivityAnalysis:
         activity = self.activities.get(activity_id)
         if activity is None:
             raise ActivityNotFoundError("Actividad no encontrada.")
@@ -80,9 +78,6 @@ class AnalysisService:
                 "No hay un modelo de texto habilitado."
             )
 
-        text = (indication or "").strip() or None
-        if text is not None:
-            self.notes.create(activity_id, text, kind=INDICATION)
         notes_rows = self.notes.list(activity_id)
         intention = [row.content for row in notes_rows if row.kind == INTENTION]
         feedback = [row.content for row in notes_rows if row.kind == FEEDBACK]
@@ -97,7 +92,6 @@ class AnalysisService:
             self.metrics.get(activity_id),
             context,
             feedback=feedback,
-            indication=text,
             exercise_feedback=exercise_feedback,
         )
         try:

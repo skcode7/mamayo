@@ -11,7 +11,7 @@ export type ActivityUpdate = components['schemas']['ActivityUpdate'];
 export type ActivityNote = components['schemas']['NoteRead'];
 export type ActivityNoteList = components['schemas']['NoteList'];
 export type ActivityAnalysis = components['schemas']['AnalysisRead'];
-export type NoteKind = 'intention' | 'indication' | 'feedback';
+export type NoteKind = 'intention' | 'feedback';
 export type SessionExercise = components['schemas']['SessionExerciseRead'];
 export type SessionExerciseList = components['schemas']['SessionExerciseList'];
 export type ExerciseFeedback = components['schemas']['ExerciseFeedbackRead'];
@@ -503,16 +503,11 @@ export async function fetchLatestAnalysis(
 }
 
 export async function generateAnalysis(
-  activityId: number,
-  indication?: string | null
+  activityId: number
 ): Promise<ActivityAnalysis> {
-  const text = indication?.trim() ?? '';
   const { data, response } = await client.POST(
     '/activities/{activity_id}/analysis',
-    {
-      params: { path: { activity_id: activityId } },
-      body: { indication: text ? text : null }
-    }
+    { params: { path: { activity_id: activityId } } }
   );
   if (!response.ok) {
     throw new ApiError(

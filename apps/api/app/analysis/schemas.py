@@ -2,13 +2,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from ..models import ActivityAnalysis
-
-
-class AnalysisCreate(BaseModel):
-    indication: str | None = Field(default=None, max_length=1000)
 
 
 class AnalysisRead(BaseModel):

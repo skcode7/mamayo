@@ -117,7 +117,6 @@ def _session_block(
     activity: Activity,
     notes: list[str],
     feedback: list[str],
-    indication: str | None,
 ) -> list[str]:
     lines = ["## Contexto de la sesión"]
     lines.append(f"- Sesión: {activity.location or activity.sport_name}")
@@ -131,11 +130,6 @@ def _session_block(
         )
     else:
         lines.append("- Intención declarada: sin intención declarada.")
-    if indication:
-        lines.append("- Indicación para este análisis:")
-        lines.append(f"  - {indication.replace(chr(10), ' ').strip()}")
-    else:
-        lines.append("- Indicación para este análisis: sin indicación adicional.")
     if feedback:
         lines.append("- Retroalimentación del usuario:")
         lines.extend(
@@ -737,9 +731,8 @@ def _instructions(kind: str) -> str:
         "acumulado de la semana actual; no uses los kilómetros de la actividad ni "
         "el historial de 7 días como acumulado semanal, y no mezcles la semana "
         "histórica con la actual.\n"
-        "Si hay indicación o retroalimentación del usuario, úsala para interpretar la "
-        "sesión y para la próxima, y menciona si contradice los datos sin asumir la "
-        "causa. "
+        "Si hay retroalimentación del usuario, úsala para interpretar la sesión y "
+        "para la próxima, y menciona si contradice los datos sin asumir la causa. "
         "No repitas todos los números. No digas que falta un dato que aparece en las "
         "tablas. No inventes sesiones, ejercicios ni kilómetros. No des diagnóstico "
         "médico."
@@ -753,7 +746,6 @@ def build_prompt(
     context: dict | None = None,
     *,
     feedback: list[str] | None = None,
-    indication: str | None = None,
     exercise_feedback: dict[str, str] | None = None,
 ) -> str:
     summary = (
@@ -769,7 +761,7 @@ def build_prompt(
     structure = metrics.structure if metrics is not None else None
     kind = sport_kind(activity, summary or {})
     detail = _detail(activity)
-    lines = _session_block(activity, notes, feedback or [], indication)
+    lines = _session_block(activity, notes, feedback or [])
     lines.extend(
         _summary_block(
             activity,

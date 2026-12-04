@@ -980,11 +980,6 @@ export interface components {
             /** Sets */
             sets?: number | null;
         };
-        /** AnalysisCreate */
-        AnalysisCreate: {
-            /** Indication */
-            indication?: string | null;
-        };
         /** AnalysisRead */
         AnalysisRead: {
             /** Id */
@@ -3752,11 +3747,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["AnalysisCreate"] | null;
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             201: {

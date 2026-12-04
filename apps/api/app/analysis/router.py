@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 
 from .deps import get_analysis_service
-from .schemas import AnalysisCreate, AnalysisRead
+from .schemas import AnalysisRead
 from .service import (
     ActivityNotFoundError,
     AnalysisProviderError,
@@ -21,13 +21,10 @@ router = APIRouter(tags=["activity-analysis"])
 )
 def generate_analysis(
     activity_id: int,
-    payload: AnalysisCreate | None = None,
     service: AnalysisService = Depends(get_analysis_service),
 ) -> AnalysisRead:
     try:
-        row = service.generate(
-            activity_id, payload.indication if payload else None
-        )
+        row = service.generate(activity_id)
     except ActivityNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except AnalysisUnavailableError as exc:

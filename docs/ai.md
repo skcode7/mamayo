@@ -112,8 +112,8 @@ refuerza el español de Ecuador y evita el voseo.
 
 Bloques:
 
-- Contexto de la sesión: intención, indicación para ese análisis y retroalimentación
-  del usuario, cada una en su sección.
+- Contexto de la sesión: intención declarada y retroalimentación del usuario, cada
+  una en su sección.
 - Resumen en tabla: distancia, tiempos, ritmo ajustado, mejor km, FC, cadencia
   media/máx, desnivel, subida principal, temperatura, RPE, carga y TE.
 - Calidad: intervalos y recuperaciones caminando cuando las notas y los laps lo
@@ -134,8 +134,6 @@ Ejemplo abreviado:
 - Fecha: 2026-11-26 09:23 (Ecuador)
 - Intención declarada:
   - Workout de 5k con FC 135–145; remate 4x20; cambiar a pace.
-- Indicación para este análisis:
-  - Molestia leve en el tobillo derecho.
 - Retroalimentación del usuario:
   - Las últimas dos series costaron; el calor pesó.
 
@@ -182,22 +180,15 @@ GET  /activities/{id}/analysis
 ```
 
 `POST` genera el análisis de forma sincrónica con el modelo default de
-`activity_analysis` y lo guarda. Acepta un cuerpo opcional:
-
-```json
-{"indication": "Me sentí bien; molestia leve en el tobillo"}
-```
-
-Si la indicación no está vacía, se guarda como nota de tipo `indication` y se incluye
-en el prompt. El prompt incluye datos de la actividad, sus notas, las métricas FIT, el
-detalle de COROS, la retroalimentación por ejercicio y el contexto histórico/actual.
-La respuesta se pide en tres secciones, en español de Ecuador y sin diagnóstico médico.
+`activity_analysis` y lo guarda. El prompt incluye datos de la actividad, sus notas,
+las métricas FIT, el detalle de COROS, la retroalimentación de la sesión, la
+retroalimentación por ejercicio y el contexto histórico/actual. La respuesta se pide
+en tres secciones, en español de Ecuador y sin diagnóstico médico.
 
 Estados:
 
 - `201`: análisis completado.
 - `404`: actividad inexistente o eliminada.
-- `422`: la indicación supera 1000 caracteres.
 - `502`: el proveedor falló; queda un registro fallido con el error.
 - `503`: no hay modelo default o falta `OPENROUTER_API_KEY`.
 

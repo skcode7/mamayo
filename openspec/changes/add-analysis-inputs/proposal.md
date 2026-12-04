@@ -11,12 +11,12 @@ para que el historial de fuerza y la futura biblioteca de workouts tengan datos 
 
 ## What Changes
 
-- Las notas de actividad tienen un tipo: **intención**, **indicación** o
-  **retroalimentación**. Las notas existentes quedan como intención.
-- La pantalla de análisis incluye un campo de **indicación adicional** que se envía al
-  prompt y se guarda como nota de tipo indicación.
-- El prompt separa intención, indicación, retroalimentación de la sesión y
-  retroalimentación por ejercicio.
+- Las notas de actividad tienen un tipo: **intención** o **retroalimentación**. Las
+  notas existentes quedan como intención.
+- La pantalla de análisis incluye un campo de **retroalimentación de la sesión** que se
+  envía al prompt y se guarda como nota de tipo retroalimentación.
+- El prompt separa intención, retroalimentación de la sesión y retroalimentación por
+  ejercicio.
 - La pantalla de análisis muestra la tabla de detalle de ejercicios: ejercicio, series,
   repeticiones, peso, tiempo, descanso y FC.
 - Cada ejercicio de la tabla acepta una **retroalimentación por ejercicio** guardada por
@@ -34,10 +34,9 @@ para que el historial de fuerza y la futura biblioteca de workouts tengan datos 
 ### Modified Capabilities
 
 - `activity-notes`: tipo de nota y compatibilidad con las notas existentes.
-- `activity-analysis`: indicación adicional en la generación y prompt con las secciones
-  de retroalimentación.
-- `web-activities`: pantalla de análisis con indicación, retroalimentación de sesión y
-  tabla de ejercicios con retroalimentación por ejercicio.
+- `activity-analysis`: prompt con las secciones de intención y retroalimentación.
+- `web-activities`: pantalla de análisis con retroalimentación de sesión y tabla de
+  ejercicios con retroalimentación por ejercicio.
 
 ## Impact
 

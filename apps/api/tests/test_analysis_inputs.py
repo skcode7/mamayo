@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from app.ai.base import AITextResult
-from app.activity_notes.kinds import FEEDBACK, INDICATION, INTENTION
+from app.activity_notes.kinds import FEEDBACK, INTENTION
 from app.analysis.deps import get_analysis_service
 from app.analysis.exercises import exercise_key, work_groups
 from app.analysis.prompt import build_prompt
@@ -149,62 +149,45 @@ def test_exercise_feedback_rejects_unknown_key(client, session) -> None:
     assert response.status_code == 404
 
 
-def test_analysis_stores_indication_and_sends_it(app, client, session, settings) -> None:
+def test_analysis_includes_session_feedback(app, client, session, settings) -> None:
     activity = seed_activity(session, "Outdoor Run")
     seed_model(session)
+    session.add(
+        ActivityNote(
+            activity_id=activity.id,
+            kind=FEEDBACK,
+            content="Las últimas dos series costaron; el calor pesó.",
+        )
+    )
+    session.commit()
     fake = FakeProvider()
     service = AnalysisService(session, settings, provider_factory=lambda c, s: fake)
     app.dependency_overrides[get_analysis_service] = lambda: service
     try:
-        response = client.post(
-            f"/activities/{activity.id}/analysis",
-            json={"indication": "Me sentí bien, molestia leve en el tobillo"},
-        )
+        response = client.post(f"/activities/{activity.id}/analysis")
     finally:
         app.dependency_overrides.clear()
 
     assert response.status_code == 201
-    notes = session.query(ActivityNote).filter_by(activity_id=activity.id).all()
-    assert [(note.kind, note.content) for note in notes] == [
-        (INDICATION, "Me sentí bien, molestia leve en el tobillo")
-    ]
-    user_message = fake.calls[0]["messages"][1].content
-    assert "Indicación para este análisis:" in user_message
-    assert "molestia leve en el tobillo" in user_message
+    message = fake.calls[0]["messages"][1].content
+    assert "- Retroalimentación del usuario:" in message
+    assert "Las últimas dos series costaron" in message
+    assert "Indicación para este análisis" not in message
 
 
-def test_analysis_without_indication_creates_no_note(app, client, session, settings) -> None:
+def test_analysis_without_feedback_says_so(app, client, session, settings) -> None:
     activity = seed_activity(session, "Outdoor Run")
     seed_model(session)
     fake = FakeProvider()
     service = AnalysisService(session, settings, provider_factory=lambda c, s: fake)
     app.dependency_overrides[get_analysis_service] = lambda: service
     try:
-        response = client.post(f"/activities/{activity.id}/analysis", json={"indication": "  "})
+        response = client.post(f"/activities/{activity.id}/analysis")
     finally:
         app.dependency_overrides.clear()
 
     assert response.status_code == 201
-    assert session.query(ActivityNote).filter_by(activity_id=activity.id).count() == 0
-    assert "sin indicación adicional" in fake.calls[0]["messages"][1].content
-
-
-def test_analysis_rejects_long_indication(app, client, session, settings) -> None:
-    activity = seed_activity(session, "Outdoor Run")
-    seed_model(session)
-    fake = FakeProvider()
-    service = AnalysisService(session, settings, provider_factory=lambda c, s: fake)
-    app.dependency_overrides[get_analysis_service] = lambda: service
-    try:
-        response = client.post(
-            f"/activities/{activity.id}/analysis",
-            json={"indication": "x" * 1001},
-        )
-    finally:
-        app.dependency_overrides.clear()
-
-    assert response.status_code == 422
-    assert fake.calls == []
+    assert "sin retroalimentación de la sesión" in fake.calls[0]["messages"][1].content
 
 
 def test_prompt_separates_feedback_sections() -> None:
@@ -230,13 +213,10 @@ def test_prompt_separates_feedback_sections() -> None:
         ["Fuerza de piernas"],
         metrics,
         feedback=["Último bloque muy pesado"],
-        indication="Molestia leve en el tobillo",
         exercise_feedback={"squat:squat": "Puedo subir 2,5 kg"},
     )
 
     assert "- Intención declarada:" in prompt
-    assert "- Indicación para este análisis:" in prompt
-    assert "  - Molestia leve en el tobillo" in prompt
     assert "- Retroalimentación del usuario:" in prompt
     assert "## Retroalimentación por ejercicio" in prompt
     assert "- Sentadilla (squat): Puedo subir 2,5 kg" in prompt
@@ -253,6 +233,5 @@ def test_prompt_without_inputs_says_so() -> None:
     )
     prompt = build_prompt(activity, [], None, None)
 
-    assert "sin indicación adicional" in prompt
     assert "sin retroalimentación de la sesión" in prompt
     assert "## Retroalimentación por ejercicio" not in prompt

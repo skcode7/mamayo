@@ -5,9 +5,9 @@
 ### Requirement: Notas de actividad
 
 La API SHALL permitir listar, crear, editar y borrar notas de texto de una actividad
-activa. Cada nota SHALL tener contenido no vacío, un tipo (`intention`, `indication` o
-`feedback`), fecha de creación y fecha de actualización. Las notas creadas sin tipo SHALL
-tratarse como `intention`. Las notas de una actividad eliminada no SHALL exponerse.
+activa. Cada nota SHALL tener contenido no vacío, un tipo (`intention` o `feedback`),
+fecha de creación y fecha de actualización. Las notas creadas sin tipo SHALL tratarse
+como `intention`. Las notas de una actividad eliminada no SHALL exponerse.
 
 #### Scenario: Crear nota
 
@@ -19,7 +19,7 @@ tratarse como `intention`. Las notas de una actividad eliminada no SHALL exponer
 
 - **WHEN** se crea una nota con `kind` `feedback` o sin `kind`
 - **THEN** la API guarda el tipo indicado o `intention`
-- **AND** responde `422` si el tipo es `indication`, porque solo se crea desde el análisis
+- **AND** responde `422` si el tipo no es `intention` ni `feedback`
 
 #### Scenario: Notas existentes
 

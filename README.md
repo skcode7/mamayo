@@ -214,11 +214,11 @@ La API expone el ciclo OAuth de producción:
 | `POST /integrations/coros/sync/health?days=7` | Importa salud, sueño, HRV, FC, estrés y recuperación |
 | `GET /activities` | Historial paginado de actividades |
 | `GET/PATCH/DELETE /activities/{id}` | Detalle, edición y borrado lógico |
-| `GET/POST /activities/{id}/notes` | Notas de texto con tipo (intención, indicación, retroalimentación) |
+| `GET/POST /activities/{id}/notes` | Notas de texto con tipo (intención o retroalimentación) |
 | `PATCH/DELETE /activities/{id}/notes/{note_id}` | Editar o borrar una nota |
 | `GET /activities/{id}/exercises` | Ejercicios de fuerza y su retroalimentación |
 | `GET/PUT /activities/{id}/exercise-feedback/{exercise_key}` | Retroalimentación por ejercicio |
-| `GET/POST /activities/{id}/analysis` | Último análisis y generación con indicación adicional |
+| `GET/POST /activities/{id}/analysis` | Último análisis y generación con retroalimentación |
 | `GET/POST` | `/ai/models` | Configuración de proveedores y modelos |
 | `PATCH` | `/ai/models/{id}` | Cambiar modelo, estado o default |
 | `GET /activities/{id}/fit` | URL firmada temporal del FIT |

@@ -4,16 +4,10 @@
 
 ### Requirement: Pantalla de análisis con detalle de la sesión
 
-La pantalla de análisis SHALL mostrar un campo de indicación adicional, la tabla de
-ejercicios de fuerza, el campo de retroalimentación de la sesión y el último análisis. La
-tabla SHALL mostrar ejercicio, series, repeticiones, peso, tiempo, descanso y FC, y SHALL
-permitir escribir retroalimentación por fila.
-
-#### Scenario: Generar con indicación
-
-- **WHEN** el usuario escribe una indicación y pulsa **Generar análisis**
-- **THEN** la app envía la indicación al análisis
-- **AND** la nota de indicación aparece en la lista de notas de la actividad
+La pantalla de análisis SHALL mostrar la tabla de ejercicios de fuerza, el campo de
+retroalimentación de la sesión y el último análisis. La tabla SHALL mostrar ejercicio,
+series, repeticiones, peso, tiempo, descanso y FC, y SHALL permitir escribir
+retroalimentación por fila.
 
 #### Scenario: Retroalimentación por ejercicio
 

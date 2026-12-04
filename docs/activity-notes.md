@@ -8,12 +8,10 @@ análisis con IA y para conservar sensaciones del entrenamiento.
 | Tipo | Uso |
 |---|---|
 | `intention` | Lo que planeabas hacer antes de la sesión. Es el valor por defecto. |
-| `indication` | Indicación que enviaste al generar un análisis. Solo se crea desde el análisis. |
 | `feedback` | Cómo te sentiste, qué costó o qué ajustarías después de la sesión. |
 
 Las notas creadas antes de este cambio quedan como `intention`. `POST` acepta
-`intention` y `feedback`; `indication` responde `422` porque se crea únicamente al
-generar el análisis.
+`intention` y `feedback`; cualquier otro tipo responde `422`.
 
 ## Endpoints
 
@@ -64,7 +62,6 @@ En `/activities`, la acción de notas abre un diálogo con:
 
 El diálogo de análisis incluye:
 
-- Campo de indicación adicional.
 - Tabla de ejercicios con retroalimentación por fila.
 - Campo de retroalimentación de la sesión.
 

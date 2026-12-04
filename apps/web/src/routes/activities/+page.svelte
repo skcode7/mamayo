@@ -61,7 +61,6 @@
   let analysisLoading = $state(false);
   let analysisRunning = $state(false);
   let analysisError = $state<string | null>(null);
-  let indication = $state('');
   let exercises = $state<SessionExercise[]>([]);
   let exercisesLoading = $state(false);
   let exercisesError = $state<string | null>(null);
@@ -232,9 +231,7 @@
   }
 
   function kindLabel(kind: string): string {
-    if (kind === 'feedback') return 'Retroalimentación';
-    if (kind === 'indication') return 'Indicación';
-    return 'Intención';
+    return kind === 'feedback' ? 'Retroalimentación' : 'Intención';
   }
 
   async function saveNote() {
@@ -345,7 +342,6 @@
     analysisActivity = activity;
     analysis = null;
     analysisError = null;
-    indication = '';
     exercises = [];
     exerciseStatus = {};
     feedbackNotice = null;
@@ -366,8 +362,7 @@
     analysisRunning = true;
     analysisError = null;
     try {
-      analysis = await generateAnalysis(analysisActivity.id, indication);
-      indication = '';
+      analysis = await generateAnalysis(analysisActivity.id);
     } catch (cause) {
       analysisError = errorText(
         cause,
@@ -1244,25 +1239,6 @@
       {#if analysisError}
         <p role="alert" class="mt-2 text-sm text-red-700">{analysisError}</p>
       {/if}
-    </section>
-
-    <section class="mt-6" aria-labelledby="indication-title">
-      <h3 id="indication-title" class="text-sm font-semibold text-stone-900">
-        Indicación adicional
-      </h3>
-      <p class="mt-1 text-sm text-stone-500">
-        Lo que el registro no muestra: sensaciones, molestias o algo que no
-        completaste. Se guarda como nota y se envía al análisis.
-      </p>
-      <textarea
-        bind:value={indication}
-        rows="3"
-        maxlength="1000"
-        disabled={analysisRunning}
-        aria-label="Indicación adicional para el análisis"
-        placeholder="Ej.: me sentí bien; molestia leve en el tobillo; no completé la última serie."
-        class="mt-2 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 outline-none focus:border-orange-500 disabled:bg-stone-50"
-      ></textarea>
       <div class="mt-3 flex justify-end">
         <button
           type="button"
