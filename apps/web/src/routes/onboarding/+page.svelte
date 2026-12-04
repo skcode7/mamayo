@@ -6,6 +6,7 @@
     ApiError,
     DEFAULT_INITIAL_SYNC_DAYS,
     completeOnboarding,
+    connectCoros,
     fetchProfile,
     importCorosProfile,
     syncAll,
@@ -16,6 +17,8 @@
   let loading = $state(true);
   let busy = $state(false);
   let importing = $state(false);
+  let connecting = $state(false);
+  let corosConnected = $state<boolean | null>(null);
   let error = $state<string | null>(null);
   let notice = $state<string | null>(null);
   let profileSaved = $state(false);
@@ -66,6 +69,7 @@
   async function load() {
     loading = true;
     error = null;
+    corosConnected = null;
     try {
       const profile = await fetchProfile();
       if (!profile.onboarding_required) {
@@ -84,6 +88,9 @@
         : '';
       maxHr = profile.max_hr ? String(profile.max_hr) : '';
       restingHr = profile.resting_hr ? String(profile.resting_hr) : '';
+
+      const { data: corosStatus } = await client.GET('/integrations/coros/status');
+      corosConnected = corosStatus?.connected ?? false;
     } catch (cause) {
       error = messageFor(cause);
     } finally {
@@ -269,16 +276,30 @@
             <h2 class="text-base font-semibold text-stone-900">Datos de COROS</h2>
             <p class="text-sm text-stone-500">
               Importa altura, peso, nacimiento, género y nickname.
+              <span class="block mt-1 text-xs text-stone-400">
+                {corosConnected === false ? 'COROS no conectado. Conéctalo para importar.' : corosConnected === true ? 'COROS conectado.' : 'Verificando…'}
+              </span>
             </p>
           </div>
-          <button
-            type="button"
-            onclick={() => void importCoros()}
-            disabled={importing}
-            class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50 disabled:opacity-50"
-          >
-            {importing ? 'Importando…' : 'Importar de COROS'}
-          </button>
+          {#if corosConnected === false}
+            <button
+              type="button"
+              onclick={() => void connectCoros()}
+              disabled={connecting}
+              class="rounded-xl border border-orange-300 bg-orange-50 px-3 py-2 text-sm font-medium text-orange-700 transition hover:bg-orange-100 disabled:opacity-50"
+            >
+              {connecting ? 'Conectando…' : 'Conectar COROS'}
+            </button>
+          {:else}
+            <button
+              type="button"
+              onclick={() => void importCoros()}
+              disabled={importing}
+              class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50 disabled:opacity-50"
+            >
+              {importing ? 'Importando…' : 'Importar de COROS'}
+            </button>
+          {/if}
         </div>
 
         <div class="mt-4 grid gap-3 sm:grid-cols-2">
@@ -440,5 +461,4 @@
       </button>
       </form>
     {/if}
-  {/if}
-</div>
+  </div>
