@@ -2,7 +2,7 @@
 
 ## 1. Modelo y migración
 
-- [ ] 1.1 Crear migración `0018` con `user_profile.training_preferences` y `scheduled_workouts.structure`; verificar upgrade y downgrade en base temporal.
+- [ ] 1.1 Crear migración `0019` con `user_profile.training_preferences` y `scheduled_workouts.structure`; verificar upgrade y downgrade en base temporal.
 - [ ] 1.2 Agregar `training_preferences` a `ProfileRead`, `ProfileUpdate` y al repositorio; verificar guardado, lectura, días únicos, duración 1–300 y notas máximas.
 - [ ] 1.3 Extender `PlanCourse` y `apply_course` para guardar el `Course JSON` en `structure`; verificar running con fases, fuerza con solo `sportType` y estructura nula.
 

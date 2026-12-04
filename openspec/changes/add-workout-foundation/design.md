@@ -35,7 +35,7 @@ explícitamente y no inventar ejercicios.
 
 ### 1. Preferencias en una columna JSON tipada
 
-Se agrega `user_profile.training_preferences` (JSON nullable) en la migración `0018`.
+Se agrega `user_profile.training_preferences` (JSON nullable) en la migración `0019`.
 El contrato `TrainingPreferences` valida:
 
 - `available_weekdays`: enteros 0–6, sin duplicados.
@@ -64,7 +64,7 @@ que el default debe usar reasoning `low` o `medium`.
 
 ### 3. Estructura de sesiones planificadas
 
-Se agrega `scheduled_workouts.structure` (JSON nullable) en la migración `0018`.
+Se agrega `scheduled_workouts.structure` (JSON nullable) en la migración `0019`.
 `PlanCourse` incorpora el `Course JSON` completo y `apply_course` lo guarda. Para
 running/ciclismo se conservan las fases o pasos que COROS exponga; para fuerza se
 conserva lo disponible (`sportType`) y se marca la ausencia de detalle.
@@ -96,7 +96,7 @@ tests de contrato y un contexto verificable, sin endpoint de generación.
 
 ## Risks / Trade-offs
 
-- **Migración doble** → `0018` agrega dos columnas JSON; probar upgrade/downgrade en
+- **Migración doble** → `0019` agrega dos columnas JSON; probar upgrade/downgrade en
   base temporal.
 - **Estructura de fuerza vacía** → documentar y mostrar “sin detalle”; no inferir
   ejercicios ni pesos.
@@ -115,7 +115,7 @@ tests de contrato y un contexto verificable, sin endpoint de generación.
 
 ## Migration Plan
 
-1. Crear migración `0018` con `training_preferences` y `structure`; probar upgrade y
+1. Crear migración `0019` con `training_preferences` y `structure`; probar upgrade y
    downgrade.
 2. Implementar contratos, repositorios y endpoints de preferencias y estructura.
 3. Agregar DELETE de modelos y la ruta `/settings/ai`.
