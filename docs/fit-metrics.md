@@ -116,7 +116,9 @@ No devuelve registros por segundo, GPS, payloads crudos ni claves S3.
 ## Sync y backfill
 
 Al descargar un FIT, el sync lo parsea y guarda las métricas. Un error de parseo no
-aborta la sincronización: queda un registro `failed` y un aviso.
+aborta la sincronización: queda un registro `failed` y un aviso. Si el FIT ya está en
+S3 pero faltan las métricas o quedaron en `failed`, el sync relee el archivo y lo
+reparsea antes de saltarlo.
 
 Backfill manual:
 
@@ -138,7 +140,8 @@ uv run python scripts/fetch_activity_details.py --force
 
 El prompt se arma en Markdown, con secciones y tablas. No usa JSON ni TOON.
 
-- **Contexto de la sesión:** sesión, fecha local, intención declarada y notas.
+- **Contexto de la sesión:** sesión, fecha local, intención declarada y
+  retroalimentación del usuario.
 - **Resumen:** distancia, tiempos, ritmo ajustado, mejor km, FC, cadencia media/máx,
   zancada, potencia, desnivel, subida principal, temperatura, calorías, pausas, RPE,
   carga y TE.
@@ -148,6 +151,7 @@ El prompt se arma en Markdown, con secciones y tablas. No usa JSON ni TOON.
 - **Splits:** tabla de 1 km en running o 5 km en ciclismo.
 - **Ejercicios:** tabla de fuerza con series, repeticiones, peso, volumen, descanso y
   FC.
+- **Retroalimentación por ejercicio:** sección debajo de la tabla cuando existe.
 - **Contexto histórico:** objetivo y progreso de la semana de la actividad, semana
   anterior, historial de 14 días y próxima sesión después de la actividad.
 - **Contexto actual:** objetivo y progreso de la semana actual, historial de 7 días y

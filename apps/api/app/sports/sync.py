@@ -133,15 +133,34 @@ class SyncService:
             return 0, 0, 0
 
         files = ActivityFileRepository(self.session)
+        metrics = FitMetricsRepository(self.session)
         targets: list[FitTarget] = []
         skipped = 0
         for activity in activities:
             existing = files.get_for_activity(activity.id)
             if existing is not None:
                 if await asyncio.to_thread(self.s3.exists, existing.s3_key):
-                    skipped += 1
-                    continue
-                files.delete_for_activity(activity.id)
+                    current = metrics.get(activity.id)
+                    if current is not None and current.status == "parsed":
+                        skipped += 1
+                        continue
+                    try:
+                        data = await asyncio.to_thread(
+                            self.s3.get_bytes, existing.s3_key
+                        )
+                        await self._parse_fit_metrics(
+                            metrics, activity, data, warnings
+                        )
+                        skipped += 1
+                        continue
+                    except Exception:
+                        warnings.append(
+                            "No se pudo releer el FIT de "
+                            f"{activity.external_id}; se reintenta la descarga."
+                        )
+                        files.delete_for_activity(activity.id)
+                else:
+                    files.delete_for_activity(activity.id)
             targets.append(FitTarget(activity.external_id, activity.sport_type))
 
         if len(targets) > MAX_FIT_PER_SYNC:
@@ -164,7 +183,6 @@ class SyncService:
 
         downloaded = 0
         failed = 0
-        metrics = FitMetricsRepository(self.session)
         by_key = {
             FitTarget(activity.external_id, activity.sport_type): activity
             for activity in activities

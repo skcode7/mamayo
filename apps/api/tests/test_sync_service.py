@@ -96,6 +96,9 @@ class FakeS3:
         self.objects[key] = data
         return len(data), hashlib.sha256(data).hexdigest()
 
+    def get_bytes(self, key: str) -> bytes:
+        return self.objects[key]
+
     def presigned_url(self, key: str, expires_in: int = 300) -> str:
         return f"https://s3.test/{key}"
 
@@ -148,6 +151,38 @@ def test_second_sync_is_idempotent_and_skips_fits(session, settings) -> None:
     assert run.files_skipped == 1
     assert session.scalar(select(func.count()).select_from(Activity)) == 1
     assert session.scalar(select(func.count()).select_from(ActivityFile)) == 1
+
+
+def test_existing_fit_without_metrics_is_reparsed(
+    session, settings, monkeypatch
+) -> None:
+    source = FakeSource([record("a-1")])
+    s3 = FakeS3()
+    service = SyncService(session, settings, source, s3, http_client=fit_client())
+    monkeypatch.setattr(
+        "app.sports.sync.parse_fit_bytes",
+        lambda data: ParsedFitMetrics(
+            summary={"avg_hr": 140},
+            laps=[],
+            sets=[{"block": "trabajo", "category": "squat"}],
+            splits=[],
+            structure={"blocks": []},
+        ),
+    )
+
+    run_sync(service)
+    session.query(ActivityFitMetrics).delete()
+    session.commit()
+    source.url = None
+
+    second = run_sync(service)
+
+    row = session.scalar(select(ActivityFitMetrics))
+    assert second.files_downloaded == 0
+    assert second.files_skipped == 1
+    assert row is not None
+    assert row.status == "parsed"
+    assert row.sets == [{"block": "trabajo", "category": "squat"}]
 
 
 def test_missing_s3_object_is_redownloaded(session, settings) -> None:
