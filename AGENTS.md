@@ -25,6 +25,53 @@ está en `README.md`; no repetirlo aquí.
 - Al actualizar este archivo, no duplicar contenido del README: enlazar a la
   sección correspondiente.
 
+## Deploy de producción con Coolify CLI
+
+La guía de configuración, variables y recuperación está en
+[`docs/production.md`](docs/production.md). Para desplegar Mamayo:
+
+1. Confirma la rama y el estado del repositorio con `git status --short --branch`.
+   Ejecuta las pruebas pertinentes y despliega únicamente commits intencionales de
+   `main`; no incluyas cambios locales ajenos. Si hay commits locales que deben
+   publicarse, súbelos a `origin/main` solo cuando el usuario haya pedido el deploy.
+2. Verifica el contexto con `coolify context verify`. Revisa `coolify project list` y
+   `coolify app list`; trabaja solo en el proyecto **Mamayo**, environment
+   **production** y recursos `mamayo-api` y `mamayo-app`. Sus dominios son
+   `fitapi.carlosencalada.dev` y `fit.carlosencalada.dev`, respectivamente.
+3. Antes de desplegar, confirma en Coolify que `mamayo-app` usa el build pack
+   **Dockerfile**, puerto `80` y `PUBLIC_API_URL` como variable de build
+   (`https://fitapi.carlosencalada.dev`). La API debe conservar
+   `post_deployment_command: alembic upgrade head`.
+4. Despliega solo la API y la PWA:
+
+   ```bash
+   coolify deploy batch mamayo-api,mamayo-app
+   ```
+
+   No despliegues ni hagas público `mamayo-db`; conserva `pgvector` y su red privada.
+   No crees un worker ni recursos temporales sin código versionado y un change aprobado.
+5. Obtén los UUID de las aplicaciones con `coolify app list` y revisa sus últimos
+   despliegues con `coolify app deployments list <uuid> --format json`. Continúa solo
+   cuando ambos hayan terminado correctamente. Si falla alguno, revisa sus logs con
+   `coolify app deployments logs <uuid> <deployment-uuid> --lines 80`; no muestres ni
+   copies tokens, contraseñas o valores de entorno.
+6. Valida con HTTPS:
+
+   ```bash
+   curl --fail --silent --show-error https://fitapi.carlosencalada.dev/health
+   curl --fail --silent --show-error https://fitapi.carlosencalada.dev/auth/status
+   curl --fail --silent --show-error https://fit.carlosencalada.dev/
+   curl --fail --silent --show-error https://fit.carlosencalada.dev/login
+   curl --fail --silent --show-error https://fit.carlosencalada.dev/activities
+   ```
+
+   Comprueba también `/_app/env.js`, `/sw.js`, `/manifest.webmanifest` y que un asset
+   inexistente responda `404`. Al terminar, vuelve a ejecutar `coolify app list` y
+   confirma que Mamayo tenga solo `mamayo-api` y `mamayo-app`; no dejes recursos
+   `*-runtime` ni clones. Si la validación falla, detente y sigue la recuperación de
+   [`docs/production.md`](docs/production.md); no elimines recursos ni reviertas la
+   base de datos sin autorización.
+
 ## Idioma
 
 - Escribir la interfaz, los mensajes y la documentación en español de Ecuador: tú

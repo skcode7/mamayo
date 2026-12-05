@@ -8,6 +8,15 @@ estable, se usa `0.x`.
 El historial es curado: resume lo que cambió para quien usa la plataforma, no
 reemplaza `git log` ni el detalle de cada change en `openspec/changes/`.
 
+## [0.8.0] - 2026-12-05
+
+### Agregado
+
+- Skill portable para mantener el historial de cambios curado y generar/verificar
+  su JSON (`change: add-changelog-skill`).
+- Runbook de deploy de producción con Coolify CLI, validaciones y protección de
+  secretos (`change: coolify-deploy-agent-runbook`).
+
 ## [0.7.0] - 2026-12-04
 
 ### Agregado

@@ -2,6 +2,25 @@
   "schemaVersion": 1,
   "versions": [
     {
+      "version": "0.8.0",
+      "date": "2026-12-05",
+      "sections": [
+        {
+          "kind": "added",
+          "items": [
+            {
+              "text": "Skill portable para mantener el historial de cambios curado y generar/verificar su JSON",
+              "change": "add-changelog-skill"
+            },
+            {
+              "text": "Runbook de deploy de producción con Coolify CLI, validaciones y protección de secretos",
+              "change": "coolify-deploy-agent-runbook"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.7.0",
       "date": "2026-12-04",
       "sections": [
