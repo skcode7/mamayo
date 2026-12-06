@@ -47,6 +47,7 @@ class ScheduledWorkoutRead(BaseModel):
     status: str | None
     score: float | None
     estimated_seconds: int | None
+    structure: dict | None
 
     @classmethod
     def from_row(cls, row: ScheduledWorkout) -> ScheduledWorkoutRead:

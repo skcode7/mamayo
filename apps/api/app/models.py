@@ -152,6 +152,7 @@ class ActivityFitMetrics(Base):
     sets: Mapped[list | None] = mapped_column(JSON, nullable=True)
     splits: Mapped[list | None] = mapped_column(JSON, nullable=True)
     structure: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    series: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     parsed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -267,6 +268,7 @@ class ScheduledWorkout(Base):
     status: Mapped[str | None] = mapped_column(String(64), nullable=True)
     score: Mapped[float | None] = mapped_column(Float, nullable=True)
     estimated_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    structure: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     raw_payload_id: Mapped[int | None] = mapped_column(
         ForeignKey("coros_raw_payload.id", ondelete="SET NULL"), nullable=True
     )
@@ -523,6 +525,7 @@ class UserProfile(Base):
     resting_hr: Mapped[int | None] = mapped_column(Integer, nullable=True)
     hr_zones: Mapped[list | None] = mapped_column(JSON, nullable=True)
     preferences: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    training_preferences: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

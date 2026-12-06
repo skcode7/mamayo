@@ -118,6 +118,7 @@ class FitMetricsRead(BaseModel):
     sets: list[dict] | None
     splits: list[dict] | None
     structure: dict | None
+    series: dict | None
     error: str | None
     parsed_at: datetime | None
 
@@ -132,6 +133,7 @@ class FitMetricsRead(BaseModel):
             sets=row.sets,
             splits=row.splits,
             structure=row.structure,
+            series=row.series,
             error=row.error,
             parsed_at=row.parsed_at,
         )

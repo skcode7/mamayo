@@ -251,3 +251,74 @@ def test_profile_api(client) -> None:
     assert health.json()["total"] == 0
     assert health.json()["has_more"] is False
     assert client.get("/profile/history?days=30").status_code == 200
+
+
+def test_training_preferences_api(client) -> None:
+    onboarding = client.post(
+        "/profile/onboarding",
+        json={
+            "nickname": "karlos",
+            "height_cm": 168,
+            "birth_date": "1984-03-09",
+            "gender": "male",
+            "weight_kg": 75.2,
+        },
+    )
+    assert onboarding.status_code == 200
+    assert onboarding.json()["training_preferences"] is None
+
+    saved = client.patch(
+        "/profile",
+        json={
+            "training_preferences": {
+                "available_weekdays": [4, 0, 2],
+                "max_session_minutes": 60,
+                "equipment": ["gym", "dumbbells"],
+                "preferred_sports": ["running", "strength"],
+                "notes": "  Molestia leve en rodilla; no es diagnóstico.  ",
+            }
+        },
+    )
+    assert saved.status_code == 200
+    assert saved.json()["training_preferences"] == {
+        "available_weekdays": [0, 2, 4],
+        "max_session_minutes": 60,
+        "equipment": ["gym", "dumbbells"],
+        "preferred_sports": ["running", "strength"],
+        "notes": "Molestia leve en rodilla; no es diagnóstico.",
+    }
+
+    reloaded = client.get("/profile").json()["training_preferences"]
+    assert reloaded["available_weekdays"] == [0, 2, 4]
+    assert reloaded["max_session_minutes"] == 60
+
+
+def test_training_preferences_validation(client) -> None:
+    client.post(
+        "/profile/onboarding",
+        json={
+            "nickname": "karlos",
+            "height_cm": 168,
+            "birth_date": "1984-03-09",
+            "gender": "male",
+            "weight_kg": 75.2,
+        },
+    )
+
+    def patch(**preferences):
+        return client.patch("/profile", json={"training_preferences": preferences})
+
+    assert patch(available_weekdays=[1, 1]).status_code == 422
+    assert patch(available_weekdays=[7]).status_code == 422
+    assert patch(max_session_minutes=0).status_code == 422
+    assert patch(max_session_minutes=301).status_code == 422
+    assert patch(equipment=["piscina"]).status_code == 422
+    assert patch(preferred_sports=["yoga"]).status_code == 422
+    assert patch(notes="x" * 2001).status_code == 422
+
+    assert patch(max_session_minutes=1, notes="x" * 2000).status_code == 200
+    assert patch(max_session_minutes=300).status_code == 200
+    assert patch(max_session_minutes=None, notes="   ").json()[
+        "training_preferences"
+    ]["notes"] is None
+    assert client.get("/profile").json()["training_preferences"]["notes"] is None

@@ -15,6 +15,9 @@ export type NoteKind = 'intention' | 'feedback';
 export type SessionExercise = components['schemas']['SessionExerciseRead'];
 export type SessionExerciseList = components['schemas']['SessionExerciseList'];
 export type ExerciseFeedback = components['schemas']['ExerciseFeedbackRead'];
+export type SessionDetail = components['schemas']['SessionDetailRead'];
+export type SessionSegment = components['schemas']['SessionSegmentRead'];
+export type HeartRateDetail = components['schemas']['HeartRateDetailRead'];
 export type ScheduledWorkoutSummary =
   components['schemas']['ScheduledWorkoutSummary'];
 export type CompetitionSummary = components['schemas']['CompetitionSummary'];
@@ -36,6 +39,10 @@ export type FitnessInput = components['schemas']['FitnessInput'];
 export type FitnessRead = components['schemas']['FitnessRead'];
 export type ApplyImportRequest = components['schemas']['ApplyImportRequest'];
 export type HealthPage = components['schemas']['HealthPageRead'];
+export type AIModel = components['schemas']['AIModelRead'];
+export type AIModelCreate = components['schemas']['AIModelCreate'];
+export type AIModelUpdate = components['schemas']['AIModelUpdate'];
+export type TrainingPreferences = components['schemas']['TrainingPreferences'];
 
 export const DEFAULT_MANUAL_SYNC_DAYS = 5;
 export const DEFAULT_INITIAL_SYNC_DAYS = 20;
@@ -540,6 +547,25 @@ export async function fetchSessionExercises(
   return data;
 }
 
+export async function fetchSessionDetail(
+  activityId: number
+): Promise<SessionDetail> {
+  const { data, error, response } = await client.GET(
+    '/activities/{activity_id}/session-detail',
+    { params: { path: { activity_id: activityId } } }
+  );
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo cargar el detalle de la sesión.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
 export async function saveExerciseFeedback(
   activityId: number,
   exerciseKey: string,
@@ -658,4 +684,61 @@ export function connectCoros(): void {
   // Navegación de nivel superior para que el navegador maneje el redirect OAuth
   // y COROS pueda establecer cookies de sesión correctamente.
   window.location.href = `${apiBaseUrl}/integrations/coros/authorize`;
+}
+
+export async function fetchAIModels(): Promise<AIModel[]> {
+  const { data, error, response } = await client.GET('/ai/models');
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudieron cargar los modelos de IA.'),
+      response.status
+    );
+  }
+  return data?.items ?? [];
+}
+
+export async function createAIModel(body: AIModelCreate): Promise<AIModel> {
+  const { data, error, response } = await client.POST('/ai/models', { body });
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo crear el modelo de IA.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function updateAIModel(
+  modelId: number,
+  body: AIModelUpdate
+): Promise<AIModel> {
+  const { data, error, response } = await client.PATCH('/ai/models/{model_id}', {
+    params: { path: { model_id: modelId } },
+    body
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo guardar el modelo de IA.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function deleteAIModel(modelId: number): Promise<void> {
+  const { error, response } = await client.DELETE('/ai/models/{model_id}', {
+    params: { path: { model_id: modelId } }
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo eliminar el modelo de IA.'),
+      response.status
+    );
+  }
 }

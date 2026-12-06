@@ -18,7 +18,7 @@ from app.models import (
 )
 from app.sports.base import ActivityBatch, ActivityRecord, FitTarget
 from app.sports.coros import FitQuotaExceeded, McpError
-from app.sports.fit_metrics import ParsedFitMetrics
+from app.sports.fit_metrics import PARSER_VERSION, ParsedFitMetrics
 from app.sports.repository import FitMetricsRepository, SyncRunRepository
 from app.sports.sync import SyncError, SyncService
 
@@ -82,8 +82,18 @@ class FakeSource:
 
 
 class FakeS3:
-    def __init__(self, *, enabled: bool = True) -> None:
+    def __init__(
+        self,
+        *,
+        enabled: bool = True,
+        unavailable_reason: str | None = None,
+    ) -> None:
         self.enabled = enabled
+        self.unavailable_reason = (
+            unavailable_reason
+            if unavailable_reason is not None
+            else ("" if enabled else "S3 no configurado.")
+        )
         self.objects: dict[str, bytes] = {}
 
     def ensure_bucket(self) -> None:
@@ -167,6 +177,7 @@ def test_existing_fit_without_metrics_is_reparsed(
             sets=[{"block": "trabajo", "category": "squat"}],
             splits=[],
             structure={"blocks": []},
+            series={"heart_rate_minutes": []},
         ),
     )
 
@@ -236,6 +247,8 @@ def test_not_connected_maps_to_409(session, settings) -> None:
         run_sync(service)
 
     assert excinfo.value.status_code == 409
+    assert excinfo.value.code == "coros_not_connected"
+    assert "Vuelve a conectar" in str(excinfo.value)
     run = session.scalar(select(SyncRun))
     assert run.status == "failed"
 
@@ -248,7 +261,25 @@ def test_mcp_error_maps_to_502(session, settings) -> None:
         run_sync(service)
 
     assert excinfo.value.status_code == 502
+    assert excinfo.value.code == "coros_unavailable"
     assert session.scalar(select(SyncRun)).status == "failed"
+
+
+def test_unexpected_error_maps_to_500_without_internal_detail(
+    session, settings
+) -> None:
+    source = FakeSource([], error=ValueError("detalle interno secreto"))
+    service = SyncService(session, settings, source, FakeS3())
+
+    with pytest.raises(SyncError) as excinfo:
+        run_sync(service)
+
+    assert excinfo.value.status_code == 500
+    assert excinfo.value.code == "sync_failed"
+    assert "detalle interno secreto" not in str(excinfo.value)
+    run = session.scalar(select(SyncRun))
+    assert run.status == "failed"
+    assert "detalle interno secreto" not in (run.error or "")
 
 
 def test_s3_disabled_warns_without_failing(session, settings) -> None:
@@ -263,6 +294,25 @@ def test_s3_disabled_warns_without_failing(session, settings) -> None:
     assert run.warnings
 
 
+def test_invalid_s3_config_warns_without_failing(session, settings) -> None:
+    source = FakeSource([record("a-1")])
+    s3 = FakeS3(
+        enabled=False,
+        unavailable_reason=(
+            "Configuración S3 inválida; revisa S3_ENDPOINT y S3_REGION."
+        ),
+    )
+
+    run = run_sync(SyncService(session, settings, source, s3, http_client=fit_client()))
+
+    assert run.status == "completed"
+    assert run.created == 1
+    assert session.scalar(select(func.count()).select_from(Activity)) == 1
+    assert run.warnings
+    assert any("S3_ENDPOINT" in warning for warning in run.warnings)
+    assert any("FIT omitido" in warning for warning in run.warnings)
+
+
 def test_sync_stores_fit_metrics(session, settings, monkeypatch) -> None:
     monkeypatch.setattr(
         "app.sports.sync.parse_fit_bytes",
@@ -272,6 +322,7 @@ def test_sync_stores_fit_metrics(session, settings, monkeypatch) -> None:
             sets=[],
             splits=[],
             structure={"blocks": []},
+            series={"heart_rate_minutes": []},
         ),
     )
     source = FakeSource([record("a-1")])
@@ -286,6 +337,46 @@ def test_sync_stores_fit_metrics(session, settings, monkeypatch) -> None:
     assert row.status == "parsed"
     assert row.summary == {"avg_hr": 140}
     assert row.laps == [{"message_index": 0}]
+    assert row.series == {"heart_rate_minutes": []}
+
+
+def test_stale_parser_version_is_reparsed_from_s3(
+    session, settings, monkeypatch
+) -> None:
+    source = FakeSource([record("a-1")])
+    s3 = FakeS3()
+    series = {
+        "heart_rate_minutes": [
+            {"at": "2026-11-29T12:00:00+00:00", "samples": 60, "avg": 140.0, "min": 130, "max": 150}
+        ]
+    }
+    monkeypatch.setattr(
+        "app.sports.sync.parse_fit_bytes",
+        lambda data: ParsedFitMetrics(
+            summary={"avg_hr": 140},
+            laps=[],
+            sets=[],
+            splits=[],
+            structure={"blocks": []},
+            series=series,
+        ),
+    )
+    service = SyncService(session, settings, source, s3, http_client=fit_client())
+
+    run_sync(service)
+    row = session.scalar(select(ActivityFitMetrics))
+    row.parser_version = PARSER_VERSION - 1
+    row.series = None
+    session.commit()
+    source.url = None
+
+    second = run_sync(service)
+
+    row = session.scalar(select(ActivityFitMetrics))
+    assert second.files_downloaded == 0
+    assert second.files_skipped == 1
+    assert row.parser_version == PARSER_VERSION
+    assert row.series == series
 
 
 def test_invalid_fit_stores_failed_metrics_without_aborting(

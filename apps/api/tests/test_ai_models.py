@@ -66,3 +66,38 @@ def test_router_lists_and_updates_models(session, client) -> None:
     assert patched.json()["enabled"] is False
 
     assert client.patch("/ai/models/999", json={"enabled": False}).status_code == 404
+
+
+def test_router_deletes_default_model(session, client) -> None:
+    model = seed_model(session)
+
+    deleted = client.delete(f"/ai/models/{model.id}")
+    assert deleted.status_code == 204
+    assert deleted.content == b""
+    assert AIModelRepository(session).default("activity_analysis") is None
+    assert client.get("/ai/models?use_type=activity_analysis").json()["total"] == 0
+
+    missing = client.delete(f"/ai/models/{model.id}")
+    assert missing.status_code == 404
+
+
+def test_workout_generation_use_type_with_low_reasoning(session, client) -> None:
+    created = client.post(
+        "/ai/models",
+        json={
+            "provider": "openrouter",
+            "model": "google/gemini-3.7-flash",
+            "use_type": "workout_generation",
+            "display_name": "Generador de workouts",
+            "base_url": "https://openrouter.ai/api/v1",
+            "is_default": True,
+            "settings": {"reasoning": {"effort": "low"}},
+        },
+    )
+    assert created.status_code == 201
+    assert created.json()["use_type"] == "workout_generation"
+    assert created.json()["settings"] == {"reasoning": {"effort": "low"}}
+
+    assert AIModelRepository(session).default("activity_analysis") is None
+    assert AIModelRepository(session).default("workout_generation").id == created.json()["id"]
+    assert "api_key" not in client.get("/ai/models").text

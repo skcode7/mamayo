@@ -13,6 +13,9 @@ from ..ai.use_types import ACTIVITY_ANALYSIS
 from ..config import Settings
 from ..exercise_feedback.repository import ExerciseFeedbackRepository
 from ..models import ActivityAnalysis, AIModelConfig
+from ..plans.matching import find_compatible_workout
+from ..profile.repository import UserProfileRepository
+from ..session_detail.heart_rate import build_heart_rate
 from ..sports.repository import ActivityRepository, FitMetricsRepository
 from .context import build_analysis_context
 from .prompt import build_prompt
@@ -85,14 +88,23 @@ class AnalysisService:
             row.exercise_key: row.content
             for row in self.exercise_feedback.list(activity_id)
         }
+        metrics = self.metrics.get(activity_id)
+        planned = find_compatible_workout(self.session, activity)
+        profile = UserProfileRepository(self.session).get()
+        heart_rate = build_heart_rate(
+            metrics.series if metrics else None,
+            profile.max_hr if profile else None,
+        )
         context = build_analysis_context(self.session, activity)
         prompt = build_prompt(
             activity,
             intention,
-            self.metrics.get(activity_id),
+            metrics,
             context,
             feedback=feedback,
             exercise_feedback=exercise_feedback,
+            planned_workout=planned,
+            heart_rate=heart_rate,
         )
         try:
             provider = self.provider_factory(model, self.settings)

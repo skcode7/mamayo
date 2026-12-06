@@ -687,7 +687,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Model */
+        delete: operations["delete_model_ai_models__model_id__delete"];
         options?: never;
         head?: never;
         /** Update Model */
@@ -792,6 +793,23 @@ export interface paths {
         get?: never;
         /** Upsert Exercise Feedback */
         put: operations["upsert_exercise_feedback_activities__activity_id__exercise_feedback__exercise_key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activities/{activity_id}/session-detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Session Detail */
+        get: operations["get_session_detail_activities__activity_id__session_detail_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1375,6 +1393,10 @@ export interface components {
             structure: {
                 [key: string]: unknown;
             } | null;
+            /** Series */
+            series: {
+                [key: string]: unknown;
+            } | null;
             /** Error */
             error: string | null;
             /** Parsed At */
@@ -1572,6 +1594,59 @@ export interface components {
             /** Has More */
             has_more: boolean;
         };
+        /** HeartRateBucketRead */
+        HeartRateBucketRead: {
+            /** At */
+            at: string;
+            /** Samples */
+            samples: number;
+            /** Avg */
+            avg: number;
+            /** Min */
+            min: number;
+            /** Max */
+            max: number;
+        };
+        /** HeartRateDetailRead */
+        HeartRateDetailRead: {
+            summary: components["schemas"]["HeartRateSummaryRead"];
+            /** Zones */
+            zones: components["schemas"]["HeartRateZoneRead"][] | null;
+            /** Buckets */
+            buckets: components["schemas"]["HeartRateBucketRead"][];
+        };
+        /** HeartRateSummaryRead */
+        HeartRateSummaryRead: {
+            /** Samples */
+            samples: number;
+            /** Avg */
+            avg: number | null;
+            /** Min */
+            min: number | null;
+            /** Max */
+            max: number | null;
+            /** Minutes */
+            minutes: number;
+            /** Start */
+            start: string | null;
+            /** End */
+            end: string | null;
+        };
+        /** HeartRateZoneRead */
+        HeartRateZoneRead: {
+            /** Zone */
+            zone: number;
+            /** Label */
+            label: string;
+            /** Min Bpm */
+            min_bpm: number;
+            /** Max Bpm */
+            max_bpm: number;
+            /** Seconds */
+            seconds: number;
+            /** Percent */
+            percent: number;
+        };
         /** HistoryRead */
         HistoryRead: {
             /**
@@ -1637,6 +1712,8 @@ export interface components {
             run?: components["schemas"]["SyncRead"] | null;
             /** Error */
             error?: string | null;
+            /** Code */
+            code?: string | null;
         };
         /** ManualSyncRead */
         ManualSyncRead: {
@@ -1717,6 +1794,7 @@ export interface components {
             preferences?: {
                 [key: string]: unknown;
             } | null;
+            training_preferences?: components["schemas"]["TrainingPreferences"] | null;
             /** Weight Kg */
             weight_kg: number;
             /** Weekly Goal Target Meters */
@@ -1764,6 +1842,7 @@ export interface components {
             preferences: {
                 [key: string]: unknown;
             } | null;
+            training_preferences: components["schemas"]["TrainingPreferences"] | null;
             /** Current Weight Kg */
             current_weight_kg: number | null;
             /** Onboarding Completed At */
@@ -1797,6 +1876,7 @@ export interface components {
             preferences?: {
                 [key: string]: unknown;
             } | null;
+            training_preferences?: components["schemas"]["TrainingPreferences"] | null;
         };
         /** ScheduleList */
         ScheduleList: {
@@ -1832,6 +1912,10 @@ export interface components {
             score: number | null;
             /** Estimated Seconds */
             estimated_seconds: number | null;
+            /** Structure */
+            structure: {
+                [key: string]: unknown;
+            } | null;
         };
         /** ScheduledWorkoutSummary */
         ScheduledWorkoutSummary: {
@@ -1850,6 +1934,18 @@ export interface components {
             status: string | null;
             /** Estimated Seconds */
             estimated_seconds: number | null;
+        };
+        /** SessionDetailRead */
+        SessionDetailRead: {
+            /** Activity Id */
+            activity_id: number;
+            /** Sport */
+            sport: string;
+            /** Source */
+            source: string;
+            /** Segments */
+            segments: components["schemas"]["SessionSegmentRead"][];
+            heart_rate: components["schemas"]["HeartRateDetailRead"] | null;
         };
         /** SessionExerciseList */
         SessionExerciseList: {
@@ -1884,6 +1980,27 @@ export interface components {
             max_hr: number | null;
             /** Feedback */
             feedback: string | null;
+        };
+        /** SessionSegmentRead */
+        SessionSegmentRead: {
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Source */
+            source: string;
+            /** Target */
+            target?: {
+                [key: string]: unknown;
+            } | null;
+            /** Measured */
+            measured?: {
+                [key: string]: unknown;
+            } | null;
+            /** Feedback */
+            feedback?: string | null;
         };
         /** SourceCheckRead */
         SourceCheckRead: {
@@ -2009,6 +2126,19 @@ export interface components {
             workouts_count: number;
             /** Rest Days */
             rest_days: number;
+        };
+        /** TrainingPreferences */
+        TrainingPreferences: {
+            /** Available Weekdays */
+            available_weekdays?: number[];
+            /** Max Session Minutes */
+            max_session_minutes?: number | null;
+            /** Equipment */
+            equipment?: ("gym" | "dumbbells" | "barbell" | "bands" | "bodyweight" | "treadmill" | "bike")[];
+            /** Preferred Sports */
+            preferred_sports?: ("running" | "strength" | "cycling" | "gym")[];
+            /** Notes */
+            notes?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -3540,6 +3670,35 @@ export interface operations {
             };
         };
     };
+    delete_model_ai_models__model_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_model_ai_models__model_id__patch: {
         parameters: {
             query?: never;
@@ -3862,6 +4021,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_session_detail_activities__activity_id__session_detail_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionDetailRead"];
+                };
             };
             /** @description Validation Error */
             422: {

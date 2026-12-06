@@ -1,8 +1,38 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+TrainingEquipment = Literal[
+    "gym", "dumbbells", "barbell", "bands", "bodyweight", "treadmill", "bike"
+]
+TrainingSport = Literal["running", "strength", "cycling", "gym"]
+
+
+class TrainingPreferences(BaseModel):
+    available_weekdays: list[Annotated[int, Field(ge=0, le=6)]] = Field(
+        default_factory=list
+    )
+    max_session_minutes: int | None = Field(default=None, ge=1, le=300)
+    equipment: list[TrainingEquipment] = Field(default_factory=list)
+    preferred_sports: list[TrainingSport] = Field(default_factory=list)
+    notes: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("available_weekdays")
+    @classmethod
+    def unique_weekdays(cls, value: list[int]) -> list[int]:
+        if len(set(value)) != len(value):
+            raise ValueError("Los días disponibles no pueden repetirse.")
+        return sorted(value)
+
+    @field_validator("notes")
+    @classmethod
+    def blank_notes_as_none(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        return value.strip()
 
 
 class FitnessInput(BaseModel):
@@ -60,6 +90,7 @@ class ProfileRead(BaseModel):
     resting_hr: int | None
     hr_zones: list[dict] | None
     preferences: dict | None
+    training_preferences: TrainingPreferences | None
     current_weight_kg: float | None
     onboarding_completed_at: datetime | None
     updated_at: datetime | None
@@ -76,6 +107,7 @@ class ProfileUpdate(BaseModel):
     resting_hr: int | None = Field(default=None, ge=30, le=150)
     hr_zones: list[dict] | None = None
     preferences: dict | None = None
+    training_preferences: TrainingPreferences | None = None
 
 
 class OnboardingRequest(ProfileUpdate):

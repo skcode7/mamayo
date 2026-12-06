@@ -316,6 +316,7 @@ class ProfileService:
             resting_hr=row.resting_hr if row else None,
             hr_zones=row.hr_zones if row else None,
             preferences=row.preferences if row else None,
+            training_preferences=row.training_preferences if row else None,
             current_weight_kg=weight,
             onboarding_completed_at=row.onboarding_completed_at if row else None,
             updated_at=row.updated_at if row else None,

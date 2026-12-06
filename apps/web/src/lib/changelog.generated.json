@@ -2,6 +2,105 @@
   "schemaVersion": 1,
   "versions": [
     {
+      "version": "0.10.0",
+      "date": "2026-12-06",
+      "sections": [
+        {
+          "kind": "added",
+          "items": [
+            {
+              "text": "Detalle de sesión en `/activities` para fuerza, running, trail y ciclismo, con fases planificadas o laps medidos y notas por segmento",
+              "change": "add-session-detail-segments"
+            },
+            {
+              "text": "Importación del detalle de workouts sueltos de running, trail y ciclismo desde COROS",
+              "change": "add-session-detail-segments"
+            },
+            {
+              "text": "Resumen de frecuencia cardíaca, zonas y detalle por minuto para gym cardio",
+              "change": "add-session-detail-segments"
+            },
+            {
+              "text": "Serie de FC por minuto en las métricas FIT y reparseo automático de actividades antiguas",
+              "change": "add-session-detail-segments"
+            }
+          ]
+        },
+        {
+          "kind": "fixed",
+          "items": [
+            {
+              "text": "Gravel Bike y otros deportes de bicicleta se reconocen como ciclismo en el detalle, el historial y el prompt",
+              "change": "add-session-detail-segments"
+            },
+            {
+              "text": "El detalle de bici muestra velocidad en lugar de ritmo",
+              "change": "add-session-detail-segments"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.9.0",
+      "date": "2026-12-05",
+      "sections": [
+        {
+          "kind": "added",
+          "items": [
+            {
+              "text": "Preferencias de entrenamiento en `/profile` para días, duración, equipo, deportes y notas",
+              "change": "add-workout-foundation"
+            },
+            {
+              "text": "Pantalla **Ajustes de IA** en `/settings/ai`, con acceso desde el menú de usuario, para crear, editar, habilitar, marcar default y eliminar modelos por tipo de uso",
+              "change": "add-workout-foundation"
+            },
+            {
+              "text": "Tipo de uso `workout_generation` con razonamiento bajo o medio y `DELETE /ai/models/{id}`",
+              "change": "add-workout-foundation"
+            },
+            {
+              "text": "Contexto de generación de workouts con perfil, carga de 7 y 14 días, días consecutivos y próximos 7 días con huecos",
+              "change": "add-workout-foundation"
+            },
+            {
+              "text": "Estructura disponible de las sesiones planificadas en `scheduled_workouts.structure`",
+              "change": "add-workout-foundation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.8.1",
+      "date": "2026-12-05",
+      "sections": [
+        {
+          "kind": "changed",
+          "items": [
+            {
+              "text": "La API normaliza los endpoints S3 y devuelve códigos de error estables con el detalle por ámbito en `/sync/manual`",
+              "change": "improve-sync-error-handling"
+            }
+          ]
+        },
+        {
+          "kind": "fixed",
+          "items": [
+            {
+              "text": "La sincronización manual ya no se detiene por una configuración S3 inválida: las actividades, salud y planes continúan y el FIT se omite con una advertencia",
+              "change": "improve-sync-error-handling"
+            },
+            {
+              "text": "El dashboard y `/activities` muestran la causa real de un fallo de sincronización (COROS, S3/FIT o error inesperado), en lugar de atribuir todo a COROS",
+              "change": "improve-sync-error-handling"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.8.0",
       "date": "2026-12-05",
       "sections": [

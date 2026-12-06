@@ -306,6 +306,53 @@ def test_gym_cardio_has_no_distance_or_splits(monkeypatch) -> None:
     assert parsed.summary["cadence"] is None
     assert parsed.laps[0]["distance_meters"] is None
     assert parsed.splits == []
+    assert parsed.series == {
+        "heart_rate_minutes": [
+            {
+                "at": "2026-12-01T10:00:00+00:00",
+                "samples": 1,
+                "avg": 80.0,
+                "min": 80,
+                "max": 80,
+            }
+        ]
+    }
+
+
+def test_heart_rate_series_buckets_by_minute(monkeypatch) -> None:
+    start = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
+    frames = [
+        session("generic", total_timer_time=1800.0),
+        record(start, heart_rate=80),
+        record(start + timedelta(seconds=30), heart_rate=90),
+        record(start + timedelta(minutes=1), heart_rate=100),
+        record(start + timedelta(minutes=1, seconds=20), heart_rate=110),
+        record(start + timedelta(minutes=2)),
+    ]
+    parsed = install(monkeypatch, frames)
+
+    minutes = parsed.series["heart_rate_minutes"]
+    assert len(minutes) == 2
+    assert minutes[0] == {
+        "at": "2026-12-01T10:00:00+00:00",
+        "samples": 2,
+        "avg": 85.0,
+        "min": 80,
+        "max": 90,
+    }
+    assert minutes[1] == {
+        "at": "2026-12-01T10:01:00+00:00",
+        "samples": 2,
+        "avg": 105.0,
+        "min": 100,
+        "max": 110,
+    }
+
+
+def test_heart_rate_series_is_empty_without_heart_rate(monkeypatch) -> None:
+    parsed = install(monkeypatch, [session("generic", total_timer_time=600.0)])
+
+    assert parsed.series == {"heart_rate_minutes": []}
 
 
 def test_cycling_splits_use_five_kilometres(monkeypatch) -> None:

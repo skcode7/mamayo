@@ -110,6 +110,14 @@
         {syncing ? 'Sincronizando…' : 'Sincronizar'}
       </button>
       <a
+        href="/settings/ai"
+        role="menuitem"
+        onclick={close}
+        class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-stone-700 transition hover:bg-stone-50"
+      >
+        Ajustes de IA
+      </a>
+      <a
         href={COROS_DASHBOARD_URL}
         target="_blank"
         rel="noopener noreferrer"

@@ -66,7 +66,12 @@ def main() -> int:
                     summary["no_file"] += 1
                     continue
                 existing = repo.get(activity.id)
-                if existing is not None and existing.status == "parsed" and not args.force:
+                if (
+                    existing is not None
+                    and existing.status == "parsed"
+                    and existing.parser_version >= PARSER_VERSION
+                    and not args.force
+                ):
                     summary["skipped"] += 1
                     continue
                 if summary["processed"] >= args.limit:
@@ -84,6 +89,7 @@ def main() -> int:
                         sets=parsed.sets,
                         splits=parsed.splits,
                         structure=parsed.structure,
+                        series=parsed.series,
                         error=None,
                     )
                     summary["parsed"] += 1
@@ -97,6 +103,7 @@ def main() -> int:
                         sets=None,
                         splits=None,
                         structure=None,
+                        series=None,
                         error=str(exc),
                     )
                     summary["failed"] += 1

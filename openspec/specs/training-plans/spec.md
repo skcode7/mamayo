@@ -99,3 +99,71 @@ La API SHALL ejecutar la sincronización de planes solo bajo demanda, SHALL regi
 - **WHEN** una herramienta de planes falla
 - **THEN** la ejecución registra el error
 - **AND** los planes ya importados se conservan
+
+### Requirement: Estructura normalizada de sesiones planificadas
+
+La API SHALL conservar en `scheduled_workouts.structure` el `Course JSON` disponible de
+`queryTrainingPlanDetails`, incluyendo deporte y las fases o pasos que COROS exponga.
+Cuando COROS solo entregue el tipo de deporte, la estructura SHALL reflejar ese límite
+sin inventar ejercicios, series, pesos ni duraciones.
+
+#### Scenario: Running con detalle
+
+- **WHEN** COROS devuelve fases o pasos para una sesión de running
+- **THEN** la API los guarda en la estructura de la sesión
+- **AND** conserva el JSON original disponible
+
+#### Scenario: Fuerza sin detalle
+
+- **WHEN** COROS devuelve solo `sportType` para una sesión de fuerza
+- **THEN** la API guarda únicamente ese dato
+- **AND** la sesión se presenta sin ejercicios ni pesos
+
+#### Scenario: Estructura ausente
+
+- **WHEN** una sesión no tiene `Course JSON`
+- **THEN** la estructura queda nula
+- **AND** la API no inventa contenido
+
+#### Scenario: Re-sincronización
+
+- **WHEN** se repite la sincronización de la misma sesión
+- **THEN** la estructura se actualiza sin duplicar la sesión
+- **AND** los campos no disponibles se conservan nulos
+
+### Requirement: Detalle de workouts sueltos
+
+La sincronización de planes SHALL consultar `queryScheduledWorkoutDetails` para los
+workouts sueltos del rango y conservar su `Course JSON` y su deporte en la sesión
+planificada. Los workouts de un plan SHALL seguir usando `queryTrainingPlanDetails`. Una
+respuesta sin JSON SHALL dejar la estructura nula, sin inventar secciones.
+
+#### Scenario: Workout suelto de running
+
+- **WHEN** el calendario tiene un workout suelto de running con secciones
+- **THEN** la sesión guarda su deporte y el `Course JSON`
+- **AND** conserva el payload crudo de la consulta
+
+#### Scenario: Deporte fuera del alcance
+
+- **WHEN** el workout suelto es de fuerza u otro deporte sin detalle utilizable
+- **THEN** la sesión se conserva sin estructura inventada
+- **AND** la sincronización no falla
+
+#### Scenario: Sin Course JSON
+
+- **WHEN** la respuesta del workout suelto no trae `Course JSON`
+- **THEN** la estructura queda nula
+- **AND** no se borran otros datos de la sesión
+
+#### Scenario: Re-sincronización
+
+- **WHEN** se repite la sincronización del mismo workout
+- **THEN** la estructura se actualiza sin duplicar la sesión
+- **AND** una respuesta sin estructura no borra la que ya estaba guardada
+
+#### Scenario: Error del MCP
+
+- **WHEN** `queryScheduledWorkoutDetails` falla para un workout
+- **THEN** la sincronización registra un aviso
+- **AND** continúa con los demás workouts y sesiones

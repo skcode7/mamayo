@@ -31,7 +31,11 @@ async def sync_plans(
     try:
         run = await service.sync_plans(start_date=start, end_date=end)
     except SyncError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=str(exc),
+            headers={"X-Error-Code": exc.code},
+        ) from exc
     return SyncRead.from_run(run)
 
 

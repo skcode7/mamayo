@@ -12,12 +12,12 @@ import statistics
 import warnings
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 
 import fitdecode
 from fitdecode import profile as fit_profile
 
-PARSER_VERSION = 1
+PARSER_VERSION = 2
 RUNNING = "running"
 CYCLING = "cycling"
 STRENGTH = "training"
@@ -30,6 +30,7 @@ class ParsedFitMetrics:
     sets: list[dict]
     splits: list[dict]
     structure: dict
+    series: dict
 
 
 def parse_fit_bytes(data: bytes) -> ParsedFitMetrics:
@@ -74,6 +75,7 @@ def parse_fit_bytes(data: bytes) -> ParsedFitMetrics:
         sets=set_rows,
         splits=splits,
         structure=structure,
+        series=_heart_rate_series(records),
     )
 
 
@@ -351,6 +353,44 @@ def _pauses(events: list[dict]) -> tuple[int, float, float]:
         round(sum(pauses), 1),
         round(max(pauses), 1) if pauses else 0.0,
     )
+
+
+def _heart_rate_series(records: list[dict]) -> dict:
+    buckets: dict[str, dict] = {}
+    for row in records:
+        timestamp = row.get("timestamp")
+        heart_rate = row.get("heart_rate")
+        if not isinstance(timestamp, datetime) or heart_rate is None:
+            continue
+        moment = timestamp if timestamp.tzinfo else timestamp.replace(tzinfo=UTC)
+        minute = moment.astimezone(UTC).replace(second=0, microsecond=0)
+        key = minute.isoformat()
+        bucket = buckets.get(key)
+        if bucket is None:
+            bucket = {
+                "at": key,
+                "samples": 0,
+                "total": 0.0,
+                "min": heart_rate,
+                "max": heart_rate,
+            }
+            buckets[key] = bucket
+        bucket["samples"] += 1
+        bucket["total"] += float(heart_rate)
+        bucket["min"] = min(bucket["min"], heart_rate)
+        bucket["max"] = max(bucket["max"], heart_rate)
+    return {
+        "heart_rate_minutes": [
+            {
+                "at": key,
+                "samples": bucket["samples"],
+                "avg": round(bucket["total"] / bucket["samples"], 1),
+                "min": bucket["min"],
+                "max": bucket["max"],
+            }
+            for key, bucket in sorted(buckets.items())
+        ]
+    }
 
 
 def _moving_records(records: list[dict]) -> list[dict]:

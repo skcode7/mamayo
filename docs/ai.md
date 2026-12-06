@@ -45,7 +45,12 @@ modelo sin razonamiento.
 GET  /ai/models?use_type=activity_analysis
 POST /ai/models
 PATCH /ai/models/{id}
+DELETE /ai/models/{id}
 ```
+
+`DELETE` responde `204` y elimina la configuración. Si era el default, su tipo de uso
+queda sin default: el sistema no elige otro en silencio. Un id inexistente responde
+`404`. Ninguna respuesta incluye la clave de API.
 
 ```bash
 curl "http://localhost:8000/ai/models?use_type=activity_analysis"
@@ -168,6 +173,12 @@ próxima. El esfuerzo percibido, la carga y el TE vienen de `getActivityDetail`,
 FIT. Si faltan, el prompt lo indica y no inventa valores. Ver
 [`docs/fit-metrics.md`](fit-metrics.md).
 
+Cuando hay un workout planificado compatible, el prompt agrega una tabla de **fases**
+con su etiqueta, objetivo, intensidad y métricas medidas; no etiqueta laps por posición.
+Para gym cardio agrega **frecuencia cardíaca** con resumen, zonas y buckets de 5 minutos,
+y aclara que no hay distancia ni ritmo. La retroalimentación por fase o lap se muestra
+junto a su segmento. Ver [`docs/session-detail.md`](session-detail.md).
+
 El resultado se guarda en `activity_analysis` junto con el modelo, el proveedor, el
 prompt y los tokens. El prompt base y el append buscan un análisis breve; si cambias
 mucho el append, revisa que el modelo siga devolviendo texto útil.
@@ -205,7 +216,26 @@ espera hasta el timeout del adaptador.
 | `plan_generation` | Futuro; puede usar razonamiento |
 | `history_analysis` | Futuro; puede usar razonamiento |
 | `capture_interpretation` | Futuro; imágenes/capturas |
+| `workout_generation` | Preparado; sin llamadas todavía. Su default debe usar `reasoning.effort` `low` o `medium` |
 
 Cada proceso puede tener su propio modelo, settings, `prompt_append` y default. Esta
 versión solo ejecuta `activity_analysis`; los demás quedan preparados en la tabla y
 en la API de configuración.
+
+`workout_generation` tiene modelo propio: no reutiliza el default de
+`activity_analysis`. Si no tiene default, el proceso debe responder que falta
+configuración en lugar de usar otro tipo de uso.
+
+## Ajustes de IA
+
+`/settings/ai` (menú de usuario → **Ajustes de IA**) administra los modelos por tipo de
+uso:
+
+- Lista cada tipo con su default; un tipo con modelos y sin default muestra un aviso.
+- Crear y editar: proveedor, modelo y tipo de uso al crear (en edición se bloquean),
+  nombre, URL base, temperatura (0–2), tokens máximos, razonamiento (`low` o `medium`) e
+  instrucción adicional.
+- Habilitar o deshabilitar, marcar como default y eliminar. Eliminar pide confirmación.
+
+La página no permite ingresar claves ni proveedores nuevos. Al editar, los `settings`
+conservan las claves que la pantalla no muestra.

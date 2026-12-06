@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
@@ -14,8 +15,15 @@ from ..coros.mcp import (
     text_content,
 )
 from ..coros.tokens import CorosTokenManager
-from .base import PlanBatch, PlanDataSource
-from .parser import parse_plan_details, parse_plan_library, parse_schedule
+from .base import PlanBatch, PlanDataSource, ScheduleRecord
+from .parser import (
+    parse_course_json,
+    parse_plan_details,
+    parse_plan_library,
+    parse_schedule,
+)
+
+SUPPORTED_WORKOUT_SPORTS = (1, 2, 5)
 
 
 class CorosPlanDataSource(PlanDataSource):
@@ -53,6 +61,7 @@ class CorosPlanDataSource(PlanDataSource):
         )
         if raw is not None:
             batch.sessions = parse_schedule(text_content(raw))
+            batch.sessions = await self._standalone_details(batch.sessions, batch)
 
         for plan in batch.plans:
             if plan.status.lower() != "in progress":
@@ -78,6 +87,38 @@ class CorosPlanDataSource(PlanDataSource):
                     batch.details.append(detail)
 
         return batch
+
+    async def _standalone_details(
+        self, sessions: list[ScheduleRecord], batch: PlanBatch
+    ) -> list[ScheduleRecord]:
+        enriched: list[ScheduleRecord] = []
+        for session in sessions:
+            if session.plan_external_id is not None or session.id_in_plan is None:
+                enriched.append(session)
+                continue
+            raw = await self._safe(
+                "queryScheduledWorkoutDetails",
+                {
+                    "date": session.date.strftime("%Y%m%d"),
+                    "idInPlan": str(session.id_in_plan),
+                },
+                batch,
+            )
+            structure = parse_course_json(text_content(raw)) if raw is not None else None
+            if (
+                structure is None
+                or structure.get("sportType") not in SUPPORTED_WORKOUT_SPORTS
+            ):
+                enriched.append(session)
+                continue
+            enriched.append(
+                replace(
+                    session,
+                    sport_type=structure.get("sportType"),
+                    structure=structure,
+                )
+            )
+        return enriched
 
     async def _safe(
         self, tool: str, arguments: dict, batch: PlanBatch

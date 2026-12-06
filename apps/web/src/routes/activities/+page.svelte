@@ -9,7 +9,7 @@
     fetchActivities,
     fetchLatestAnalysis,
     fetchNotes,
-    fetchSessionExercises,
+    fetchSessionDetail,
     generateAnalysis,
     saveExerciseFeedback,
     updateActivity,
@@ -18,10 +18,12 @@
     type ActivityAnalysis,
     type ActivityNote,
     type ActivityUpdate,
-    type SessionExercise,
+    type HeartRateDetail,
+    type SessionSegment,
     type SyncResult
   } from '$lib/api/client';
   import SyncButton from '$lib/components/SyncButton.svelte';
+  import { presentActivitySync, presentSyncError } from '$lib/sync';
   import {
     formatDate,
     formatDateTime,
@@ -41,7 +43,7 @@
   let error = $state<string | null>(null);
   let pageError = $state<string | null>(null);
   let syncNotice = $state<{
-    tone: 'success' | 'error';
+    tone: 'success' | 'warning' | 'error';
     text: string;
   } | null>(null);
   let sentinel = $state<HTMLDivElement | null>(null);
@@ -61,11 +63,13 @@
   let analysisLoading = $state(false);
   let analysisRunning = $state(false);
   let analysisError = $state<string | null>(null);
-  let exercises = $state<SessionExercise[]>([]);
-  let exercisesLoading = $state(false);
-  let exercisesError = $state<string | null>(null);
+  let segments = $state<SessionSegment[]>([]);
+  let detailSport = $state<string | null>(null);
+  let heartRate = $state<HeartRateDetail | null>(null);
+  let detailLoading = $state(false);
+  let detailError = $state<string | null>(null);
   let drafts = $state<Record<string, string>>({});
-  let exerciseStatus = $state<Record<string, 'saving' | 'saved' | 'error'>>({});
+  let segmentStatus = $state<Record<string, 'saving' | 'saved' | 'error'>>({});
   let feedbackNote = $state<ActivityNote | null>(null);
   let sessionFeedback = $state('');
   let savingFeedback = $state(false);
@@ -91,6 +95,19 @@
   let deleting = $state(false);
 
   let hasMore = $derived(offset < total);
+  let exerciseSegments = $derived(
+    segments.filter((row) => row.kind === 'exercise')
+  );
+  let routeSegments = $derived(
+    segments.filter((row) => row.kind === 'phase' || row.kind === 'lap')
+  );
+  let detailTitle = $derived(
+    exerciseSegments.length
+      ? 'Ejercicios'
+      : routeSegments.length
+        ? 'Laps y fases'
+        : 'Detalle de la sesión'
+  );
 
   async function loadPage(reset = false) {
     if (inFlight) return;
@@ -146,44 +163,13 @@
     syncNotice = null;
   }
 
-  function formatSyncResult(result: SyncResult): string {
-    if (result.found === 0) {
-      return 'COROS no devolvió actividades en los últimos 7 días.';
-    }
-
-    const created =
-      result.created === 0
-        ? 'Sin actividades nuevas'
-        : `${result.created} ${result.created === 1 ? 'nueva' : 'nuevas'}`;
-    const updated = `${result.updated} ${
-      result.updated === 1 ? 'actualizada' : 'actualizadas'
-    }`;
-    const fit =
-      result.files_downloaded > 0
-        ? `; ${result.files_downloaded} FIT ${
-            result.files_downloaded === 1 ? 'descargado' : 'descargados'
-          }`
-        : '';
-    const warning = result.warnings?.[0]
-      ? ` ${result.warnings[0]}${
-          result.warnings.length > 1
-            ? ` (+${result.warnings.length - 1} aviso${
-                result.warnings.length - 1 === 1 ? '' : 's'
-              })`
-            : ''
-        }`
-      : '';
-
-    return `${created}; ${updated}${fit}.${warning}`;
-  }
-
   function handleSynced(result: SyncResult) {
-    syncNotice = { tone: 'success', text: formatSyncResult(result) };
+    syncNotice = presentActivitySync(result);
     void loadPage(true);
   }
 
   function handleSyncError(message: string) {
-    syncNotice = { tone: 'error', text: message };
+    syncNotice = presentSyncError(message);
   }
 
   async function loadNotes(activityId: number) {
@@ -314,20 +300,24 @@
   }
 
   async function loadAnalysisInputs(activityId: number) {
-    exercisesLoading = true;
-    exercisesError = null;
+    detailLoading = true;
+    detailError = null;
     feedbackError = null;
     try {
-      const list = await fetchSessionExercises(activityId);
-      exercises = list.items;
+      const detail = await fetchSessionDetail(activityId);
+      segments = detail.segments;
+      detailSport = detail.sport;
+      heartRate = detail.heart_rate;
       drafts = Object.fromEntries(
-        list.items.map((item) => [item.key, item.feedback ?? ''])
+        detail.segments.map((item) => [item.key, item.feedback ?? ''])
       );
     } catch (cause) {
-      exercises = [];
-      exercisesError = errorText(cause, 'No se pudieron cargar los ejercicios.');
+      segments = [];
+      detailSport = null;
+      heartRate = null;
+      detailError = errorText(cause, 'No se pudo cargar el detalle de la sesión.');
     } finally {
-      exercisesLoading = false;
+      detailLoading = false;
     }
     try {
       const page = await fetchNotes(activityId);
@@ -342,8 +332,10 @@
     analysisActivity = activity;
     analysis = null;
     analysisError = null;
-    exercises = [];
-    exerciseStatus = {};
+    segments = [];
+    detailSport = null;
+    heartRate = null;
+    segmentStatus = {};
     feedbackNotice = null;
     analysisLoading = true;
     analysisDialog?.showModal();
@@ -373,28 +365,119 @@
     }
   }
 
-  async function saveExercise(item: SessionExercise) {
+  async function saveSegment(item: SessionSegment) {
     if (!analysisActivity) return;
     const content = (drafts[item.key] ?? '').trim();
     if (content === (item.feedback ?? '').trim()) return;
-    exerciseStatus = { ...exerciseStatus, [item.key]: 'saving' };
+    segmentStatus = { ...segmentStatus, [item.key]: 'saving' };
     try {
       await saveExerciseFeedback(analysisActivity.id, item.key, content);
-      exercises = exercises.map((row) =>
+      segments = segments.map((row) =>
         row.key === item.key ? { ...row, feedback: content || null } : row
       );
-      exerciseStatus = { ...exerciseStatus, [item.key]: 'saved' };
+      segmentStatus = { ...segmentStatus, [item.key]: 'saved' };
     } catch {
-      exerciseStatus = { ...exerciseStatus, [item.key]: 'error' };
+      segmentStatus = { ...segmentStatus, [item.key]: 'error' };
     }
   }
 
-  function exerciseStatusText(key: string): string {
-    const status = exerciseStatus[key];
+  function segmentStatusText(key: string): string {
+    const status = segmentStatus[key];
     if (status === 'saving') return 'Guardando…';
     if (status === 'saved') return 'Guardado';
     if (status === 'error') return 'No se guardó. Intenta de nuevo.';
     return '';
+  }
+
+  function textValue(value: unknown): string {
+    return typeof value === 'string' || typeof value === 'number'
+      ? String(value)
+      : '';
+  }
+
+  function numberValue(value: unknown): number | null {
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  }
+
+  function measuredNumber(item: SessionSegment, key: string): number | null {
+    return numberValue(item.measured?.[key]);
+  }
+
+  function measuredList(item: SessionSegment, key: string): (number | null)[] {
+    const value = item.measured?.[key];
+    return Array.isArray(value) ? (value as (number | null)[]) : [];
+  }
+
+  function segmentTarget(item: SessionSegment): string {
+    if (!item.target) return '—';
+    const label = textValue(item.target.label);
+    const intensity = textValue(item.target.intensity);
+    return [label !== item.label ? label : '', intensity]
+      .filter(Boolean)
+      .join(' · ') || '—';
+  }
+
+  function exerciseSeries(item: SessionSegment): number {
+    return measuredNumber(item, 'series') ?? 0;
+  }
+
+  function exerciseReps(item: SessionSegment): string {
+    return formatReps(
+      measuredList(item, 'repetitions'),
+      measuredList(item, 'duration_seconds')
+    );
+  }
+
+  function exerciseWeight(item: SessionSegment): string {
+    return formatWeightRange(
+      measuredNumber(item, 'weight_min_kg'),
+      measuredNumber(item, 'weight_max_kg')
+    );
+  }
+
+  function exerciseRest(item: SessionSegment): string {
+    const rest = measuredNumber(item, 'rest_avg_seconds');
+    return rest != null ? `${rest} s` : '—';
+  }
+
+  function exerciseFc(item: SessionSegment): string {
+    return formatFc(measuredNumber(item, 'avg_hr'), measuredNumber(item, 'max_hr'));
+  }
+
+  function segmentDistance(item: SessionSegment): string {
+    return formatDistance(measuredNumber(item, 'distance_meters'));
+  }
+
+  function segmentDuration(item: SessionSegment): string {
+    const seconds = measuredNumber(item, 'duration_seconds');
+    if (seconds == null) return '—';
+    const total = Math.round(seconds);
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const rest = total % 60;
+    if (hours > 0) {
+      return `${hours}:${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`;
+    }
+    return `${minutes}:${String(rest).padStart(2, '0')}`;
+  }
+
+  function segmentPace(item: SessionSegment): string {
+    if (detailSport === 'cycling') {
+      const speed = measuredNumber(item, 'speed_kmh');
+      return speed != null ? `${formatNumber(speed)} km/h` : '—';
+    }
+    const pace = measuredNumber(item, 'pace_seconds_per_km');
+    if (pace != null) return formatPace(pace);
+    const speed = measuredNumber(item, 'speed_kmh');
+    return speed != null ? `${formatNumber(speed)} km/h` : '—';
+  }
+
+  function segmentFc(item: SessionSegment): string {
+    return formatFc(measuredNumber(item, 'avg_hr'), measuredNumber(item, 'max_hr'));
+  }
+
+  function bucketTime(value: string): string {
+    return value.length >= 16 ? value.slice(11, 16) : value;
   }
 
   async function saveSessionFeedback() {
@@ -735,7 +818,9 @@
         class="mb-4 flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm {syncNotice.tone ===
         'error'
           ? 'border-red-200 bg-red-50 text-red-900'
-          : 'border-emerald-200 bg-emerald-50 text-emerald-900'}"
+          : syncNotice.tone === 'warning'
+            ? 'border-amber-200 bg-amber-50 text-amber-900'
+            : 'border-emerald-200 bg-emerald-50 text-emerald-900'}"
       >
         <p
           role={syncNotice.tone === 'error' ? 'alert' : 'status'}
@@ -749,7 +834,9 @@
           class="shrink-0 rounded-lg border px-3 py-1.5 font-medium transition {syncNotice.tone ===
           'error'
             ? 'border-red-300 bg-white text-red-800 hover:bg-red-100'
-            : 'border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-100'}"
+            : syncNotice.tone === 'warning'
+              ? 'border-amber-300 bg-white text-amber-800 hover:bg-amber-100'
+              : 'border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-100'}"
         >
           Cerrar
         </button>
@@ -1255,115 +1342,279 @@
       </div>
     </section>
 
-    <section class="mt-6" aria-labelledby="exercises-title">
-      <h3 id="exercises-title" class="text-sm font-semibold text-stone-900">
-        Ejercicios
+    <section class="mt-6" aria-labelledby="session-detail-title">
+      <h3 id="session-detail-title" class="text-sm font-semibold text-stone-900">
+        {detailTitle}
       </h3>
-      {#if exercisesLoading}
-        <p class="mt-2 text-sm text-stone-500">Cargando ejercicios…</p>
-      {:else if exercisesError}
-        <p role="alert" class="mt-2 text-sm text-red-700">{exercisesError}</p>
-      {:else if exercises.length === 0}
+      {#if detailLoading}
+        <p class="mt-2 text-sm text-stone-500">Cargando detalle de la sesión…</p>
+      {:else if detailError}
+        <p role="alert" class="mt-2 text-sm text-red-700">{detailError}</p>
+        <button
+          type="button"
+          onclick={() => analysisActivity && void loadAnalysisInputs(analysisActivity.id)}
+          class="mt-2 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+        >
+          Reintentar
+        </button>
+      {:else if segments.length === 0 && !heartRate}
         <p class="mt-2 rounded-xl bg-stone-50 px-3 py-4 text-center text-sm text-stone-500">
-          Sin detalle de series para esta actividad.
+          Sin detalle de la sesión.
         </p>
       {:else}
-        <div class="mt-3 hidden overflow-x-auto rounded-xl border border-stone-200 sm:block">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-stone-50 text-stone-500">
-              <tr>
-                <th class="px-2 py-2 font-medium">Ejercicio</th>
-                <th class="px-2 py-2 font-medium">Series</th>
-                <th class="px-2 py-2 font-medium">Reps / tiempo</th>
-                <th class="px-2 py-2 font-medium">Peso</th>
-                <th class="px-2 py-2 font-medium">Descanso</th>
-                <th class="px-2 py-2 font-medium">FC</th>
-                <th class="w-44 px-2 py-2 font-medium">Retroalimentación</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-stone-100">
-              {#each exercises as item (item.key)}
-                <tr class="align-top text-stone-700">
-                  <td class="px-2 py-2 font-medium text-stone-900">{item.label}</td>
-                  <td class="tabular px-2 py-2">{item.series}</td>
-                  <td class="tabular px-2 py-2">
-                    {formatReps(item.repetitions, item.duration_seconds)}
-                  </td>
-                  <td class="tabular px-2 py-2">
-                    {formatWeightRange(item.weight_min_kg, item.weight_max_kg)}
-                  </td>
-                  <td class="tabular px-2 py-2">
-                    {item.rest_avg_seconds != null ? `${item.rest_avg_seconds} s` : '—'}
-                  </td>
-                  <td class="tabular px-2 py-2">{formatFc(item.avg_hr, item.max_hr)}</td>
-                  <td class="px-2 py-2">
-                    <textarea
-                      rows="2"
-                      aria-label={`Retroalimentación de ${item.label}`}
-                      bind:value={drafts[item.key]}
-                      onblur={() => void saveExercise(item)}
-                      placeholder="Puedo subir peso…"
-                      class="w-full rounded-lg border border-stone-300 px-2 py-1 text-xs text-stone-900 outline-none focus:border-orange-500"
-                    ></textarea>
-                    <p class="mt-1 min-h-4 text-[11px] text-stone-500" aria-live="polite">
-                      {exerciseStatusText(item.key)}
-                    </p>
-                  </td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        </div>
-
-        <ul class="mt-3 space-y-3 sm:hidden">
-          {#each exercises as item (item.key)}
-            <li class="rounded-xl border border-stone-200 p-3">
-              <div class="flex items-baseline justify-between gap-3">
-                <p class="text-sm font-semibold text-stone-900">{item.label}</p>
-                <p class="text-xs text-stone-500">{item.series} series</p>
-              </div>
-              <dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-sm sm:grid-cols-4">
-                <div>
-                  <dt class="text-xs text-stone-500">Reps / tiempo</dt>
-                  <dd class="tabular text-stone-800">
-                    {formatReps(item.repetitions, item.duration_seconds)}
-                  </dd>
-                </div>
-                <div>
-                  <dt class="text-xs text-stone-500">Peso</dt>
-                  <dd class="tabular text-stone-800">
-                    {formatWeightRange(item.weight_min_kg, item.weight_max_kg)}
-                  </dd>
-                </div>
-                <div>
-                  <dt class="text-xs text-stone-500">Descanso</dt>
-                  <dd class="tabular text-stone-800">
-                    {item.rest_avg_seconds != null ? `${item.rest_avg_seconds} s` : '—'}
-                  </dd>
-                </div>
-                <div>
-                  <dt class="text-xs text-stone-500">FC media/máx</dt>
-                  <dd class="tabular text-stone-800">
-                    {formatFc(item.avg_hr, item.max_hr)}
-                  </dd>
-                </div>
-              </dl>
-              <label class="mt-3 block text-xs font-medium text-stone-600">
-                Retroalimentación de este ejercicio
-                <textarea
-                  rows="2"
-                  bind:value={drafts[item.key]}
-                  onblur={() => void saveExercise(item)}
-                  placeholder="Ej.: puedo subir 2,5 kg; la última serie costó."
-                  class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 outline-none focus:border-orange-500"
-                ></textarea>
-              </label>
-              <p class="mt-1 min-h-4 text-xs text-stone-500" aria-live="polite">
-                {exerciseStatusText(item.key)}
+        {#if heartRate}
+          <div class="mt-3 rounded-xl border border-stone-200 bg-white p-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h4 class="text-sm font-semibold text-stone-900">Frecuencia cardíaca</h4>
+              <p class="text-xs text-stone-500">
+                {heartRate.summary.minutes} min · {heartRate.summary.samples} muestras
               </p>
-            </li>
-          {/each}
-        </ul>
+            </div>
+            <dl class="mt-3 grid grid-cols-3 gap-2 text-sm">
+              <div>
+                <dt class="text-xs text-stone-500">FC media</dt>
+                <dd class="tabular font-semibold text-stone-900">
+                  {heartRate.summary.avg ?? '—'} ppm
+                </dd>
+              </div>
+              <div>
+                <dt class="text-xs text-stone-500">Mínima</dt>
+                <dd class="tabular font-semibold text-stone-900">
+                  {heartRate.summary.min ?? '—'} ppm
+                </dd>
+              </div>
+              <div>
+                <dt class="text-xs text-stone-500">Máxima</dt>
+                <dd class="tabular font-semibold text-stone-900">
+                  {heartRate.summary.max ?? '—'} ppm
+                </dd>
+              </div>
+            </dl>
+            {#if heartRate.zones}
+              <div class="mt-4 space-y-2">
+                {#each heartRate.zones as zone (zone.zone)}
+                  <div class="flex items-center gap-2 text-xs">
+                    <span class="w-28 shrink-0 text-stone-500">
+                      Z{zone.zone} · {zone.label}
+                    </span>
+                    <div class="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-stone-100">
+                      <div
+                        class="h-full rounded-full bg-orange-500"
+                        style={`width:${Math.max(2, zone.percent)}%`}
+                      ></div>
+                    </div>
+                    <span class="tabular w-14 shrink-0 text-right text-stone-700">
+                      {zone.percent}%
+                    </span>
+                  </div>
+                {/each}
+              </div>
+            {:else}
+              <p class="mt-3 text-xs text-stone-500">
+                Sin FC máxima en el perfil para calcular zonas.
+              </p>
+            {/if}
+            <details class="mt-4">
+              <summary class="cursor-pointer text-xs font-medium text-stone-600">
+                Ver detalle por minuto
+              </summary>
+              <div class="mt-2 max-h-64 overflow-y-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="sticky top-0 bg-stone-50 text-stone-500">
+                    <tr>
+                      <th class="px-2 py-1 font-medium">Minuto</th>
+                      <th class="px-2 py-1 font-medium">FC media</th>
+                      <th class="px-2 py-1 font-medium">Mín</th>
+                      <th class="px-2 py-1 font-medium">Máx</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-stone-100">
+                    {#each heartRate.buckets as bucket (bucket.at)}
+                      <tr class="text-stone-700">
+                        <td class="px-2 py-1">{bucketTime(bucket.at)}</td>
+                        <td class="tabular px-2 py-1">{bucket.avg}</td>
+                        <td class="tabular px-2 py-1">{bucket.min}</td>
+                        <td class="tabular px-2 py-1">{bucket.max}</td>
+                      </tr>
+                    {/each}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+        {/if}
+
+        {#if exerciseSegments.length}
+          <div class="mt-3 hidden overflow-x-auto rounded-xl border border-stone-200 sm:block">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-stone-50 text-stone-500">
+                <tr>
+                  <th class="px-2 py-2 font-medium">Ejercicio</th>
+                  <th class="px-2 py-2 font-medium">Series</th>
+                  <th class="px-2 py-2 font-medium">Reps / tiempo</th>
+                  <th class="px-2 py-2 font-medium">Peso</th>
+                  <th class="px-2 py-2 font-medium">Descanso</th>
+                  <th class="px-2 py-2 font-medium">FC</th>
+                  <th class="w-44 px-2 py-2 font-medium">Retroalimentación</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-stone-100">
+                {#each exerciseSegments as item (item.key)}
+                  <tr class="align-top text-stone-700">
+                    <td class="px-2 py-2 font-medium text-stone-900">{item.label}</td>
+                    <td class="tabular px-2 py-2">{exerciseSeries(item)}</td>
+                    <td class="tabular px-2 py-2">{exerciseReps(item)}</td>
+                    <td class="tabular px-2 py-2">{exerciseWeight(item)}</td>
+                    <td class="tabular px-2 py-2">{exerciseRest(item)}</td>
+                    <td class="tabular px-2 py-2">{exerciseFc(item)}</td>
+                    <td class="px-2 py-2">
+                      <textarea
+                        rows="2"
+                        aria-label={`Retroalimentación de ${item.label}`}
+                        bind:value={drafts[item.key]}
+                        onblur={() => void saveSegment(item)}
+                        placeholder="Puedo subir peso…"
+                        class="w-full rounded-lg border border-stone-300 px-2 py-1 text-xs text-stone-900 outline-none focus:border-orange-500"
+                      ></textarea>
+                      <p class="mt-1 min-h-4 text-[11px] text-stone-500" aria-live="polite">
+                        {segmentStatusText(item.key)}
+                      </p>
+                    </td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+
+          <ul class="mt-3 space-y-3 sm:hidden">
+            {#each exerciseSegments as item (item.key)}
+              <li class="rounded-xl border border-stone-200 p-3">
+                <div class="flex items-baseline justify-between gap-3">
+                  <p class="text-sm font-semibold text-stone-900">{item.label}</p>
+                  <p class="text-xs text-stone-500">{exerciseSeries(item)} series</p>
+                </div>
+                <dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                  <div>
+                    <dt class="text-xs text-stone-500">Reps / tiempo</dt>
+                    <dd class="tabular text-stone-800">{exerciseReps(item)}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-stone-500">Peso</dt>
+                    <dd class="tabular text-stone-800">{exerciseWeight(item)}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-stone-500">Descanso</dt>
+                    <dd class="tabular text-stone-800">{exerciseRest(item)}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-stone-500">FC media/máx</dt>
+                    <dd class="tabular text-stone-800">{exerciseFc(item)}</dd>
+                  </div>
+                </dl>
+                <label class="mt-3 block text-xs font-medium text-stone-600">
+                  Retroalimentación de este ejercicio
+                  <textarea
+                    rows="2"
+                    bind:value={drafts[item.key]}
+                    onblur={() => void saveSegment(item)}
+                    placeholder="Ej.: puedo subir 2,5 kg; la última serie costó."
+                    class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 outline-none focus:border-orange-500"
+                  ></textarea>
+                </label>
+                <p class="mt-1 min-h-4 text-xs text-stone-500" aria-live="polite">
+                  {segmentStatusText(item.key)}
+                </p>
+              </li>
+            {/each}
+          </ul>
+        {:else if routeSegments.length}
+          <div class="mt-3 hidden overflow-x-auto rounded-xl border border-stone-200 sm:block">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-stone-50 text-stone-500">
+                <tr>
+                  <th class="px-2 py-2 font-medium">Segmento</th>
+                  <th class="px-2 py-2 font-medium">Objetivo</th>
+                  <th class="px-2 py-2 font-medium">Distancia</th>
+                  <th class="px-2 py-2 font-medium">Tiempo</th>
+                  <th class="px-2 py-2 font-medium">
+                    {detailSport === 'cycling' ? 'Velocidad' : 'Ritmo'}
+                  </th>
+                  <th class="px-2 py-2 font-medium">FC</th>
+                  <th class="w-44 px-2 py-2 font-medium">Retroalimentación</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-stone-100">
+                {#each routeSegments as item (item.key)}
+                  <tr class="align-top text-stone-700">
+                    <td class="px-2 py-2 font-medium text-stone-900">{item.label}</td>
+                    <td class="px-2 py-2">{segmentTarget(item)}</td>
+                    <td class="tabular px-2 py-2">{segmentDistance(item)}</td>
+                    <td class="tabular px-2 py-2">{segmentDuration(item)}</td>
+                    <td class="tabular px-2 py-2">{segmentPace(item)}</td>
+                    <td class="tabular px-2 py-2">{segmentFc(item)}</td>
+                    <td class="px-2 py-2">
+                      <textarea
+                        rows="2"
+                        aria-label={`Retroalimentación de ${item.label}`}
+                        bind:value={drafts[item.key]}
+                        onblur={() => void saveSegment(item)}
+                        placeholder="¿Cómo fue este tramo?"
+                        class="w-full rounded-lg border border-stone-300 px-2 py-1 text-xs text-stone-900 outline-none focus:border-orange-500"
+                      ></textarea>
+                      <p class="mt-1 min-h-4 text-[11px] text-stone-500" aria-live="polite">
+                        {segmentStatusText(item.key)}
+                      </p>
+                    </td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+
+          <ul class="mt-3 space-y-3 sm:hidden">
+            {#each routeSegments as item (item.key)}
+              <li class="rounded-xl border border-stone-200 p-3">
+                <div class="flex items-baseline justify-between gap-3">
+                  <p class="text-sm font-semibold text-stone-900">{item.label}</p>
+                  <p class="text-xs text-stone-500">{segmentTarget(item)}</p>
+                </div>
+                <dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                  <div>
+                    <dt class="text-xs text-stone-500">Distancia</dt>
+                    <dd class="tabular text-stone-800">{segmentDistance(item)}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-stone-500">Tiempo</dt>
+                    <dd class="tabular text-stone-800">{segmentDuration(item)}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-stone-500">
+                      {detailSport === 'cycling' ? 'Velocidad' : 'Ritmo'}
+                    </dt>
+                    <dd class="tabular text-stone-800">{segmentPace(item)}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-stone-500">FC media/máx</dt>
+                    <dd class="tabular text-stone-800">{segmentFc(item)}</dd>
+                  </div>
+                </dl>
+                <label class="mt-3 block text-xs font-medium text-stone-600">
+                  Retroalimentación de este segmento
+                  <textarea
+                    rows="2"
+                    bind:value={drafts[item.key]}
+                    onblur={() => void saveSegment(item)}
+                    placeholder="Ej.: el 7k salió cómodo; el último tramo costó."
+                    class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 outline-none focus:border-orange-500"
+                  ></textarea>
+                </label>
+                <p class="mt-1 min-h-4 text-xs text-stone-500" aria-live="polite">
+                  {segmentStatusText(item.key)}
+                </p>
+              </li>
+            {/each}
+          </ul>
+        {/if}
       {/if}
     </section>
 

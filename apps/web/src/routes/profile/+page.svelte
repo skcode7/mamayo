@@ -17,6 +17,7 @@
     type FitnessRead,
     type HealthPage,
     type Profile,
+    type TrainingPreferences,
     type WeightRead
   } from '$lib/api/client';
   import {
@@ -48,6 +49,35 @@
     label: string;
   };
   type HealthRow = HealthPage['items'][number];
+  type TrainingEquipment = NonNullable<TrainingPreferences['equipment']>[number];
+  type TrainingSport = NonNullable<
+    TrainingPreferences['preferred_sports']
+  >[number];
+
+  const WEEKDAYS: { value: number; label: string }[] = [
+    { value: 0, label: 'Lun' },
+    { value: 1, label: 'Mar' },
+    { value: 2, label: 'Mié' },
+    { value: 3, label: 'Jue' },
+    { value: 4, label: 'Vie' },
+    { value: 5, label: 'Sáb' },
+    { value: 6, label: 'Dom' }
+  ];
+  const EQUIPMENT: { value: TrainingEquipment; label: string }[] = [
+    { value: 'gym', label: 'Acceso a gimnasio' },
+    { value: 'dumbbells', label: 'Mancuernas' },
+    { value: 'barbell', label: 'Barra' },
+    { value: 'bands', label: 'Bandas elásticas' },
+    { value: 'bodyweight', label: 'Peso corporal' },
+    { value: 'treadmill', label: 'Caminadora' },
+    { value: 'bike', label: 'Bicicleta' }
+  ];
+  const SPORTS: { value: TrainingSport; label: string }[] = [
+    { value: 'running', label: 'Running' },
+    { value: 'strength', label: 'Fuerza' },
+    { value: 'cycling', label: 'Ciclismo' },
+    { value: 'gym', label: 'Gimnasio' }
+  ];
 
   const TABS: { id: Tab; label: string }[] = [
     { id: 'datos', label: 'Datos' },
@@ -102,6 +132,15 @@
   let units = $state('metric');
   let maxHr = $state('');
   let restingHr = $state('');
+
+  let trainingWeekdays = $state<number[]>([]);
+  let trainingMinutes = $state('');
+  let trainingEquipment = $state<TrainingEquipment[]>([]);
+  let trainingSports = $state<TrainingSport[]>([]);
+  let trainingNotes = $state('');
+  let savingTraining = $state(false);
+  let trainingError = $state<string | null>(null);
+  let trainingNotice = $state<string | null>(null);
 
   let weightDialog = $state<HTMLDialogElement | null>(null);
   let weightDate = $state(todayIso());
@@ -279,6 +318,17 @@
     restingHr = row.resting_hr ? String(row.resting_hr) : '';
   }
 
+  function fillTraining(row: Profile) {
+    const prefs = row.training_preferences;
+    trainingWeekdays = [...(prefs?.available_weekdays ?? [])];
+    trainingMinutes = prefs?.max_session_minutes
+      ? String(prefs.max_session_minutes)
+      : '';
+    trainingEquipment = [...(prefs?.equipment ?? [])];
+    trainingSports = [...(prefs?.preferred_sports ?? [])];
+    trainingNotes = prefs?.notes ?? '';
+  }
+
   async function refreshSummary() {
     const [row, weightRows, history] = await Promise.all([
       fetchProfile(),
@@ -286,6 +336,7 @@
       fetchProfileHistory(365)
     ]);
     fill(row);
+    fillTraining(row);
     weights = weightRows;
     fitnessHistory = history.fitness;
     fitness = history.fitness[0] ?? null;
@@ -351,6 +402,44 @@
       error = messageFor(cause);
     } finally {
       saving = false;
+    }
+  }
+
+  async function saveTraining() {
+    if (savingTraining) return;
+    const hasMinutes = trainingMinutes.trim() !== '';
+    const minutes = hasMinutes ? numberOrNull(trainingMinutes) : null;
+    if (
+      hasMinutes &&
+      (minutes == null || !Number.isInteger(minutes) || minutes < 1 || minutes > 300)
+    ) {
+      trainingError = 'La duración debe ser un número entero entre 1 y 300 minutos.';
+      return;
+    }
+    savingTraining = true;
+    trainingError = null;
+    trainingNotice = null;
+    try {
+      const row = await updateProfile({
+        training_preferences: {
+          available_weekdays: [...trainingWeekdays].sort((a, b) => a - b),
+          max_session_minutes: minutes,
+          equipment: EQUIPMENT.map((item) => item.value).filter((value) =>
+            trainingEquipment.includes(value)
+          ),
+          preferred_sports: SPORTS.map((item) => item.value).filter((value) =>
+            trainingSports.includes(value)
+          ),
+          notes: trainingNotes.trim() || null
+        }
+      });
+      profile = row;
+      fillTraining(row);
+      trainingNotice = 'Preferencias guardadas.';
+    } catch (cause) {
+      trainingError = messageFor(cause);
+    } finally {
+      savingTraining = false;
     }
   }
 
@@ -721,6 +810,132 @@
           </ul>
         </div>
       {/if}
+
+      <form
+        class="mt-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm"
+        aria-labelledby="training-title"
+        onsubmit={(event) => {
+          event.preventDefault();
+          void saveTraining();
+        }}
+      >
+        <h3 id="training-title" class="text-sm font-semibold text-stone-900">
+          Preferencias de entrenamiento
+        </h3>
+        <p class="mt-1 text-sm text-stone-500">
+          Sirven para proponer sesiones. No son un diagnóstico médico.
+        </p>
+        {#if !profile?.training_preferences}
+          <p class="mt-3 rounded-xl bg-stone-50 px-3 py-2 text-xs text-stone-600">
+            Aún no tienes preferencias. Complétalas cuando quieras; las sugerencias
+            usarán tus días y tu equipo.
+          </p>
+        {/if}
+
+        <fieldset class="mt-4">
+          <legend class="text-sm font-medium text-stone-700">Días disponibles</legend>
+          <div class="mt-2 grid grid-cols-7 gap-1.5">
+            {#each WEEKDAYS as day (day.value)}
+              <label
+                class="flex cursor-pointer items-center justify-center rounded-lg border border-stone-300 bg-white px-1 py-2 text-xs font-medium text-stone-700 transition hover:bg-stone-50 has-[:checked]:border-stone-900 has-[:checked]:bg-stone-900 has-[:checked]:text-white focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-orange-600"
+              >
+                <input
+                  type="checkbox"
+                  value={day.value}
+                  bind:group={trainingWeekdays}
+                  class="sr-only"
+                />
+                {day.label}
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+          <label class="block text-sm font-medium text-stone-700">
+            Duración máxima por sesión (min)
+            <input
+              bind:value={trainingMinutes}
+              inputmode="numeric"
+              placeholder="Sin límite"
+              class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+            />
+          </label>
+        </div>
+
+        <fieldset class="mt-4">
+          <legend class="text-sm font-medium text-stone-700">Equipo disponible</legend>
+          <div class="mt-2 flex flex-wrap gap-2">
+            {#each EQUIPMENT as item (item.value)}
+              <label
+                class="cursor-pointer rounded-full border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50 has-[:checked]:border-stone-900 has-[:checked]:bg-stone-900 has-[:checked]:text-white focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-orange-600"
+              >
+                <input
+                  type="checkbox"
+                  value={item.value}
+                  bind:group={trainingEquipment}
+                  class="sr-only"
+                />
+                {item.label}
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+
+        <fieldset class="mt-4">
+          <legend class="text-sm font-medium text-stone-700">Deportes preferidos</legend>
+          <div class="mt-2 flex flex-wrap gap-2">
+            {#each SPORTS as item (item.value)}
+              <label
+                class="cursor-pointer rounded-full border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50 has-[:checked]:border-stone-900 has-[:checked]:bg-stone-900 has-[:checked]:text-white focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-orange-600"
+              >
+                <input
+                  type="checkbox"
+                  value={item.value}
+                  bind:group={trainingSports}
+                  class="sr-only"
+                />
+                {item.label}
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+
+        <div class="mt-4">
+          <label for="training-notes" class="block text-sm font-medium text-stone-700">
+            Restricciones o notas
+          </label>
+          <textarea
+            id="training-notes"
+            bind:value={trainingNotes}
+            maxlength="2000"
+            rows="3"
+            aria-describedby="training-notes-hint"
+            class="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 outline-none focus:border-orange-500"
+          ></textarea>
+          <p id="training-notes-hint" class="mt-1 text-xs text-stone-500">
+            Texto libre y no médico, por ejemplo “evitar saltos”. {trainingNotes.length}/2000
+          </p>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            disabled={savingTraining}
+            class="min-h-10 whitespace-nowrap rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-800 disabled:opacity-50"
+          >
+            {savingTraining ? 'Guardando…' : 'Guardar preferencias'}
+          </button>
+          {#if trainingNotice}
+            <p role="status" class="text-sm text-emerald-800">{trainingNotice}</p>
+          {/if}
+        </div>
+        {#if trainingError}
+          <p role="alert" class="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
+            {trainingError}
+          </p>
+        {/if}
+      </form>
 
       <div class="mt-4 grid gap-4 lg:grid-cols-2">
         <section class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">

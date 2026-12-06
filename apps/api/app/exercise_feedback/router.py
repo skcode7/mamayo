@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 
 from ..analysis.exercises import group_summary, work_groups
 from ..deps import get_db
+from ..plans.matching import find_compatible_workout
+from ..session_detail.segments import build_session_segments
 from ..sports.repository import ActivityRepository, FitMetricsRepository
 from .repository import ExerciseFeedbackRepository
 from .schemas import (
@@ -89,11 +91,16 @@ def upsert_exercise_feedback(
     payload: ExerciseFeedbackUpdate,
     db: Session = Depends(get_db),
 ) -> ExerciseFeedbackRead | Response:
-    _ensure_activity(db, activity_id)
-    valid_keys = {group.key for group in _session_groups(db, activity_id)}
+    activity = ActivityRepository(db).get(activity_id)
+    if activity is None:
+        raise HTTPException(status_code=404, detail="Actividad no encontrada.")
+    metrics = FitMetricsRepository(db).get(activity_id)
+    planned = find_compatible_workout(db, activity)
+    _, segments = build_session_segments(activity, metrics, planned)
+    valid_keys = {segment.key for segment in segments}
     if exercise_key not in valid_keys:
         raise HTTPException(
-            status_code=404, detail="Ejercicio no encontrado en la sesión."
+            status_code=404, detail="Segmento no encontrado en la sesión."
         )
     repo = ExerciseFeedbackRepository(db)
     content = payload.content.strip()

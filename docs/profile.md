@@ -49,9 +49,31 @@ Campos editables:
 - Unidades.
 - FC máxima y FC de reposo.
 - Zonas de FC.
-- Preferencias.
+- Preferencias de entrenamiento (ver más abajo).
 
 El peso actual es la última medición de `body_measurements`.
+
+### Preferencias de entrenamiento
+
+La tarjeta **Preferencias de entrenamiento** del tab **Datos** guarda cómo y cuándo
+puedes entrenar. Sirven para proponer sesiones; **no son un diagnóstico médico** y la
+app no interpreta las notas como tal.
+
+| Campo | Regla |
+|---|---|
+| Días disponibles | Lista de días de 0 a 6 (0 = lunes, 6 = domingo), sin duplicados. Se guarda ordenada. |
+| Duración máxima por sesión | Entero de 1 a 300 minutos. Vacío significa sin límite. |
+| Equipo disponible | `gym`, `dumbbells`, `barbell`, `bands`, `bodyweight`, `treadmill`, `bike`. |
+| Deportes preferidos | `running`, `strength`, `cycling`, `gym`. |
+| Restricciones o notas | Texto libre, máximo 2000 caracteres. Se recortan los espacios; vacío se guarda como nulo. |
+
+Sin preferencias, `training_preferences` es `null` y la tarjeta muestra un aviso para
+completarlas cuando quieras. Guardar envía el objeto completo con `PATCH /profile`: cada
+guardado reemplaza las preferencias anteriores. Las preferencias viven en la columna
+`user_profile.training_preferences`, separada de `preferences`, para validar su contrato.
+
+La generación de workouts usará estas preferencias en una fase posterior; si no están
+completas, debe pedir completarlas o usar defaults explícitos.
 
 ### Sincronizar con COROS
 
@@ -112,7 +134,9 @@ GET   /profile/health?offset=0&limit=10
 GET   /profile/history?days=90
 ```
 
-`GET /profile` devuelve `onboarding_required`. `POST /profile/apply-import` aplica solo
+`GET /profile` devuelve `onboarding_required` y `training_preferences`. `PATCH /profile`
+acepta `training_preferences` con el contrato de arriba; un valor fuera de rango responde
+`422` y no guarda nada. `POST /profile/apply-import` aplica solo
 los campos aceptados del borrador de COROS. `GET /profile/health` pagina el historial
 de salud; `GET /profile/history` devuelve peso, fitness, sueño, HRV y FC de reposo en
 el rango. Los días sin dato quedan vacíos.
@@ -148,6 +172,8 @@ El dashboard muestra un ícono junto al selector 7/28/90. El menú incluye:
 
 - Nickname/email y acceso a `/profile`.
 - **Sincronizar**: ejecuta la sincronización manual completa.
+- **Ajustes de IA**: abre `/settings/ai` para administrar los modelos. Ver
+  [`docs/ai.md`](ai.md).
 - **Abrir COROS**: abre el dashboard de COROS en una pestaña nueva.
 - **Salir**: revoca la sesión y vuelve a `/login`.
 

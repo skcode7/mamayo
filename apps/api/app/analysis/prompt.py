@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from datetime import timedelta, timezone
 
-from ..models import Activity, ActivityFitMetrics
+from ..models import Activity, ActivityFitMetrics, ScheduledWorkout
+from ..session_detail.segments import build_session_segments
 from .exercises import work_groups
 
 ECUADOR = timezone(timedelta(hours=-5))
@@ -82,7 +83,13 @@ def sport_kind(activity: Activity, summary: dict) -> str:
     name = activity.sport_name.lower()
     if "strength" in name or sub_sport == "strength_training" or sport == "training":
         return STRENGTH
-    if "cycl" in name or "cycl" in sub_sport or sport in {"cycling", "biking", "bike"}:
+    if (
+        "cycl" in name
+        or "bike" in name
+        or "gravel" in name
+        or "cycl" in sub_sport
+        or sport in {"cycling", "biking", "bike"}
+    ):
         return CYCLING
     if "gym" in name or sport == "generic":
         return GYM
@@ -461,6 +468,128 @@ def _laps_table(laps: list[dict], kind: str) -> list[str]:
     return lines
 
 
+def _planned_phases_block(
+    segments, feedback: dict[str, str], kind: str
+) -> list[str]:
+    phases = [segment for segment in segments if segment.kind == "phase"]
+    if not phases:
+        return []
+    rows = []
+    for segment in phases:
+        target = segment.target or {}
+        measured = segment.measured or {}
+        rows.append(
+            [
+                segment.label,
+                target.get("intensity") or "—",
+                format_distance(measured.get("distance_meters")),
+                format_duration(measured.get("duration_seconds")),
+                (
+                    format_pace(measured.get("pace_seconds_per_km"))
+                    if kind == RUNNING
+                    else (
+                        f"{_fixed_decimal(measured.get('speed_kmh'), 1)} km/h"
+                        if measured.get("speed_kmh") is not None
+                        else "—"
+                    )
+                ),
+                f"{_integer(measured.get('avg_hr')) or '—'}/"
+                f"{_integer(measured.get('max_hr')) or '—'}",
+                feedback.get(segment.key) or "—",
+            ]
+        )
+    return [
+        "## Fases del workout planificado",
+        *_table(
+            [
+                "Fase",
+                "Intensidad",
+                "Distancia",
+                "Tiempo",
+                "Ritmo" if kind == RUNNING else "Velocidad",
+                "FC",
+                "Retroalimentación",
+            ],
+            rows,
+        ),
+        "",
+    ]
+
+
+def _heart_rate_block(heart_rate: dict) -> list[str]:
+    summary = heart_rate.get("summary") or {}
+    lines = [
+        "## Frecuencia cardíaca",
+        f"- FC media {_decimal(summary.get('avg'))} ppm; mínimo "
+        f"{_integer(summary.get('min')) or '—'}; máximo "
+        f"{_integer(summary.get('max')) or '—'}; "
+        f"{summary.get('minutes') or 0} minutos.",
+    ]
+    zones = heart_rate.get("zones")
+    if zones:
+        rows = [
+            [
+                zone["zone"],
+                zone["label"],
+                f"{zone['min_bpm']}–{zone['max_bpm']}",
+                format_duration(zone["seconds"]),
+                f"{_decimal(zone['percent'])} %",
+            ]
+            for zone in zones
+        ]
+        lines.extend(
+            _table(
+                ["Zona", "Nombre", "Rango", "Tiempo", "%"],
+                rows,
+            )
+        )
+    else:
+        lines.append("- Zonas: sin FC máxima en el perfil.")
+    buckets = _five_minute_buckets(heart_rate.get("buckets") or [])
+    if buckets:
+        rows = [
+            [
+                str(bucket.get("at") or "")[:16].replace("T", " "),
+                _decimal(bucket.get("avg")),
+                _integer(bucket.get("min")) or "—",
+                _integer(bucket.get("max")) or "—",
+            ]
+            for bucket in buckets
+        ]
+        lines.extend(_table(["Minuto", "FC media", "FC mín", "FC máx"], rows))
+    lines.append("")
+    return lines
+
+
+def _five_minute_buckets(buckets: list[dict]) -> list[dict]:
+    if len(buckets) <= 40:
+        return buckets
+    grouped = []
+    for index in range(0, len(buckets), 5):
+        chunk = buckets[index : index + 5]
+        samples = sum(int(bucket.get("samples") or 0) for bucket in chunk)
+        if not samples:
+            continue
+        grouped.append(
+            {
+                "at": chunk[0].get("at"),
+                "samples": samples,
+                "avg": round(
+                    sum(
+                        float(bucket.get("avg") or 0)
+                        * int(bucket.get("samples") or 0)
+                        for bucket in chunk
+                    )
+                    / samples,
+                    1,
+                ),
+                "min": min(bucket["min"] for bucket in chunk),
+                "max": max(bucket["max"] for bucket in chunk),
+            }
+        )
+    return grouped
+
+
 def _splits_table(splits: list[dict], kind: str) -> list[str]:
     if kind not in (RUNNING, CYCLING) or not splits:
         return []
@@ -733,9 +862,10 @@ def _instructions(kind: str) -> str:
         "histórica con la actual.\n"
         "Si hay retroalimentación del usuario, úsala para interpretar la sesión y "
         "para la próxima, y menciona si contradice los datos sin asumir la causa. "
-        "No repitas todos los números. No digas que falta un dato que aparece en las "
-        "tablas. No inventes sesiones, ejercicios ni kilómetros. No des diagnóstico "
-        "médico."
+        "Si hay fases planificadas, úsalas como referencia y no etiquetes laps por "
+        "su posición. No repitas todos los números. No digas que falta un dato que "
+        "aparece en las tablas. No inventes sesiones, ejercicios, kilómetros, "
+        "distancias ni zonas. No des diagnóstico médico."
     )
 
 
@@ -747,6 +877,8 @@ def build_prompt(
     *,
     feedback: list[str] | None = None,
     exercise_feedback: dict[str, str] | None = None,
+    planned_workout: ScheduledWorkout | None = None,
+    heart_rate: dict | None = None,
 ) -> str:
     summary = (
         metrics.summary
@@ -774,12 +906,19 @@ def build_prompt(
     )
     if kind == RUNNING:
         lines.extend(_quality_block(notes, laps or []))
+    if kind in (RUNNING, CYCLING) and planned_workout is not None:
+        _, segments = build_session_segments(activity, metrics, planned_workout)
+        lines.extend(
+            _planned_phases_block(segments, exercise_feedback or {}, kind)
+        )
     if kind in (RUNNING, CYCLING):
         lines.extend(_laps_table(laps or [], kind))
         lines.extend(_splits_table(splits or [], kind))
     if kind == STRENGTH:
         lines.extend(_exercise_table(sets or []))
         lines.extend(_exercise_feedback_block(sets or [], exercise_feedback or {}))
+    if heart_rate and kind not in (RUNNING, CYCLING, STRENGTH):
+        lines.extend(_heart_rate_block(heart_rate))
     lines.extend(_context_blocks(context))
     lines.extend(["", "## Respuesta", _instructions(kind)])
     return "\n".join(lines)

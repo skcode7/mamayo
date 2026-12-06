@@ -14,8 +14,12 @@ from ..models import Activity, ActivityNote
 from ..plans.repository import ScheduleRepository
 from ..time import utcnow
 
+CYCLING_SPORT_TYPES = tuple(range(200, 210))
 SPORT_LABELS = {
+    1: "Running",
+    2: "Ciclismo",
     4: "Fuerza",
+    5: "Trail",
     100: "Running",
     101: "Trail",
     200: "Ciclismo",
@@ -23,6 +27,9 @@ SPORT_LABELS = {
     400: "Gym cardio",
     402: "Fuerza",
 }
+for _code in CYCLING_SPORT_TYPES:
+    SPORT_LABELS[_code] = "Ciclismo"
+SPORT_LABELS[203] = "Gravel"
 
 QUALITY_MARKERS = ("4x", "interval", "serie", "remate", "progresiv")
 
@@ -78,7 +85,11 @@ def _history(session: Session, start: date, end: date) -> dict:
     cycling = [
         row
         for row in rows
-        if row.sport_type in (200, 201) or "cycl" in row.sport_name.lower()
+        if row.sport_type in CYCLING_SPORT_TYPES
+        or any(
+            marker in row.sport_name.lower()
+            for marker in ("cycl", "bike", "gravel")
+        )
     ]
     quality = session.execute(
         select(ActivityNote.content, Activity.started_at, Activity.sport_name)

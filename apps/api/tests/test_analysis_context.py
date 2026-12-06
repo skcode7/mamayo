@@ -161,3 +161,24 @@ def test_context_handles_missing_goal_history_and_plan(session) -> None:
     assert context["historical"]["history"]["runs"] == 0
     assert context["historical"]["next_workout"] is None
     assert context["current"]["next_workout"] is None
+
+
+def test_context_counts_gravel_bike_as_cycling(session, monkeypatch) -> None:
+    monkeypatch.setattr(
+        "app.analysis.context.utcnow",
+        lambda: datetime(2026, 12, 6, 15, 0, tzinfo=UTC),
+    )
+    ride = make_activity(
+        "gravel-1",
+        203,
+        "Gravel Bike",
+        datetime(2026, 12, 5, 15, 0, tzinfo=UTC),
+        distance_meters=7790,
+    )
+    session.add(ride)
+    session.commit()
+
+    context = build_analysis_context(session, ride)
+
+    assert context["current"]["history"]["cycling"] == 1
+    assert context["current"]["history"]["runs"] == 0

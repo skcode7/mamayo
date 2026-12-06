@@ -34,6 +34,7 @@ class UserProfileRepository:
             "resting_hr",
             "hr_zones",
             "preferences",
+            "training_preferences",
         }
         for key, value in values.items():
             if key in allowed:

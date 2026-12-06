@@ -183,6 +183,7 @@ class FitMetricsRepository:
         splits: list | None,
         structure: dict | None,
         error: str | None,
+        series: dict | None = None,
     ) -> ActivityFitMetrics:
         row = self.get(activity_id)
         if row is None:
@@ -195,6 +196,7 @@ class FitMetricsRepository:
         row.sets = sets
         row.splits = splits
         row.structure = structure
+        row.series = series
         row.error = error
         row.parsed_at = utcnow() if status == "parsed" else None
         self.session.commit()

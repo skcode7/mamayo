@@ -76,3 +76,11 @@ class AIModelRepository:
         self.session.commit()
         self.session.refresh(row)
         return row
+
+    def delete(self, model_id: int) -> bool:
+        row = self.get(model_id)
+        if row is None:
+            return False
+        self.session.delete(row)
+        self.session.commit()
+        return True

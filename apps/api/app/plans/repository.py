@@ -107,6 +107,10 @@ class ScheduleRepository:
         row.id_in_plan = record.id_in_plan
         if record.estimated_seconds is not None:
             row.estimated_seconds = record.estimated_seconds
+        if record.sport_type is not None:
+            row.sport_type = record.sport_type
+        if record.structure is not None:
+            row.structure = record.structure
         if raw_payload_id is not None:
             row.raw_payload_id = raw_payload_id
         row.updated_at = utcnow()
@@ -130,6 +134,8 @@ class ScheduleRepository:
             row.status = course.status
         if course.score is not None:
             row.score = course.score
+        if course.structure is not None:
+            row.structure = course.structure
         row.updated_at = utcnow()
         self.session.commit()
         return True

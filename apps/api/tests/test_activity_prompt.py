@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
-from app.analysis.prompt import build_prompt
-from app.models import Activity, ActivityFitMetrics
+from app.analysis.prompt import build_prompt, sport_kind
+from app.models import Activity, ActivityFitMetrics, ScheduledWorkout
+from app.session_detail.heart_rate import build_heart_rate
 
 
 def activity(kind: str) -> Activity:
@@ -396,3 +397,74 @@ def test_context_blocks_handle_missing_data() -> None:
 
     assert "Sin contexto histórico disponible." in prompt
     assert "Sin contexto actual disponible." in prompt
+
+
+def test_prompt_includes_planned_phases_and_feedback() -> None:
+    workout = ScheduledWorkout(
+        external_key="standalone:7",
+        date=date(2026, 12, 1),
+        name="Trote suave",
+        sport_type=1,
+        structure={
+            "sections": [
+                {"sectionType": 1, "targetType": 2, "targetValue": 300},
+                {"sectionType": 2, "targetType": 1, "targetValue": 1000},
+            ]
+        },
+    )
+
+    prompt = build_prompt(
+        activity("running"),
+        [],
+        metrics("running"),
+        planned_workout=workout,
+        exercise_feedback={"phase:1": "Buen tramo."},
+    )
+
+    assert "## Fases del workout planificado" in prompt
+    assert "Calentamiento · 5:00" in prompt
+    assert "1,00 km" in prompt
+    assert "Buen tramo." in prompt
+    assert "no etiquetes laps por su posición" in prompt
+
+
+def test_sport_kind_recognizes_gravel_bike_by_name() -> None:
+    row = Activity(
+        external_id="gravel-1",
+        sport_type=203,
+        sport_name="Gravel Bike",
+    )
+
+    assert sport_kind(row, {}) == "cycling"
+
+
+def test_prompt_without_plan_keeps_laps_unlabelled() -> None:
+    prompt = build_prompt(activity("running"), [], metrics("running"))
+
+    assert "## Fases del workout planificado" not in prompt
+    assert "## Laps" in prompt
+    assert "Calentamiento" not in prompt
+
+
+def test_prompt_includes_gym_cardio_heart_rate() -> None:
+    row = activity("gym")
+    metric = metrics("gym")
+    series = {
+        "heart_rate_minutes": [
+            {"at": "2026-12-01T10:00:00+00:00", "samples": 60, "avg": 130.0, "min": 120, "max": 140},
+            {"at": "2026-12-01T10:01:00+00:00", "samples": 60, "avg": 160.0, "min": 150, "max": 170},
+        ]
+    }
+    metric.series = series
+
+    prompt = build_prompt(
+        row,
+        [],
+        metric,
+        heart_rate=build_heart_rate(series, 200),
+    )
+
+    assert "## Frecuencia cardíaca" in prompt
+    assert "FC media 145 ppm" in prompt
+    assert "## Zona" in prompt or "Zona" in prompt
+    assert "FC media" in prompt

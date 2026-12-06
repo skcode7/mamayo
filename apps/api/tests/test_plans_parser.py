@@ -2,7 +2,12 @@ from __future__ import annotations
 
 from datetime import date
 
-from app.plans.parser import parse_plan_details, parse_plan_library, parse_schedule
+from app.plans.parser import (
+    parse_course_json,
+    parse_plan_details,
+    parse_plan_library,
+    parse_schedule,
+)
 
 LIBRARY = """Training Plan Library
 ========================
@@ -64,6 +69,34 @@ Rest day
 """
 
 
+STRUCTURE_DETAIL = """Training Plan Detail
+========================
+Plan ID: 481833966872215851
+Name: P10017
+Overview: P10085
+Status: In progress
+Type: custom
+Plan Score: 79
+Dates: 2026-11-23 to 2027-01-22
+Weeks: 8
+Editable via MCP: no
+
+Days (dayNo 0-2)
+------------------------
+Day 0 - 2026-11-23
+Course 1 [Planned]
+Course: P10573
+Course JSON: {"dayNo":0,"courseName":"P10573","sportType":1,"phases":[{"type":"warmup","durationSeconds":600},{"type":"work","distanceMeters":8000}]}
+Day 1 - 2026-11-24
+Course 1 [Planned]
+Course: P10580
+Course JSON: {"dayNo":1,"courseName":"P10580","sportType":4}
+Day 2 - 2026-11-25
+Course 1 [Planned]
+Course: P10590
+"""
+
+
 def test_parse_plan_library() -> None:
     plans = parse_plan_library(LIBRARY)
     assert len(plans) == 2
@@ -104,3 +137,41 @@ def test_parse_plan_details() -> None:
     assert course.sport_type == 4
     assert course.status == "Completed"
     assert course.score == 71.0
+
+
+def test_parse_course_json_handles_one_line_multiline_and_absent() -> None:
+    one_line = 'Course JSON: {"sportType":1,"sections":[{"sectionType":2}]}'
+    assert parse_course_json(one_line) == {
+        "sportType": 1,
+        "sections": [{"sectionType": 2}],
+    }
+
+    multiline = """Scheduled Workout
+Course JSON: {
+  "sportType": 1,
+  "sections": [
+    {"sectionType": 1, "targetType": 2, "targetValue": 600}
+  ]
+}
+idInPlan: 7"""
+    assert parse_course_json(multiline) == {
+        "sportType": 1,
+        "sections": [{"sectionType": 1, "targetType": 2, "targetValue": 600}],
+    }
+
+    assert parse_course_json("Scheduled Workout\nNo course here") is None
+    assert parse_course_json("Course JSON: {roto}") is None
+
+
+def test_parse_plan_details_keeps_course_json_as_structure() -> None:
+    detail = parse_plan_details(STRUCTURE_DETAIL)
+    assert detail is not None
+    running, strength, missing = detail.courses
+    assert running.structure is not None
+    assert running.structure["sportType"] == 1
+    assert [phase["type"] for phase in running.structure["phases"]] == [
+        "warmup",
+        "work",
+    ]
+    assert strength.structure == {"dayNo": 1, "courseName": "P10580", "sportType": 4}
+    assert missing.structure is None

@@ -5,11 +5,9 @@ from datetime import date
 from sqlalchemy.orm import Session
 
 from ..config import Settings
-from ..coros.mcp import McpError
-from ..coros.tokens import CorosNotConnectedError
 from ..models import SyncRun
 from ..sports.repository import RawPayloadRepository, SyncRunRepository
-from ..sports.sync import SyncError
+from ..sports.sync import SyncError, classify_sync_error
 from .base import PlanDataSource
 from .repository import PlanRepository, ScheduleRepository
 
@@ -33,17 +31,10 @@ class PlanSyncService:
             return await self._run(run, start_date, end_date)
         except SyncError:
             raise
-        except CorosNotConnectedError as exc:
-            runs.fail(run, "COROS no está conectado.")
-            raise SyncError("COROS no está conectado.", status_code=409) from exc
-        except McpError as exc:
-            runs.fail(run, "Fallo del MCP de COROS.")
-            raise SyncError("Fallo del MCP de COROS.", status_code=502) from exc
         except Exception as exc:
-            runs.fail(run, "Fallo inesperado durante la sincronización de planes.")
-            raise SyncError(
-                "Fallo inesperado durante la sincronización de planes.", status_code=502
-            ) from exc
+            error = classify_sync_error(exc, scope="plans")
+            runs.fail(run, error.run_message)
+            raise error from exc
 
     async def _run(self, run: SyncRun, start_date: date, end_date: date) -> SyncRun:
         batch = await self.data_source.fetch_plans(start_date, end_date)

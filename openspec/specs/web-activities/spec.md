@@ -177,8 +177,10 @@ SHALL iniciar el análisis automáticamente al abrir.
 
 La ruta `/activities` SHALL ofrecer una acción **Sincronizar** en el encabezado. Al
 activarla SHALL enviar `POST /integrations/coros/sync` con `days=7` e
-`include_fit=true`, y SHALL mostrar carga, resultado o error sin perder el listado.
-Al terminar con éxito SHALL reiniciar la paginación y recargar la primera página.
+`include_fit=true`, y SHALL mostrar carga, resultado, advertencias o error sin perder
+el listado. El mensaje SHALL usar el detalle seguro que devuelve la API y SHALL
+distinguir un fallo de COROS, un fallo de S3/FIT y un error inesperado. Al terminar con
+éxito SHALL reiniciar la paginación y recargar la primera página.
 
 #### Scenario: Sincronización exitosa
 
@@ -193,11 +195,38 @@ Al terminar con éxito SHALL reiniciar la paginación y recargar la primera pág
 - **THEN** la web muestra el resultado con cero nuevas
 - **AND** conserva el listado y la página actual reiniciada
 
+#### Scenario: Sincronización con advertencias
+
+- **WHEN** la sincronización importa actividades pero omite el FIT por S3
+- **THEN** la web muestra un estado de advertencia, no de error
+- **AND** explica que las actividades se actualizaron y que el FIT quedó pendiente
+- **AND** conserva el listado
+
 #### Scenario: Error de sincronización
 
 - **WHEN** la API responde con error, por ejemplo COROS no conectado o MCP caído
 - **THEN** la web muestra el mensaje de la API
 - **AND** conserva las actividades ya cargadas
+
+#### Scenario: Error de COROS
+
+- **WHEN** la API responde que COROS no está conectado o que el MCP falló
+- **THEN** la web muestra el mensaje accionable de la API
+- **AND** no lo presenta como un problema de S3
+- **AND** conserva las actividades ya cargadas
+
+#### Scenario: Error de S3/FIT
+
+- **WHEN** la API responde con un error de almacenamiento o configuración S3
+- **THEN** la web muestra un mensaje que menciona S3 o FIT
+- **AND** conserva las actividades ya cargadas
+- **AND** permite reintentar sin recargar la página
+
+#### Scenario: Error inesperado
+
+- **WHEN** la API responde con un error no clasificado
+- **THEN** la web muestra el mensaje seguro de la API
+- **AND** no muestra un texto genérico que atribuya la falla a COROS
 
 #### Scenario: Sincronización en curso
 
@@ -222,13 +251,12 @@ Al terminar con éxito SHALL reiniciar la paginación y recargar la primera pág
 - **WHEN** el usuario activa “Sincronizar”
 - **THEN** solo se sincronizan actividades
 - **AND** no se solicitan sincronizaciones de salud ni de planes
-
 ### Requirement: Pantalla de análisis con detalle de la sesión
 
-La pantalla de análisis SHALL mostrar la tabla de ejercicios de fuerza, el campo de
-retroalimentación de la sesión y el último análisis. La tabla SHALL mostrar ejercicio,
-series, repeticiones, peso, tiempo, descanso y FC, y SHALL permitir escribir
-retroalimentación por fila.
+La pantalla de análisis SHALL mostrar el detalle de la sesión, el campo de
+retroalimentación de la sesión y el último análisis. El detalle SHALL adaptarse al
+deporte: ejercicios de fuerza, fases planificadas o laps medidos, y FC para gym cardio.
+Cada fila o tarjeta SHALL permitir escribir retroalimentación por segmento.
 
 #### Scenario: Retroalimentación por ejercicio
 
@@ -236,15 +264,40 @@ retroalimentación por fila.
 - **THEN** la app guarda la retroalimentación de esa clave
 - **AND** muestra que se guardó sin recargar la pantalla
 
+#### Scenario: Running con fases planificadas
+
+- **WHEN** la actividad tiene un workout compatible con fases
+- **THEN** la app muestra cada fase con su etiqueta, objetivo y métricas disponibles
+- **AND** permite escribir retroalimentación por fase
+
+#### Scenario: Running sin plan
+
+- **WHEN** la actividad no tiene workout compatible pero tiene laps medidos
+- **THEN** la app muestra los laps con distancia, tiempo, ritmo y FC
+- **AND** permite escribir retroalimentación por lap
+
+#### Scenario: Gym cardio
+
+- **WHEN** la actividad es gym cardio y tiene FC detallada
+- **THEN** la app muestra resumen de FC, distribución por zonas y buckets por minuto
+- **AND** no muestra distancia ni ritmo inventados
+- **AND** conserva la retroalimentación de la sesión
+
 #### Scenario: Actividad sin detalle
 
-- **WHEN** la actividad no tiene sets de fuerza parseados
-- **THEN** la tabla muestra "sin detalle de series"
-- **AND** los campos de texto siguen disponibles
+- **WHEN** la actividad no tiene ejercicios, fases, laps ni FC detallada
+- **THEN** la sección muestra un mensaje de “sin detalle de la sesión”
+- **AND** el campo de retroalimentación de la sesión sigue disponible
+
+#### Scenario: Error de carga del detalle
+
+- **WHEN** falla la carga del detalle
+- **THEN** la app muestra un mensaje comprensible
+- **AND** conserva el diálogo y permite reintentar
 
 #### Scenario: Móvil y escritorio
 
 - **WHEN** la pantalla se revisa en 360 px y en escritorio
-- **THEN** la tabla se muestra como tarjetas en móvil y como tabla en escritorio
+- **THEN** el detalle se muestra como tarjetas en móvil y como tabla en escritorio
 - **AND** no hay desbordes horizontales
 - **AND** los campos reciben foco visible y se operan con teclado

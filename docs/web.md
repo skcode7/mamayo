@@ -90,8 +90,9 @@ Ver [`docs/auth.md`](auth.md) y [`docs/profile.md`](profile.md).
   COROS.
 - **Sincronizar**, dentro del menú de usuario, ejecuta `POST /sync/manual?days=5`,
   actualiza actividades, salud y planes y recarga el resumen. Muestra el resultado por
-  ámbito. La primera sincronización del onboarding usa los días elegidos, 20 por
-  defecto.
+  ámbito, incluido el que falló y su mensaje seguro. Si solo se omite el FIT por S3,
+  muestra una advertencia y no un error de COROS. La primera sincronización del
+  onboarding usa los días elegidos, 20 por defecto.
 - El menú también abre COROS y cierra sesión. El selector de periodo queda en el
   encabezado.
 - El próximo workout excluye sesiones `Completed`; si la de hoy ya se hizo, muestra la
@@ -153,10 +154,12 @@ con la misma mecánica que competencias.
 El encabezado de `/activities` incluye **Sincronizar**. Al activarlo envía
 `POST /integrations/coros/sync?days=7&include_fit=true`, muestra “Sincronizando…” y
 deshabilita el botón mientras corre. Al terminar recarga la primera página y muestra
-cuántas actividades se encontraron, crearon y actualizaron, los FIT descargados y los
-avisos de cuota. Si falla, conserva el listado y muestra el mensaje de la API. Solo
-sincroniza actividades; salud y planes quedan para cambios posteriores. Sin conexión
-no envía la petición.
+cuántas actividades se encontraron, crearon y actualizaron, los FIT descargados y todas
+las advertencias, incluidas las de cuota o FIT omitido. Una advertencia se presenta en
+ámbar y conserva el listado; no se confunde con un error. Si falla, conserva el listado
+y muestra el mensaje accionable de la API: COROS no conectado, MCP caído, S3/FIT o error
+inesperado. Solo sincroniza actividades; salud y planes quedan para cambios
+posteriores. Sin conexión no envía la petición.
 
 Cada fila tiene cuatro acciones:
 
@@ -167,9 +170,25 @@ Cada fila tiene cuatro acciones:
   aparecer y el sync no la revive.
 - **Agregar notas:** abre un diálogo con las notas de la actividad; permite alta con
   tipo intención o retroalimentación, edición y borrado de texto.
-- **Análisis IA:** abre un diálogo con el último análisis, la tabla de ejercicios con
-  retroalimentación por ejercicio y la retroalimentación de la sesión. Permite generar
-  o regenerar con el modelo default.
+- **Análisis IA:** abre un diálogo con el último análisis, el detalle adaptativo de la
+  sesión y la retroalimentación de la sesión. Permite generar o regenerar con el modelo
+  default.
+
+### Detalle de la sesión
+
+El diálogo de análisis usa `GET /activities/{id}/session-detail` y muestra según el
+deporte:
+
+- **Fuerza:** tabla de ejercicios con retroalimentación por ejercicio.
+- **Running, trail y ciclismo:** fases del workout planificado (calentamiento, 7k, 3k,
+  enfriamiento) o laps medidos si no hay plan, con objetivo, distancia, tiempo, ritmo o
+  velocidad y FC. Cada fila tiene su nota.
+- **Gym cardio:** resumen de FC, barras por zona y detalle por minuto. No muestra
+  distancia ni ritmo si el FIT no los trae.
+
+En móvil se usan tarjetas de dos columnas; en escritorio, tablas. Los errores de carga
+se muestran con **Reintentar** sin cerrar el diálogo. Ver
+[`docs/session-detail.md`](session-detail.md).
 
 El alta manual y la restauración de eliminadas quedan para cambios posteriores. El
 análisis usa el modelo de texto default y requiere `OPENROUTER_API_KEY`. Ver
@@ -231,6 +250,8 @@ Incluido:
 - Configuración de proveedor/modelo con OpenRouter como adaptador inicial.
 - Auth OTP con sesión de 30 días.
 - Perfil con onboarding, tabs de datos, peso y salud.
+- Preferencias de entrenamiento en `/profile` ([`docs/profile.md`](profile.md)).
+- Ajustes de IA en `/settings/ai` ([`docs/ai.md`](ai.md)).
 - SPA estática y PWA instalable.
 - Cliente tipado desde OpenAPI.
 

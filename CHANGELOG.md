@@ -8,6 +8,59 @@ estable, se usa `0.x`.
 El historial es curado: resume lo que cambió para quien usa la plataforma, no
 reemplaza `git log` ni el detalle de cada change en `openspec/changes/`.
 
+## [0.10.0] - 2026-12-06
+
+### Agregado
+
+- Detalle de sesión en `/activities` para fuerza, running, trail y ciclismo, con fases
+  planificadas o laps medidos y notas por segmento
+  (`change: add-session-detail-segments`).
+- Importación del detalle de workouts sueltos de running, trail y ciclismo desde COROS
+  (`change: add-session-detail-segments`).
+- Resumen de frecuencia cardíaca, zonas y detalle por minuto para gym cardio
+  (`change: add-session-detail-segments`).
+- Serie de FC por minuto en las métricas FIT y reparseo automático de actividades
+  antiguas (`change: add-session-detail-segments`).
+
+### Corregido
+
+- Gravel Bike y otros deportes de bicicleta se reconocen como ciclismo en el detalle,
+  el historial y el prompt (`change: add-session-detail-segments`).
+- El detalle de bici muestra velocidad en lugar de ritmo
+  (`change: add-session-detail-segments`).
+
+## [0.9.0] - 2026-12-05
+
+### Agregado
+
+- Preferencias de entrenamiento en `/profile` para días, duración, equipo, deportes y
+  notas (`change: add-workout-foundation`).
+- Pantalla **Ajustes de IA** en `/settings/ai`, con acceso desde el menú de usuario,
+  para crear, editar, habilitar, marcar default y eliminar modelos por tipo de uso
+  (`change: add-workout-foundation`).
+- Tipo de uso `workout_generation` con razonamiento bajo o medio y `DELETE
+  /ai/models/{id}` (`change: add-workout-foundation`).
+- Contexto de generación de workouts con perfil, carga de 7 y 14 días, días
+  consecutivos y próximos 7 días con huecos (`change: add-workout-foundation`).
+- Estructura disponible de las sesiones planificadas en `scheduled_workouts.structure`
+  (`change: add-workout-foundation`).
+
+## [0.8.1] - 2026-12-05
+
+### Corregido
+
+- La sincronización manual ya no se detiene por una configuración S3 inválida: las
+  actividades, salud y planes continúan y el FIT se omite con una advertencia
+  (`change: improve-sync-error-handling`).
+- El dashboard y `/activities` muestran la causa real de un fallo de sincronización
+  (COROS, S3/FIT o error inesperado), en lugar de atribuir todo a COROS
+  (`change: improve-sync-error-handling`).
+
+### Cambiado
+
+- La API normaliza los endpoints S3 y devuelve códigos de error estables con el
+  detalle por ámbito en `/sync/manual` (`change: improve-sync-error-handling`).
+
 ## [0.8.0] - 2026-12-05
 
 ### Agregado

@@ -27,6 +27,8 @@ class ScheduleRecord:
     plan_external_id: str | None
     id_in_plan: int | None
     estimated_seconds: int | None
+    sport_type: int | None = None
+    structure: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -37,6 +39,7 @@ class PlanCourse:
     sport_type: int | None
     status: str | None
     score: float | None
+    structure: dict | None = None
 
 
 @dataclass(frozen=True)

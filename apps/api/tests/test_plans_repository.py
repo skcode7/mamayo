@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 
 from app.plans.base import PlanCourse, PlanDetail, PlanRecord, ScheduleRecord
@@ -86,3 +87,56 @@ def test_schedule_key_and_course_update(session) -> None:
     )
     assert updated is True
     assert repo.list(limit=10, offset=0)[0][0].sport_type == 4
+
+
+def test_schedule_upsert_stores_sport_and_structure_without_clearing(session) -> None:
+    repo = ScheduleRepository(session)
+    structure = {"sportType": 1, "sections": [{"sectionType": 1}]}
+    detailed = replace(
+        session_record(),
+        sport_type=1,
+        structure=structure,
+    )
+
+    row, created = repo.upsert(detailed, raw_payload_id=None)
+    assert created is True
+    assert row.sport_type == 1
+    assert row.structure == structure
+
+    again, created_again = repo.upsert(session_record(), raw_payload_id=None)
+    assert created_again is False
+    assert again.sport_type == 1
+    assert again.structure == structure
+
+
+def test_apply_course_stores_structure(session) -> None:
+    repo = ScheduleRepository(session)
+    repo.upsert(session_record(), raw_payload_id=None)
+    assert repo.list(limit=10, offset=0)[0][0].structure is None
+
+    phases = {"dayNo": 0, "courseName": "P10573", "phases": [{"type": "warmup"}]}
+    course = PlanCourse(
+        date=date(2026, 11, 23),
+        day_no=0,
+        name="P10573",
+        sport_type=1,
+        status=None,
+        score=None,
+        structure=phases,
+    )
+    assert repo.apply_course("plan-1", course) is True
+    assert repo.list(limit=10, offset=0)[0][0].structure == phases
+
+    resynced = PlanCourse(
+        date=date(2026, 11, 23),
+        day_no=0,
+        name="P10573",
+        sport_type=1,
+        status="Completed",
+        score=71.0,
+        structure=None,
+    )
+    assert repo.apply_course("plan-1", resynced) is True
+    row = repo.list(limit=10, offset=0)[0][0]
+    assert row.structure == phases
+    assert row.status == "Completed"

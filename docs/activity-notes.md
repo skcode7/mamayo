@@ -23,6 +23,7 @@ DELETE /activities/{id}/notes/{note_id}
 GET    /activities/{id}/exercises
 GET    /activities/{id}/exercise-feedback
 PUT    /activities/{id}/exercise-feedback/{exercise_key}
+GET    /activities/{id}/session-detail
 ```
 
 ```bash
@@ -51,6 +52,19 @@ vacío borra la entrada y responde `204`.
 
 La clave es estable: `squat:squat`, `hip_stability:` cuando COROS no entrega subtipo.
 Los sets de trabajo del mismo ejercicio se agrupan en una sola fila.
+
+## Retroalimentación por segmento
+
+El mismo endpoint acepta las claves del detalle de sesión:
+
+- `phase:<n>` para una fase planificada.
+- `lap:<n>` para un lap medido.
+
+La clave debe existir en `GET /activities/{id}/session-detail`; si no, responde `404`.
+El texto tiene un máximo de 2000 caracteres, el texto vacío borra la entrada y responde
+`204`. Las notas de fases y laps se guardan en la misma tabla por actividad y clave, sin
+mezclarse con `categoría:subtipo`. Si el workout planificado cambia, las claves
+`phase:<n>` se remapean por posición.
 
 ## UI
 

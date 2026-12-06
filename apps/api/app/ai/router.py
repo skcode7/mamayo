@@ -49,3 +49,12 @@ def update_model(
     if row is None:
         raise HTTPException(status_code=404, detail="Modelo de IA no encontrado.")
     return AIModelRead.from_row(row)
+
+
+@router.delete("/models/{model_id}", status_code=204)
+def delete_model(
+    model_id: int,
+    db: Session = Depends(get_db),
+) -> None:
+    if not AIModelRepository(db).delete(model_id):
+        raise HTTPException(status_code=404, detail="Modelo de IA no encontrado.")

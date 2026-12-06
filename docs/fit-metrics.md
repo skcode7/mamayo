@@ -103,6 +103,37 @@ El texto crudo se conserva para trazabilidad y no se expone en endpoints. La con
 está limitada a 10 actividades por sync para no disparar la latencia. Las actividades
 restantes se completan con el backfill.
 
+### Uso en el contexto de generación
+
+El módulo `app/workout_context/` lee de `parsed` solo `training_load`, `aerobic_te`,
+`anaerobic_te` y `perceived_effort`. Las reglas son:
+
+- **Carga:** se suma solo lo que tiene dato. El total y la cantidad con dato viajan
+  juntos, y las actividades sin carga se cuentan en `missing.training_load`.
+- **TE aeróbico y anaeróbico:** no son sumables. Se reporta el promedio de los valores
+  presentes, o `null` si no hay ninguno.
+- **RPE:** es una etiqueta de texto (por ejemplo `Somewhat Tired`). Se devuelven
+  conteos por etiqueta; no se convierte a una escala numérica.
+- **Sin detalle:** una actividad sin `coros_detail` (por ejemplo, fuerza sin detalle)
+  cuenta como actividad, pero no aporta carga ni TE. Nunca se estima con cero.
+
+Ver [`docs/plans.md`](plans.md) para la estructura de sesiones planificadas y los
+límites de COROS.
+
+## Serie de FC por minuto
+
+El parser agrega `series.heart_rate_minutes` a `activity_fit_metrics` con buckets por
+minuto: `at`, `samples`, `avg`, `min` y `max`. No se guarda la serie por segundo. Sin
+FC, la lista queda vacía.
+
+Para gym cardio es el único detalle disponible: el FIT del 30-nov solo tiene FC (sin
+distancia, cadencia ni sets). La UI y el prompt usan estos buckets y calculan las zonas
+con la FC máxima del perfil.
+
+`PARSER_VERSION` sube a 2. El sync y `scripts/parse_fit_metrics.py` reparsan una
+actividad `parsed` cuando su `parser_version` es anterior: releen el FIT de S3 y no
+consumen cuota de COROS.
+
 ## Endpoint
 
 ```http
@@ -118,7 +149,8 @@ No devuelve registros por segundo, GPS, payloads crudos ni claves S3.
 Al descargar un FIT, el sync lo parsea y guarda las métricas. Un error de parseo no
 aborta la sincronización: queda un registro `failed` y un aviso. Si el FIT ya está en
 S3 pero faltan las métricas o quedaron en `failed`, el sync relee el archivo y lo
-reparsea antes de saltarlo.
+reparsea antes de saltarlo. También lo relee cuando `parser_version` es anterior a la
+versión actual.
 
 Backfill manual:
 
