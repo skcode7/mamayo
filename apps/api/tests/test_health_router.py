@@ -64,7 +64,11 @@ def test_sync_health_validates_days(client) -> None:
 
 def test_sync_health_maps_not_connected(app, client) -> None:
     app.dependency_overrides[get_health_sync_service] = lambda: FakeService(
-        error=SyncError("COROS no está conectado.", status_code=409)
+        error=SyncError(
+            "COROS no está conectado. Vuelve a conectar la integración.",
+            status_code=409,
+            code="coros_not_connected",
+        )
     )
     try:
         response = client.post("/integrations/coros/sync/health")
@@ -72,6 +76,8 @@ def test_sync_health_maps_not_connected(app, client) -> None:
         app.dependency_overrides.clear()
 
     assert response.status_code == 409
+    assert response.headers["X-Error-Code"] == "coros_not_connected"
+    assert "Vuelve a conectar" in response.json()["detail"]
 
 
 def test_health_daily_endpoint(session, client) -> None:

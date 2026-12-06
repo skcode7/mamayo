@@ -31,7 +31,11 @@ async def sync_activities(
     try:
         run = await service.sync_activities(days=days, include_fit=include_fit)
     except SyncError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=str(exc),
+            headers={"X-Error-Code": exc.code},
+        ) from exc
     return SyncRead.from_run(run)
 
 
@@ -119,5 +123,5 @@ def activity_fit_url(
     try:
         url = s3.presigned_url(activity.file.s3_key, expires_in=300)
     except S3NotConfigured as exc:
-        raise HTTPException(status_code=503, detail="S3 no está configurado.") from exc
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     return FitUrlRead(url=url, expires_in=300)

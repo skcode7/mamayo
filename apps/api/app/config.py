@@ -58,6 +58,18 @@ class Settings(BaseSettings):
             raise ValueError("La URL debe empezar con http:// o https://.")
         return value.rstrip("/")
 
+    @field_validator("s3_endpoint", "s3_public_endpoint")
+    @classmethod
+    def normalize_s3_endpoint(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        normalized = value.strip()
+        if not normalized:
+            return None
+        if not normalized.startswith(("http://", "https://")):
+            normalized = f"https://{normalized}"
+        return normalized.rstrip("/")
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

@@ -7,6 +7,9 @@ from app.manual_sync.deps import get_manual_sync_service
 from app.manual_sync.schemas import ManualScopeRead, ManualSyncRead
 from app.manual_sync.service import ManualSyncService
 from app.models import SyncRun
+from app.sports.base import ActivityBatch, ActivityRecord, FitTarget
+from app.sports.sync import SyncError, SyncService
+from app.storage.s3 import S3Storage
 
 
 def run(scope: str, status: str = "completed") -> SyncRun:
@@ -106,9 +109,33 @@ def test_manual_sync_partial_when_one_scope_fails() -> None:
 
     assert result.status == "partial"
     assert result.scopes["health"].status == "failed"
-    assert "salud caída" in result.scopes["health"].error
+    assert result.scopes["health"].code == "scope_failed"
+    assert "salud caída" not in (result.scopes["health"].error or "")
+    assert "Intenta de nuevo" in (result.scopes["health"].error or "")
     assert result.scopes["activities"].status == "completed"
     assert result.scopes["plans"].status == "completed"
+
+
+def test_manual_sync_preserves_sync_error_code() -> None:
+    service = ManualSyncService(
+        FakeActivities(
+            error=SyncError(
+                "COROS no está conectado. Vuelve a conectar la integración.",
+                status_code=409,
+                code="coros_not_connected",
+            )
+        ),
+        FakeHealth(),
+        FakePlans(),
+    )
+
+    result = asyncio.run(service.run())
+
+    assert result.status == "partial"
+    assert result.scopes["activities"].status == "failed"
+    assert result.scopes["activities"].code == "coros_not_connected"
+    assert "Vuelve a conectar" in (result.scopes["activities"].error or "")
+    assert result.scopes["health"].status == "completed"
 
 
 def test_manual_sync_failed_when_all_scopes_fail() -> None:
@@ -122,6 +149,70 @@ def test_manual_sync_failed_when_all_scopes_fail() -> None:
 
     assert result.status == "failed"
     assert all(scope.status == "failed" for scope in result.scopes.values())
+
+
+def test_manual_sync_with_invalid_s3_returns_200(
+    app, client, session, settings, monkeypatch
+) -> None:
+    def fail_client(*args, **kwargs):
+        raise ValueError("Invalid endpoint")
+
+    monkeypatch.setattr("app.storage.s3.boto3.client", fail_client)
+    s3_settings = settings.model_copy(
+        update={
+            "s3_endpoint": "s3.example.com",
+            "s3_public_endpoint": "https://s3.example.com",
+            "s3_bucket": "mamayo",
+            "s3_access_key": "key",
+            "s3_secret_key": "secret",
+            "s3_auto_create_bucket": False,
+        }
+    )
+    storage = S3Storage(s3_settings)
+    assert storage.enabled is False
+
+    class FakeSource:
+        async def fetch_activities(self, start_date, end_date) -> ActivityBatch:
+            start = datetime(2026, 11, 29, 12, 0, tzinfo=UTC)
+            return ActivityBatch(
+                records=[
+                    ActivityRecord(
+                        external_id="a-1",
+                        sport_type=100,
+                        sport_name="Outdoor Run",
+                        location="Test",
+                        started_at=start,
+                        ended_at=start,
+                        duration_seconds=1800,
+                        distance_meters=5000,
+                        avg_pace_seconds_per_km=360,
+                        avg_hr=140,
+                        calories=300,
+                        sets=None,
+                    )
+                ],
+                skipped=0,
+                raw={"ok": True},
+            )
+
+        async def fetch_activity_detail(self, target: FitTarget) -> str:
+            return "Perceived Effort: Easy"
+
+    activities = SyncService(session, s3_settings, FakeSource(), storage)
+    service = ManualSyncService(activities, FakeHealth(), FakePlans())
+    app.dependency_overrides[get_manual_sync_service] = lambda: service
+    try:
+        response = client.post("/sync/manual")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "completed"
+    scope = body["scopes"]["activities"]
+    assert scope["status"] == "completed"
+    assert scope["run"]["created"] == 1
+    assert any("S3" in warning for warning in scope["run"]["warnings"])
 
 
 class FakeManualService:

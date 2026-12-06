@@ -28,6 +28,7 @@
     SLEEP_LOW_MINUTES,
     runningDistance
   } from '$lib/dashboard';
+  import { presentManualSync, presentSyncError } from '$lib/sync';
   import {
     formatDateTime,
     formatDistance,
@@ -130,47 +131,20 @@
     syncNotice = null;
   }
 
-  function formatSyncResult(result: ManualSyncResult): string {
-    const labels: Record<string, string> = {
-      activities: 'Actividades',
-      health: 'Salud',
-      plans: 'Planes'
-    };
-    const parts = Object.entries(result.scopes).map(([name, scope]) => {
-      const label = labels[name] ?? name;
-      if (scope.status === 'failed') {
-        return `${label}: ${scope.error ?? 'falló'}`;
-      }
-      const run = scope.run;
-      if (!run) return `${label}: ${scope.status}`;
-      if (name === 'activities') {
-        return `${label}: ${run.created} nuevas, ${run.updated} actualizadas`;
-      }
-      return `${label}: ${run.found}`;
-    });
-    return parts.join(' · ');
-  }
-
   function handleSynced(result: ManualSyncResult) {
-    syncNotice = {
-      tone: result.status === 'completed' ? 'success' : 'warning',
-      text:
-        result.status === 'completed'
-          ? `Sincronización completa. ${formatSyncResult(result)}`
-          : `Sincronización parcial. ${formatSyncResult(result)}`
-    };
+    syncNotice = presentManualSync(result);
     void load();
   }
 
   function handleSyncError(message: string) {
-    syncNotice = { tone: 'error', text: message };
+    syncNotice = presentSyncError(message);
   }
 
   async function runFullSync() {
     if (syncingAll) return;
     startSync();
     if (!navigator.onLine) {
-      handleSyncError('Sin conexión. No se puede sincronizar con COROS.');
+      handleSyncError('Sin conexión. No se puede sincronizar.');
       return;
     }
     syncingAll = true;
@@ -181,7 +155,7 @@
       handleSyncError(
         cause instanceof ApiError
           ? cause.message
-          : 'No se pudo sincronizar con COROS. Intenta de nuevo.'
+          : 'No se pudo completar la sincronización. Intenta de nuevo.'
       );
     } finally {
       syncingAll = false;

@@ -164,9 +164,16 @@ En producción se usa un bucket privado de Backblaze; la API genera URLs firmada
 300 segundos para descargarlos.
 
 - Crear un bucket privado y una application key con permisos de lectura/escritura.
-- Configurar `S3_ENDPOINT` y `S3_PUBLIC_ENDPOINT` con el endpoint de Backblaze.
+- Configurar `S3_ENDPOINT` y `S3_PUBLIC_ENDPOINT` con el endpoint de Backblaze,
+  incluyendo el esquema `https://`. La API normaliza un endpoint sin esquema, pero la
+  variable debe quedar completa en Coolify.
+- Configurar `S3_REGION` con la región del bucket (por ejemplo `eu-central-003`); debe
+  coincidir con el hostname del endpoint.
 - No habilitar acceso público al bucket.
 - `S3_AUTO_CREATE_BUCKET=false`; el bucket se crea una sola vez desde la consola.
+- Si la configuración de S3 es inválida o el bucket no responde, la API solo omite la
+  descarga de FIT y agrega una advertencia; la sincronización de actividades, salud y
+  planes continúa.
 - Los objetos no se borran al hacer rollback de la base; limpiarlos aparte si se
   descarta la integración.
 

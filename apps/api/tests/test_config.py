@@ -38,3 +38,31 @@ def test_cors_origins_are_split() -> None:
         **valid_settings(cors_origins="http://a.test, http://b.test"),
     )
     assert settings.cors_origin_list == ["http://a.test", "http://b.test"]
+
+
+def test_s3_endpoint_without_scheme_gets_https() -> None:
+    settings = Settings(
+        _env_file=None,
+        **valid_settings(s3_endpoint="s3.eu-central-003.backblazeb2.com"),
+    )
+    assert settings.s3_endpoint == "https://s3.eu-central-003.backblazeb2.com"
+
+
+def test_s3_endpoint_preserves_scheme_and_trims() -> None:
+    settings = Settings(
+        _env_file=None,
+        **valid_settings(
+            s3_endpoint="  http://minio:9000/  ",
+            s3_public_endpoint="https://s3.example.com/",
+        ),
+    )
+    assert settings.s3_endpoint == "http://minio:9000"
+    assert settings.s3_public_endpoint == "https://s3.example.com"
+
+
+def test_empty_s3_endpoint_becomes_none() -> None:
+    settings = Settings(
+        _env_file=None,
+        **valid_settings(s3_endpoint="   "),
+    )
+    assert settings.s3_endpoint is None

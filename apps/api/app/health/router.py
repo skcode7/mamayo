@@ -24,7 +24,11 @@ async def sync_health(
     try:
         run = await service.sync_health(days=days)
     except SyncError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=str(exc),
+            headers={"X-Error-Code": exc.code},
+        ) from exc
     return SyncRead.from_run(run)
 
 

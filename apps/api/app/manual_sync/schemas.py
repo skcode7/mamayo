@@ -9,6 +9,7 @@ class ManualScopeRead(BaseModel):
     status: str
     run: SyncRead | None = None
     error: str | None = None
+    code: str | None = None
 
 
 class ManualSyncRead(BaseModel):

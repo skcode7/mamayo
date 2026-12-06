@@ -83,3 +83,18 @@ def test_disabled_storage_rejects_operations() -> None:
     assert storage.enabled is False
     with pytest.raises(S3NotConfigured):
         storage.put_bytes("key", b"data", "application/octet-stream")
+
+
+def test_invalid_client_configuration_disables_storage(monkeypatch) -> None:
+    def fail_client(*args, **kwargs):
+        raise ValueError("Invalid endpoint: s3.example.com")
+
+    monkeypatch.setattr("app.storage.s3.boto3.client", fail_client)
+
+    storage = S3Storage(settings_with_s3(s3_endpoint="s3.example.com"))
+
+    assert storage.enabled is False
+    assert "S3_ENDPOINT" in storage.unavailable_reason
+    assert "S3_REGION" in storage.unavailable_reason
+    with pytest.raises(S3NotConfigured, match="S3_ENDPOINT"):
+        storage.presigned_url("coros/fit/100/a.fit")

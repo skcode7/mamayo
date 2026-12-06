@@ -31,6 +31,22 @@ sincronizando solo actividades.
 El próximo workout del dashboard y del análisis excluye sesiones `Completed`. Si la
 sesión de hoy ya se hizo y el plan está sincronizado, se muestra la siguiente.
 
+### Errores y advertencias
+
+Los endpoints de sincronización usan estos códigos en la cabecera `X-Error-Code`:
+
+| Código | HTTP | Significado |
+|---|---|---|
+| `coros_not_connected` | 409 | Hay que volver a conectar COROS |
+| `coros_unavailable` | 502 | El MCP de COROS no respondió |
+| `sync_failed` | 500 | Fallo inesperado durante la sincronización |
+| `scope_failed` | — | Fallo inesperado de un ámbito en `/sync/manual` |
+
+`/sync/manual` devuelve el resultado de cada ámbito con su `code` y mensaje seguro.
+Un fallo de S3 o del FIT no es un error de sincronización: las actividades se guardan y
+el resumen incluye una advertencia. La UI debe mostrar esa advertencia como tal, no
+como un fallo de COROS.
+
 ## Edición
 
 Campos editables: `sport_name`, `location`, `started_at`, `ended_at`,

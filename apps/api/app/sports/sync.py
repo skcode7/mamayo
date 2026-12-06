@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import date, timedelta
 
 import httpx
@@ -22,14 +23,62 @@ from .repository import (
     SyncRunRepository,
 )
 
+logger = logging.getLogger(__name__)
+
 MAX_FIT_PER_SYNC = 50
 MAX_DETAIL_PER_SYNC = 10
 
+SCOPE_LABELS = {
+    "activities": "actividades",
+    "health": "salud",
+    "plans": "planes",
+}
+
+COROS_NOT_CONNECTED_MESSAGE = "COROS no está conectado. Vuelve a conectar la integración."
+MCP_UNAVAILABLE_MESSAGE = "No se pudo consultar COROS. Intenta de nuevo en unos minutos."
+
 
 class SyncError(RuntimeError):
-    def __init__(self, message: str, *, status_code: int) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: int,
+        code: str = "sync_failed",
+        run_message: str | None = None,
+    ) -> None:
         super().__init__(message)
         self.status_code = status_code
+        self.code = code
+        self.run_message = run_message or message
+
+
+def classify_sync_error(exc: Exception, *, scope: str) -> SyncError:
+    if isinstance(exc, CorosNotConnectedError):
+        return SyncError(
+            COROS_NOT_CONNECTED_MESSAGE,
+            status_code=409,
+            code="coros_not_connected",
+            run_message="COROS no está conectado.",
+        )
+    if isinstance(exc, McpError):
+        return SyncError(
+            MCP_UNAVAILABLE_MESSAGE,
+            status_code=502,
+            code="coros_unavailable",
+            run_message="Fallo del MCP de COROS.",
+        )
+    logger.exception(
+        "Fallo inesperado durante la sincronización de %s.",
+        SCOPE_LABELS.get(scope, scope),
+    )
+    label = SCOPE_LABELS.get(scope, scope)
+    return SyncError(
+        f"Fallo inesperado durante la sincronización de {label}. Intenta de nuevo.",
+        status_code=500,
+        code="sync_failed",
+        run_message=f"Fallo inesperado durante la sincronización de {label}.",
+    )
 
 
 class SyncService:
@@ -55,17 +104,10 @@ class SyncService:
             return await self._run_sync(run, days=days, include_fit=include_fit)
         except SyncError:
             raise
-        except CorosNotConnectedError as exc:
-            runs.fail(run, "COROS no está conectado.")
-            raise SyncError("COROS no está conectado.", status_code=409) from exc
-        except McpError as exc:
-            runs.fail(run, "Fallo del MCP de COROS.")
-            raise SyncError("Fallo del MCP de COROS.", status_code=502) from exc
         except Exception as exc:
-            runs.fail(run, "Fallo inesperado durante la sincronización.")
-            raise SyncError(
-                "Fallo inesperado durante la sincronización.", status_code=502
-            ) from exc
+            error = classify_sync_error(exc, scope="activities")
+            runs.fail(run, error.run_message)
+            raise error from exc
 
     async def _run_sync(
         self, run: SyncRun, *, days: int, include_fit: bool
@@ -101,7 +143,7 @@ class SyncService:
                 activities, warnings
             )
         elif not self.s3.enabled:
-            warnings.append("S3 no configurado; FIT omitido.")
+            warnings.append(self._s3_unavailable_warning())
         else:
             warnings.append("Descarga de FIT omitida por solicitud.")
 
@@ -119,11 +161,15 @@ class SyncService:
             warnings=warnings,
         )
 
+    def _s3_unavailable_warning(self) -> str:
+        reason = getattr(self.s3, "unavailable_reason", "") or "S3 no configurado."
+        return f"{reason} FIT omitido."
+
     async def _sync_fits(
         self, activities: list[Activity], warnings: list[str]
     ) -> tuple[int, int, int]:
         if not self.s3.enabled:
-            warnings.append("S3 no configurado; FIT omitido.")
+            warnings.append(self._s3_unavailable_warning())
             return 0, 0, 0
 
         try:
@@ -141,7 +187,11 @@ class SyncService:
             if existing is not None:
                 if await asyncio.to_thread(self.s3.exists, existing.s3_key):
                     current = metrics.get(activity.id)
-                    if current is not None and current.status == "parsed":
+                    if (
+                        current is not None
+                        and current.status == "parsed"
+                        and current.parser_version >= PARSER_VERSION
+                    ):
                         skipped += 1
                         continue
                     try:
@@ -233,6 +283,7 @@ class SyncService:
                 sets=parsed.sets,
                 splits=parsed.splits,
                 structure=parsed.structure,
+                series=parsed.series,
                 error=None,
             )
         except Exception as exc:
@@ -245,6 +296,7 @@ class SyncService:
                 sets=None,
                 splits=None,
                 structure=None,
+                series=None,
                 error=str(exc),
             )
             warnings.append(

@@ -10,6 +10,7 @@ from app.sports.base import ActivityRecord
 from app.sports.deps import get_s3_storage, get_sync_service
 from app.sports.repository import ActivityFileRepository, ActivityRepository, RawPayloadRepository
 from app.sports.sync import SyncError
+from app.storage.s3 import S3NotConfigured
 
 
 class FakeSyncService:
@@ -94,7 +95,11 @@ def test_sync_endpoint_validates_days(client) -> None:
 
 def test_sync_endpoint_maps_not_connected(app, client) -> None:
     app.dependency_overrides[get_sync_service] = lambda: FakeSyncService(
-        error=SyncError("COROS no está conectado.", status_code=409)
+        error=SyncError(
+            "COROS no está conectado. Vuelve a conectar la integración.",
+            status_code=409,
+            code="coros_not_connected",
+        )
     )
     try:
         response = client.post("/integrations/coros/sync")
@@ -102,6 +107,8 @@ def test_sync_endpoint_maps_not_connected(app, client) -> None:
         app.dependency_overrides.clear()
 
     assert response.status_code == 409
+    assert response.headers["X-Error-Code"] == "coros_not_connected"
+    assert "Vuelve a conectar" in response.json()["detail"]
 
 
 def test_list_activities(session, client) -> None:
@@ -153,3 +160,33 @@ def test_fit_url_missing_returns_404(session, client) -> None:
     activity = seed_activity(session)
     response = client.get(f"/activities/{activity.id}/fit")
     assert response.status_code == 404
+
+
+def test_fit_url_returns_503_when_s3_unavailable(app, session, client) -> None:
+    activity = seed_activity(session)
+    ActivityFileRepository(session).upsert(
+        activity_id=activity.id,
+        s3_key="coros/fit/100/a-1.fit",
+        size_bytes=3,
+        sha256="abc",
+        content_type="application/octet-stream",
+    )
+
+    class UnavailableS3:
+        enabled = False
+        unavailable_reason = (
+            "Configuración S3 inválida; revisa S3_ENDPOINT y S3_REGION."
+        )
+
+        def presigned_url(self, key: str, expires_in: int = 300) -> str:
+            raise S3NotConfigured(self.unavailable_reason)
+
+    app.dependency_overrides[get_s3_storage] = lambda: UnavailableS3()
+    try:
+        response = client.get(f"/activities/{activity.id}/fit")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 503
+    assert "S3_ENDPOINT" in response.json()["detail"]
+    assert "access_key" not in str(response.json())

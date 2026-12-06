@@ -4,6 +4,7 @@
     syncActivities,
     type SyncResult
   } from '$lib/api/client';
+  import { presentSyncError } from '$lib/sync';
 
   let {
     days = 7,
@@ -37,9 +38,9 @@
       onsynced?.(result);
     } catch (cause) {
       onerror?.(
-        cause instanceof ApiError
-          ? cause.message
-          : 'No se pudo sincronizar con COROS. Intenta de nuevo.'
+        presentSyncError(
+          cause instanceof ApiError ? cause.message : undefined
+        ).text
       );
     } finally {
       syncing = false;
