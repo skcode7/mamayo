@@ -31,7 +31,6 @@
       ready = true;
       return;
     }
-    ready = false;
     try {
       const status = await fetchAuthStatus();
       if (!status.authenticated) {

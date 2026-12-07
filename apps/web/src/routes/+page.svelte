@@ -13,34 +13,22 @@
     type ManualSyncResult,
     type Profile
   } from '$lib/api/client';
-  import ActivityRow from '$lib/components/ActivityRow.svelte';
-  import CompetitionRow from '$lib/components/CompetitionRow.svelte';
-  import EmptyNote from '$lib/components/EmptyNote.svelte';
+  import LastActivityCard from '$lib/components/LastActivityCard.svelte';
   import NextWorkoutCard from '$lib/components/NextWorkoutCard.svelte';
   import UserMenu from '$lib/components/UserMenu.svelte';
-  import Section from '$lib/components/Section.svelte';
   import StatCard from '$lib/components/StatCard.svelte';
   import WeeklyGoalCard from '$lib/components/WeeklyGoalCard.svelte';
   import { hasUnreadChangelog } from '$lib/changelog';
-  import {
-    HRV_LOW_MS,
-    SLEEP_LOW_MINUTES,
-    runningDistance
-  } from '$lib/dashboard';
+  import { SLEEP_LOW_MINUTES } from '$lib/dashboard';
   import { presentManualSync, presentSyncError } from '$lib/sync';
   import {
     formatDateTime,
-    formatDistance,
     formatDuration,
     formatHeartRate,
-    formatMetric,
-    formatPace,
-    formatRange
+    formatPace
   } from '$lib/format';
 
-  const PERIODS = [7, 28, 90] as const;
-
-  let days = $state(7);
+  const HOME_DAYS = 10;
   let summary = $state<DashboardSummary | null>(null);
   let loading = $state(true);
   let error = $state<string | null>(null);
@@ -66,21 +54,16 @@
       summary.activities.recent.length === 0 &&
       summary.health.latest === null &&
       summary.training.active_plan === null &&
-      summary.training.upcoming.length === 0 &&
-      summary.competitions.recent.length === 0
+      summary.training.upcoming.length === 0
   );
 
   let nextWorkout = $derived(summary?.training.upcoming[0] ?? null);
+  let lastActivity = $derived(summary?.activities.recent[0] ?? null);
   let sleepAverage = $derived(
     summary?.health.averages.sleep_total_minutes ?? null
   );
-  let hrvAverage = $derived(summary?.health.averages.hrv_avg_ms ?? null);
   let sleepLow = $derived(
     sleepAverage !== null && sleepAverage < SLEEP_LOW_MINUTES
-  );
-  let hrvLow = $derived(hrvAverage !== null && hrvAverage < HRV_LOW_MS);
-  let runningMeters = $derived(
-    summary ? runningDistance(summary.activities.by_sport) : 0
   );
 
   async function load() {
@@ -88,7 +71,7 @@
     loading = true;
     error = null;
     try {
-      const data = await fetchDashboardSummary(days);
+      const data = await fetchDashboardSummary(HOME_DAYS);
       if (current === requestId) {
         summary = data;
       }
@@ -117,9 +100,9 @@
     }
   }
 
-  function selectDays(option: number) {
-    days = option;
-    void load();
+  function openLastActivity() {
+    if (!lastActivity) return;
+    void goto(`/activities?analysis=${lastActivity.id}`);
   }
 
   function retry() {
@@ -245,7 +228,7 @@
 </script>
 
 <svelte:head>
-  <title>Mamayo · Dashboard</title>
+  <title>Mamayo · Inicio</title>
 </svelte:head>
 
 <div class="min-h-screen">
@@ -258,36 +241,11 @@
           Mamayo
         </p>
         <h1 class="text-2xl font-semibold tracking-tight text-stone-900">
-          Dashboard
+          Inicio
         </h1>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <div
-          role="group"
-          aria-label="Periodo del resumen"
-          class="flex rounded-xl border border-stone-200 bg-stone-50 p-1"
-        >
-          {#each PERIODS as option}
-            <button
-              type="button"
-              aria-pressed={days === option}
-              aria-label={days === option
-                ? `Recargar el periodo de ${option} días`
-                : `Ver el periodo de ${option} días`}
-              title={days === option
-                ? `Recargar el periodo de ${option} días`
-                : `Ver el periodo de ${option} días`}
-              onclick={() => selectDays(option)}
-              class="rounded-lg px-3 py-1.5 text-sm font-medium transition {days ===
-              option
-                ? 'bg-white text-stone-900 shadow-sm'
-                : 'text-stone-600 hover:text-stone-900'}"
-            >
-              {option} días
-            </button>
-          {/each}
-        </div>
         <UserMenu
           nickname={profile?.nickname}
           email={profile?.email}
@@ -373,114 +331,43 @@
         ></div>
       </div>
     {:else if summary}
-      <div
-        class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between"
-      >
-        <div>
-          <h2 class="text-lg font-semibold text-stone-900">Periodo</h2>
-          <p class="text-sm text-stone-500">
-            {formatRange(summary.period.from, summary.period.to)}
-          </p>
-        </div>
-        <p class="text-xs text-stone-400">
-          Actualizado {formatDateTime(summary.generated_at)}
-        </p>
-      </div>
-
       <WeeklyGoalCard goal={summary.weekly_goal} onEdit={openGoalEditor} />
 
       {#if empty}
         <div
           class="rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-600"
         >
-          Todavía no hay actividades, salud, planes ni competencias para mostrar.
-          Sincroniza COROS o carga datos para empezar.
+          Todavía no hay actividades, salud ni planes para mostrar. Sincroniza COROS
+          o carga datos para empezar.
         </div>
       {/if}
 
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Actividades"
-          value={String(summary.activities.count)}
-          hint="En el periodo"
-        />
-        <StatCard
-          label="Distancia"
-          value={formatDistance(summary.activities.distance_meters)}
-          hint="En el periodo"
-        />
-        <StatCard
-          label="Duración"
-          value={formatDuration(summary.activities.duration_seconds)}
-          hint="Tiempo total"
-        />
+      <div class="grid gap-4 sm:grid-cols-2">
         <StatCard
           label="Ritmo promedio"
           value={formatPace(summary.activities.avg_pace_seconds_per_km)}
-          hint="FC media {formatHeartRate(summary.activities.avg_hr)}"
+          hint="Últimos 10 días · FC media {formatHeartRate(summary.activities.avg_hr)}"
         />
-      </div>
-
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <NextWorkoutCard workout={nextWorkout} />
         <StatCard
           label="Sueño promedio"
           value={formatDuration(
             sleepAverage === null ? null : sleepAverage * 60
           )}
-          hint="Promedio del periodo"
+          hint="Promedio de los últimos 10 días"
           tone={sleepLow ? 'danger' : 'default'}
           badge={sleepLow ? 'Bajo' : ''}
         />
-        <StatCard
-          label="VFC/HRV promedio"
-          value={formatMetric(hrvAverage, 'ms')}
-          hint="Promedio del periodo"
-          tone={hrvLow ? 'danger' : 'default'}
-          badge={hrvLow ? 'Bajo' : ''}
-        />
-        <StatCard
-          label="Running"
-          value={formatDistance(runningMeters)}
-          hint="Distancia del periodo"
-        />
-      </div>
-
-      <div class="grid gap-6 lg:grid-cols-2">
-        <Section
-          title="Actividades recientes"
-          actionLabel="Ver todas"
-          actionHref="/activities"
-        >
-          {#if summary.activities.recent.length}
-            <ul>
-              {#each summary.activities.recent.slice(0, 3) as activity (activity.id)}
-                <ActivityRow {activity} />
-              {/each}
-            </ul>
-          {:else}
-            <EmptyNote text="Todavía no hay actividades registradas." />
-          {/if}
-        </Section>
-
-        <Section
-          title="Competencias recientes"
-          actionLabel="Ver todas"
-          actionHref="/competitions"
-        >
-          {#if summary.competitions.recent.length}
-            <ul>
-              {#each summary.competitions.recent as competition (competition.id)}
-                <CompetitionRow {competition} />
-              {/each}
-            </ul>
-          {:else}
-            <EmptyNote text="Todavía no hay competencias registradas." />
-          {/if}
-        </Section>
+        <NextWorkoutCard workout={nextWorkout} />
+        <LastActivityCard activity={lastActivity} onOpen={openLastActivity} />
       </div>
     {/if}
   </main>
+
+  {#if summary}
+    <p class="mx-auto max-w-6xl px-4 pb-4 text-right text-xs text-stone-400">
+      Actualizado {formatDateTime(summary.generated_at)}
+    </p>
+  {/if}
 
   <footer class="border-t border-stone-200 py-6 text-center text-xs text-stone-400">
     Mamayo · datos de tu cuenta ·

@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from sqlalchemy.orm import Session
 
 from ..time import utcnow
-from ..goals.service import WeeklyGoalService
+from ..goals.service import WeeklyGoalService, local_today
 from .repository import DashboardRepository
 from .schemas import (
     ActivitySummary,
@@ -32,7 +32,7 @@ class DashboardService:
     def summary(
         self, *, days: int = 28, today: date | None = None
     ) -> DashboardSummary:
-        end = today or utcnow().date()
+        end = today or local_today(self.session)
         start = end - timedelta(days=days - 1)
 
         activities = self.repository.activity_aggregates(start, end)

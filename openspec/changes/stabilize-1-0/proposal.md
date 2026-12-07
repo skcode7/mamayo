@@ -23,14 +23,24 @@ estable para probar varios días.
   muestren “Próximamente”.
 - Actualizar la documentación y las specs de dashboard/PWA.
 
-### P1 — pulido acordado, pendiente de detalle
+### P1 — pulido acordado
 
-- Navegación y consistencia visual.
-- Estados vacíos, de carga y de error; revisión 360 px y escritorio.
-- Precisión de la documentación (incluida la diferencia entre offline planeado e
-  implementado).
-- El usuario aportará las notas concretas antes de implementar P1; en ese momento se
-  agregan requisitos y tareas verificables a este mismo change.
+- Renombrar la pantalla inicial a **Inicio**.
+- Quitar los selectores 7/28/90, el texto “Periodo” y el rango de fechas.
+- Usar 10 días para ritmo promedio y sueño promedio.
+- Quitar las tarjetas de actividades, distancia, duración, HRV y running.
+- Agregar la tarjeta **Última Actividad** con acceso al modal de análisis.
+- Quitar las secciones de actividades y competencias recientes; mover Competencias al
+  menú de usuario.
+- Mover “Actualizado…” encima del footer y quitar la negrita de Novedades.
+- Corregir la semana del objetivo semanal para que use la fecha local del perfil.
+- En Ajustes de IA: modal centrado, un solo **Agregar modelo** fuera del listado y
+  razonamiento `high`.
+- Paginar Novedades.
+- En el modal de análisis: acciones en una fila al final, sin “Último análisis”, hora
+  local en el detalle por minuto y retroalimentación general al perder el foco.
+- Dejar para un plan posterior la consulta al catálogo de modelos de OpenRouter para
+  recomendar modelos por ámbito y costo.
 
 ### Fuera de 1.0
 
@@ -46,13 +56,20 @@ estable para probar varios días.
 
 ### Modified Capabilities
 
-- `web-dashboard`: se eliminan las acciones flotantes futuras y se agrega la
-  actualización explícita de la PWA.
+- `web-dashboard`: Inicio compacto, sin selectores ni secciones recientes.
+- `goals` y `dashboard`: semana y periodo con la fecha local del perfil.
+- `web-ai-settings`: creación única, razonamiento alto y modal centrado.
+- `web-changelog`: paginación de novedades.
+- `web-activities`: controles del modal de análisis.
+- `web-profile`: Competencias en el menú y Novedades sin negrita.
 
 ## Impact
 
 - `apps/web/src/routes/+layout.svelte`, `apps/web/vite.config.ts` y el registro del
   service worker.
-- `apps/web/src/routes/+page.svelte`, `apps/web/src/lib/components/FloatingActions.svelte`.
-- `docs/web.md` y `openspec/specs/web-dashboard/spec.md`.
-- Sin cambios de base de datos ni de API. Sin dependencias nuevas.
+- `apps/web/src/routes/+page.svelte`, `+page.svelte` de actividades, ajustes de IA y
+  novedades; componentes de dashboard y menú.
+- `apps/api/app/goals/` y `apps/api/app/dashboard/` para la fecha local.
+- `docs/web.md`, `docs/ai.md`, `docs/session-detail.md` y specs relacionadas.
+- Sin migraciones de base de datos ni dependencias nuevas. El catálogo de OpenRouter
+  queda para un plan posterior.

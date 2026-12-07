@@ -168,9 +168,11 @@ guardándose en UTC.
 
 ## Menú de usuario
 
-El dashboard muestra un ícono junto al selector 7/28/90. El menú incluye:
+Inicio muestra un ícono de usuario. El menú incluye:
 
 - Nickname/email y acceso a `/profile`.
+- **Novedades**: abre `/novedades`; el texto usa el mismo peso que los demás ítems.
+- **Competencias**: abre `/competitions`.
 - **Sincronizar**: ejecuta la sincronización manual completa.
 - **Ajustes de IA**: abre `/settings/ai` para administrar los modelos. Ver
   [`docs/ai.md`](ai.md).

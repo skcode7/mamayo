@@ -49,14 +49,14 @@ semanas se devuelven igualmente.
 ## Semanas
 
 - La semana empieza el lunes y termina el domingo.
-- Los límites se calculan en UTC, igual que `Activity.started_at`.
+- Los límites se calculan con la fecha local del perfil, no con la fecha UTC.
 - Solo se suman actividades de running: códigos 100–105.
 - La semana anterior es la semana inmediatamente previa.
 - Cambiar el objetivo en la misma semana actualiza la fila vigente; en una semana
   nueva se conserva el historial.
 
-La zona horaria local queda pendiente hasta que exista perfil. Un entrenamiento muy
-cerca de la medianoche puede quedar en la semana UTC adyacente.
+Un domingo a las 20:07 en Ecuador sigue en la semana que termina ese domingo, aunque en
+UTC ya sea lunes.
 
 ## Uso en el dashboard
 

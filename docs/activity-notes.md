@@ -64,7 +64,8 @@ La clave debe existir en `GET /activities/{id}/session-detail`; si no, responde 
 El texto tiene un máximo de 2000 caracteres, el texto vacío borra la entrada y responde
 `204`. Las notas de fases y laps se guardan en la misma tabla por actividad y clave, sin
 mezclarse con `categoría:subtipo`. Si el workout planificado cambia, las claves
-`phase:<n>` se remapean por posición.
+`phase:<n>` se remapean por posición. La retroalimentación general de la sesión se guarda
+al perder el foco, igual que las notas por segmento.
 
 ## UI
 

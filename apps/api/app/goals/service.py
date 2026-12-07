@@ -4,7 +4,8 @@ from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
-from ..time import utcnow
+from ..profile.repository import UserProfileRepository
+from ..time import DEFAULT_TIMEZONE, local_date, utcnow
 from .repository import WeeklyGoalRepository
 from .schemas import WeekProgress, WeeklyGoalRead
 
@@ -13,13 +14,19 @@ def week_start(day: date) -> date:
     return day - timedelta(days=day.weekday())
 
 
+def local_today(session: Session) -> date:
+    profile = UserProfileRepository(session).get()
+    timezone = profile.timezone if profile else DEFAULT_TIMEZONE
+    return local_date(timezone, utcnow())
+
+
 class WeeklyGoalService:
     def __init__(self, session: Session) -> None:
         self.session = session
         self.repository = WeeklyGoalRepository(session)
 
     def progress(self, today: date | None = None) -> WeeklyGoalRead:
-        current_start = week_start(today or utcnow().date())
+        current_start = week_start(today or local_today(self.session))
         previous_start = current_start - timedelta(days=7)
         active = self.repository.get_active(current_start)
         current_distance = self.repository.running_distance(
@@ -49,6 +56,6 @@ class WeeklyGoalService:
         self, target_distance_meters: int, today: date | None = None
     ) -> WeeklyGoalRead:
         self.repository.upsert(
-            week_start(today or utcnow().date()), target_distance_meters
+            week_start(today or local_today(self.session)), target_distance_meters
         )
         return self.progress(today)

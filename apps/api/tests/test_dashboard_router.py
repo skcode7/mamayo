@@ -10,7 +10,7 @@ from app.models import (
     ScheduledWorkout,
     TrainingPlan,
 )
-from app.time import utcnow
+from app.time import DEFAULT_TIMEZONE, local_date
 
 
 def test_summary_defaults_and_empty_database(client) -> None:
@@ -44,7 +44,7 @@ def test_summary_route_is_in_openapi(client) -> None:
 
 
 def test_summary_with_data_hides_sensitive_fields(session, client) -> None:
-    today = utcnow().date()
+    today = local_date(DEFAULT_TIMEZONE)
     session.add_all(
         [
             Activity(

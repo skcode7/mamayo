@@ -232,10 +232,15 @@ configuración en lugar de usar otro tipo de uso.
 uso:
 
 - Lista cada tipo con su default; un tipo con modelos y sin default muestra un aviso.
+- Un solo **Agregar modelo** en la cabecera; el formulario permite elegir el tipo de uso.
 - Crear y editar: proveedor, modelo y tipo de uso al crear (en edición se bloquean),
-  nombre, URL base, temperatura (0–2), tokens máximos, razonamiento (`low` o `medium`) e
-  instrucción adicional.
+  nombre, URL base, temperatura (0–2), tokens máximos, razonamiento (`low`, `medium` o
+  `high`) e instrucción adicional.
 - Habilitar o deshabilitar, marcar como default y eliminar. Eliminar pide confirmación.
+- El modal queda centrado en escritorio y móvil.
 
 La página no permite ingresar claves ni proveedores nuevos. Al editar, los `settings`
 conservan las claves que la pantalla no muestra.
+
+Para un plan posterior queda consultar el catálogo de modelos de OpenRouter y recomendar
+modelos por ámbito (razonador, rápido, estructurado, eficiente) con costo y antigüedad.

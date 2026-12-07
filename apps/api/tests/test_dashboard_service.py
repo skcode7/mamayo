@@ -9,6 +9,7 @@ from app.models import (
     HealthDaily,
     ScheduledWorkout,
     TrainingPlan,
+    UserProfile,
 )
 
 
@@ -40,6 +41,24 @@ def test_empty_summary_is_deterministic(session) -> None:
     assert summary.training.upcoming == []
     assert summary.competitions.recent == []
     assert summary.generated_at is not None
+
+
+def test_summary_uses_profile_local_date_after_midnight_utc(
+    session, monkeypatch
+) -> None:
+    session.add(UserProfile(nickname="karlos", timezone="America/Guayaquil"))
+    session.commit()
+    monkeypatch.setattr(
+        "app.goals.service.utcnow",
+        lambda: datetime(2026, 12, 7, 1, 7, tzinfo=UTC),
+    )
+
+    summary = DashboardService(session).summary(days=10)
+
+    assert summary.period.to_date == date(2026, 12, 6)
+    assert summary.period.from_date == date(2026, 11, 27)
+    assert summary.weekly_goal.current_week.from_date == date(2026, 11, 30)
+    assert summary.weekly_goal.current_week.to_date == date(2026, 12, 6)
 
 
 def test_summary_aggregates_period_and_recent_data(session) -> None:

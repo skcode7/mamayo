@@ -7,6 +7,7 @@
     deleteActivity,
     deleteNote,
     fetchActivities,
+    fetchActivity,
     fetchLatestAnalysis,
     fetchNotes,
     fetchSessionDetail,
@@ -477,12 +478,20 @@
   }
 
   function bucketTime(value: string): string {
-    return value.length >= 16 ? value.slice(11, 16) : value;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      return value.length >= 16 ? value.slice(11, 16) : value;
+    }
+    return date.toLocaleTimeString('es-EC', {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
   }
 
   async function saveSessionFeedback() {
     if (!analysisActivity || savingFeedback) return;
     const content = sessionFeedback.trim();
+    if (content === (feedbackNote?.content ?? '').trim()) return;
     savingFeedback = true;
     feedbackError = null;
     feedbackNotice = null;
@@ -671,8 +680,28 @@
     }
   }
 
+  async function openAnalysisFromQuery() {
+    if (typeof window === 'undefined') return;
+    const raw = new URLSearchParams(window.location.search).get('analysis');
+    const id = Number(raw);
+    if (!raw || !Number.isFinite(id) || id <= 0) return;
+    let activity = items.find((row) => row.id === id) ?? null;
+    if (!activity) {
+      try {
+        activity = await fetchActivity(id);
+      } catch {
+        return;
+      }
+    }
+    window.history.replaceState({}, '', '/activities');
+    await openAnalysis(activity);
+  }
+
   onMount(() => {
-    void loadPage(true);
+    void (async () => {
+      await loadPage(true);
+      await openAnalysisFromQuery();
+    })();
   });
 
   $effect(() => {
@@ -1299,10 +1328,7 @@
       {formatDateTime(analysisActivity?.started_at ?? null)}
     </p>
 
-    <section class="mt-5" aria-labelledby="analysis-result-title">
-      <h3 id="analysis-result-title" class="text-sm font-semibold text-stone-900">
-        Último análisis
-      </h3>
+    <section class="mt-5">
       {#if analysisLoading}
         <p class="mt-2 text-sm text-stone-500">Cargando último análisis…</p>
       {:else if analysis}
@@ -1326,20 +1352,6 @@
       {#if analysisError}
         <p role="alert" class="mt-2 text-sm text-red-700">{analysisError}</p>
       {/if}
-      <div class="mt-3 flex justify-end">
-        <button
-          type="button"
-          onclick={() => void runAnalysis()}
-          disabled={analysisRunning || analysisLoading}
-          class="rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {analysisRunning
-            ? 'Analizando…'
-            : analysis
-              ? 'Regenerar análisis'
-              : 'Generar análisis'}
-        </button>
-      </div>
     </section>
 
     <section class="mt-6" aria-labelledby="session-detail-title">
@@ -1627,6 +1639,7 @@
       </p>
       <textarea
         bind:value={sessionFeedback}
+        onblur={() => void saveSessionFeedback()}
         rows="3"
         aria-label="Retroalimentación de la sesión"
         placeholder="Ej.: las últimas costaron; el calor pesó."
@@ -1638,26 +1651,30 @@
       {#if feedbackNotice}
         <p role="status" class="mt-2 text-sm text-emerald-700">{feedbackNotice}</p>
       {/if}
-      <div class="mt-3 flex justify-end">
-        <button
-          type="button"
-          onclick={() => void saveSessionFeedback()}
-          disabled={savingFeedback}
-          class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50 disabled:opacity-50"
-        >
-          {savingFeedback ? 'Guardando…' : 'Guardar retroalimentación'}
-        </button>
-      </div>
     </section>
 
-    <div class="mt-6 flex justify-end">
-      <button
-        type="button"
-        onclick={closeAnalysis}
-        class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
-      >
-        Cerrar
-      </button>
+    <div class="sticky bottom-0 -mx-5 -mb-5 mt-6 border-t border-stone-100 bg-white px-5 py-4">
+      <div class="flex justify-end gap-2">
+        <button
+          type="button"
+          onclick={closeAnalysis}
+          class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
+        >
+          Cerrar
+        </button>
+        <button
+          type="button"
+          onclick={() => void runAnalysis()}
+          disabled={analysisRunning || analysisLoading}
+          class="rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {analysisRunning
+            ? 'Analizando…'
+            : analysis
+              ? 'Regenerar análisis'
+              : 'Generar análisis'}
+        </button>
+      </div>
     </div>
   </div>
 </dialog>

@@ -11,7 +11,8 @@ GET /dashboard/summary?days=28
 ```
 
 - `days`: entero entre `1` y `90`. Valor predeterminado `28`.
-- El periodo incluye el día actual y los `days - 1` días anteriores, en UTC.
+- El periodo incluye el día actual y los `days - 1` días anteriores, en la fecha local
+  del perfil.
 - Una base sin datos responde `200` con ceros, listas vacías y `null`.
 
 ```bash
@@ -139,7 +140,8 @@ curl "http://localhost:8000/dashboard/summary?days=28"
 - **Competencias recientes:** las 3 últimas por fecha, aunque estén fuera del
   periodo.
 - **Objetivo semanal:** objetivo vigente, distancia de running de la semana actual y
-  de la anterior, con semanas lunes–domingo en UTC. Ver `docs/goals.md`.
+  de la anterior, con semanas lunes–domingo en la fecha local del perfil. Ver
+  `docs/goals.md`.
 
 ## Límites
 
@@ -148,8 +150,7 @@ curl "http://localhost:8000/dashboard/summary?days=28"
 - Los promedios de salud son descriptivos, no médicos ni un diagnóstico.
 - No expone payloads crudos, claves S3, URLs firmadas ni contenido FIT.
 - No hay caché: cada consulta agrega en PostgreSQL.
-- El objetivo semanal se calcula en UTC; la zona horaria local queda para cuando
-  exista perfil.
+- El periodo y el objetivo semanal usan la fecha local del perfil.
 
 ## Consultas internas
 

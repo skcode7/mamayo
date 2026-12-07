@@ -10,6 +10,21 @@
   } from '$lib/changelog';
   import { formatDate } from '$lib/format';
 
+  const PAGE_SIZE = 5;
+
+  let page = $state(0);
+  let pageCount = $derived(
+    Math.max(1, Math.ceil(changelogVersions.length / PAGE_SIZE))
+  );
+  let visibleVersions = $derived(
+    changelogVersions.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+  );
+
+  function goToPage(next: number) {
+    page = Math.max(0, Math.min(pageCount - 1, next));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   onMount(() => {
     markChangelogAsSeen();
   });
@@ -52,7 +67,7 @@
     </p>
   {:else}
     <div class="mt-6 space-y-4">
-      {#each changelogVersions as entry (entry.version)}
+      {#each visibleVersions as entry (entry.version)}
         <article class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <h2 class="text-lg font-semibold tracking-tight text-stone-900">
@@ -114,5 +129,32 @@
         </article>
       {/each}
     </div>
+
+    {#if pageCount > 1}
+      <nav
+        aria-label="Paginación de novedades"
+        class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-3 shadow-sm"
+      >
+        <button
+          type="button"
+          onclick={() => goToPage(page - 1)}
+          disabled={page === 0}
+          class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50 disabled:opacity-40"
+        >
+          ← Anterior
+        </button>
+        <p class="text-xs text-stone-500">
+          Página {page + 1} de {pageCount}
+        </p>
+        <button
+          type="button"
+          onclick={() => goToPage(page + 1)}
+          disabled={page >= pageCount - 1}
+          class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50 disabled:opacity-40"
+        >
+          Siguiente →
+        </button>
+      </nav>
+    {/if}
   {/if}
 </div>

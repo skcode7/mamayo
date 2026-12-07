@@ -88,7 +88,7 @@
         onclick={close}
         class="flex w-full items-center gap-2 border-b border-stone-100 px-4 py-3 text-left text-sm text-stone-700 transition hover:bg-stone-50"
       >
-        <span class="font-semibold text-stone-900">Novedades</span>
+        <span>Novedades</span>
         {#if hasUnreadChangelog}
           <span
             aria-hidden="true"
@@ -96,6 +96,14 @@
           ></span>
           <span class="sr-only">Hay novedades sin leer</span>
         {/if}
+      </a>
+      <a
+        href="/competitions"
+        role="menuitem"
+        onclick={close}
+        class="flex w-full items-center gap-2 border-b border-stone-100 px-4 py-3 text-left text-sm text-stone-700 transition hover:bg-stone-50"
+      >
+        Competencias
       </a>
       <button
         type="button"

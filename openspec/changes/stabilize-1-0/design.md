@@ -67,11 +67,48 @@ volverán cuando exista una función real; hasta entonces no deben competir con 
 usuario ni con los accesos del dashboard. Se actualiza `docs/web.md` y el requisito
 correspondiente.
 
-### 4. P1 se detalla después
+### 4. Inicio compacto con periodo fijo de 10 días
 
-El proposal deja P1 como fase abierta. Cuando el usuario comparta sus notas, se
-actualizan proposal/specs/tasks con requisitos verificables. No se implementa nada de P1
-antes de ese detalle.
+Se elimina el selector 7/28/90 y la pantalla se llama **Inicio**. El resumen se pide con
+`days=10`; de ahí salen el ritmo promedio y el sueño promedio. El objetivo semanal y el
+próximo workout ya usan su propia lógica. Se quitan las tarjetas de actividades,
+distancia, duración, HRV y running, y las secciones de actividades/competencias
+recientes. El texto “Actualizado…” queda justo antes del footer.
+
+### 5. Última actividad reutiliza el modal por ruta
+
+La tarjeta **Última Actividad** navega a `/activities?analysis=<id>` y el listado abre
+su modal de análisis existente. Es reutilización real sin mover ahora cientos de líneas
+a un componente compartido. Si más adelante se quiere el modal sobre Inicio, se extrae
+el componente; para 1.0 prima el cambio pequeño. **Ver todas** navega a `/activities`.
+
+### 6. Semana local del perfil
+
+`WeeklyGoalService` y `DashboardService` usan la fecha local del perfil
+(`local_date(profile.timezone, utcnow())`) en vez de `utcnow().date()`. Así un domingo a
+las 20:07 en Ecuador sigue en la semana que termina ese domingo, aunque en UTC ya sea
+lunes.
+
+### 7. Ajustes de IA más simples
+
+Se deja una sola acción **Agregar modelo** en la cabecera; se quitan los botones por
+grupo. El formulario conserva el selector de tipo de uso. Se agrega `high` al
+razonamiento. El `<dialog>` se centra explícitamente con `m-auto` y dimensiones
+acotadas. La consulta al catálogo de OpenRouter para recomendar modelos queda para un
+plan posterior.
+
+### 8. Novedades paginadas
+
+La vista de Novedades muestra cinco versiones por página con **Anterior/Siguiente** y
+un contador de página. Es paginación en cliente porque el JSON ya está en el bundle.
+
+### 9. Controles del análisis
+
+En el modal de análisis, **Cerrar** y **Generar/Regenerar análisis** pasan a una fila
+fija al final. Se elimina el encabezado “Último análisis”. El detalle por minuto se
+formatea con `Date`/`toLocaleTimeString` para usar la zona horaria del navegador. La
+retroalimentación general se guarda en `onblur`, con el mismo patrón que las notas por
+segmento; se quita su botón de guardado.
 
 ## Risks / Trade-offs
 
@@ -84,17 +121,26 @@ antes de ese detalle.
   si es posible, con la PWA instalada en Android; se documenta el procedimiento.
 - **Banner sobre contenido** → se usa una franja inferior con padding y se prueba en
   360 px/escritorio; no bloquea el scroll.
-- **P1 puede cambiar el alcance** → se mantiene el change activo y se actualiza antes de
-  implementar, sin tocar P0.
+- **Reutilizar el modal por ruta** → el usuario ve la lista de actividades detrás; se
+  documenta y se puede extraer el componente si la fricción aparece en las pruebas.
+- **Zona horaria del navegador** → el detalle por minuto usa la hora del dispositivo, que
+  coincide con la del perfil en el caso normal; si se viaja, el usuario ve su hora local.
+- **Paginación de novedades** → el JSON ya está en el bundle; no hay llamadas ni estado
+  de servidor que sincronizar.
+- **Catálogo de OpenRouter** → queda fuera de P1 para no mezclar una integración externa
+  con la estabilización.
 
 ## Migration Plan
 
-1. Implementar el aviso y quitar los CTA flotantes.
-2. Verificar `pnpm check`, `pnpm build` y el dashboard en 360 px/escritorio.
-3. Probar dos builds para confirmar que el aviso aparece y actualiza.
-4. Desplegar solo la PWA; no hay migración de base ni cambios de API.
-5. Usar la app unos días; luego detallar P1 con las notas del usuario.
+1. P0: aviso de actualización y retiro de los CTA flotantes.
+2. P1: Inicio compacto, fecha local, ajustes de IA, paginación de Novedades y controles
+   del análisis.
+3. Verificar `uv run pytest`, `pnpm check`, `pnpm build` y las pantallas en 360
+   px/escritorio.
+4. Desplegar API y PWA juntas para que la fecha local y la UI viajen en el mismo release.
+5. Usar la app unos días y recoger fricción antes de cerrar 1.0.
 
 ## Open Questions
 
-Ninguna para P0. P1 queda pendiente de las notas del usuario, por decisión explícita.
+Ninguna para P1. El catálogo de OpenRouter para recomendar modelos queda como plan
+posterior, fuera de este change.

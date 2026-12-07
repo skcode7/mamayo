@@ -20,7 +20,8 @@
   const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
   const REASONING_OPTIONS = [
     { value: 'low', label: 'Bajo' },
-    { value: 'medium', label: 'Medio' }
+    { value: 'medium', label: 'Medio' },
+    { value: 'high', label: 'Alto' }
   ];
 
   type Form = {
@@ -309,12 +310,21 @@
         muestra aquí.
       </p>
     </div>
-    <a
-      href="/"
-      class="shrink-0 text-sm font-medium text-orange-700 hover:text-orange-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
-    >
-      ← Volver al dashboard
-    </a>
+    <div class="flex shrink-0 flex-wrap items-center gap-2">
+      <button
+        type="button"
+        onclick={() => openCreate('activity_analysis')}
+        class="min-h-10 rounded-xl bg-stone-900 px-3 py-2 text-xs font-medium text-white transition hover:bg-stone-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600 sm:text-sm"
+      >
+        Agregar modelo
+      </button>
+      <a
+        href="/"
+        class="text-sm font-medium text-orange-700 hover:text-orange-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
+      >
+        ← Volver al dashboard
+      </a>
+    </div>
   </div>
 
   {#if error}
@@ -369,14 +379,6 @@
                 </p>
               {/if}
             </div>
-            <button
-              type="button"
-              onclick={() => openCreate(group.id)}
-              aria-label={`Agregar modelo de ${group.label}`}
-              class="min-h-10 shrink-0 rounded-xl bg-stone-900 px-3 py-2 text-xs font-medium text-white transition hover:bg-stone-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600 sm:text-sm"
-            >
-              Agregar modelo
-            </button>
           </div>
 
           {#if group.rows.length === 0}
@@ -514,7 +516,7 @@
 <dialog
   bind:this={dialog}
   aria-labelledby="ai-dialog-title"
-  class="max-h-[90vh] w-[min(92vw,36rem)] overflow-y-auto rounded-2xl border border-stone-200 bg-white p-0 text-stone-900 shadow-xl backdrop:bg-stone-900/40"
+  class="m-auto max-h-[90vh] w-[min(92vw,36rem)] overflow-y-auto rounded-2xl border border-stone-200 bg-white p-0 text-stone-900 shadow-xl backdrop:bg-stone-900/40"
 >
   <form
     class="p-5"

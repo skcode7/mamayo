@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, time
 
 from app.goals.service import WeeklyGoalService
-from app.models import Activity, WeeklyRunningGoal
+from app.models import Activity, UserProfile, WeeklyRunningGoal
 
 
 def add_activity(
@@ -24,6 +24,24 @@ def add_activity(
         )
     )
     session.commit()
+
+
+def test_progress_uses_profile_local_date_after_midnight_utc(
+    session, monkeypatch
+) -> None:
+    session.add(UserProfile(nickname="karlos", timezone="America/Guayaquil"))
+    session.commit()
+    monkeypatch.setattr(
+        "app.goals.service.utcnow",
+        lambda: datetime(2026, 12, 7, 1, 7, tzinfo=UTC),
+    )
+
+    goal = WeeklyGoalService(session).progress()
+
+    assert goal.current_week.from_date == date(2026, 11, 30)
+    assert goal.current_week.to_date == date(2026, 12, 6)
+    assert goal.previous_week.from_date == date(2026, 11, 23)
+    assert goal.previous_week.to_date == date(2026, 11, 29)
 
 
 def test_progress_without_goal_computes_both_weeks(session) -> None:

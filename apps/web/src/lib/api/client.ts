@@ -370,6 +370,23 @@ export async function fetchActivities(
   return data;
 }
 
+export async function fetchActivity(activityId: number): Promise<Activity> {
+  const { data, error, response } = await client.GET(
+    '/activities/{activity_id}',
+    { params: { path: { activity_id: activityId } } }
+  );
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo cargar la actividad.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
 export async function updateActivity(
   activityId: number,
   body: ActivityUpdate

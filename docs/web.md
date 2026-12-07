@@ -72,43 +72,40 @@ La PWA usa `/login` para autenticarse con un OTP enviado por NoPass.me:
 
 Ver [`docs/auth.md`](auth.md) y [`docs/profile.md`](profile.md).
 
-## Dashboard
+## Inicio
 
-- Periodo predeterminado: 7 días.
-- Selector: 7, 28 o 90 días.
-- Primer grupo: actividades, distancia, duración y ritmo promedio.
-- Segundo grupo: próximo workout, sueño promedio, VFC/HRV promedio y distancia de
-  running del periodo.
-- Si el MCP devuelve solo un código para el próximo workout, la tarjeta muestra el
-  deporte (`Strength`) como fallback; no inventa una descripción.
-- El sueño menor a 7 h y la VFC/HRV menor a 50 ms se muestran en rojo con la
-  etiqueta “Bajo”.
-- Listas: actividades recientes (3) y competencias recientes (3).
+- Título **Inicio**; sin selector 7/28/90 ni texto “Periodo” con fechas.
+- El resumen se pide con 10 días. Ritmo promedio y sueño promedio usan ese periodo.
+- Tarjetas: objetivo semanal, ritmo promedio, sueño promedio, próximo workout y última
+  actividad.
+- La tarjeta **Última Actividad** abre el mismo modal de análisis del listado mediante
+  `/activities?analysis=<id>`; **Ver todas** va a `/activities`.
+- No hay tarjetas de actividades, distancia, duración, HRV ni running, ni secciones de
+  actividades o competencias recientes.
+- Competencias está en el menú de usuario.
 - Estados: carga, error con reintento, base vacía y sin conexión.
 - Los valores nulos se muestran con `—`, no como cero.
-- Pulsar el periodo activo vuelve a consultar el resumen local; no sincroniza con
-  COROS.
 - **Sincronizar**, dentro del menú de usuario, ejecuta `POST /sync/manual?days=5`,
   actualiza actividades, salud y planes y recarga el resumen. Muestra el resultado por
   ámbito, incluido el que falló y su mensaje seguro. Si solo se omite el FIT por S3,
   muestra una advertencia y no un error de COROS. La primera sincronización del
   onboarding usa los días elegidos, 20 por defecto.
-- El menú también abre COROS y cierra sesión. El selector de periodo queda en el
-  encabezado.
+- El menú abre Perfil, Novedades, Competencias, Ajustes de IA, COROS y cierra sesión.
 - El próximo workout excluye sesiones `Completed`; si la de hoy ya se hizo, muestra la
   siguiente pendiente.
+- El texto “Actualizado…” aparece justo encima del footer.
 
-Los atajos abren COROS en una pestaña nueva:
+Los atajos abren COROS o los listados internos:
 
 | Acción | Destino |
 |---|---|
 | Abrir COROS | `https://t.coros.com/admin/views/dash-board` |
 | Ver todos (próximo workout) | `https://t.coros.com/admin/views/schedule` |
-| Ver todas (actividades) | `/activities` |
-| Ver todas (competencias) | `/competitions` |
+| Ver todas (última actividad) | `/activities` |
+| Competencias | `/competitions` |
 
 Los datos se piden en cada consulta. No se cachean respuestas de la API porque son
-datos personales y el dashboard prioriza frescura.
+datos personales y la pantalla prioriza frescura.
 
 ## Objetivo semanal
 
@@ -121,7 +118,7 @@ Sobre las tarjetas, el home muestra el objetivo semanal de running:
 
 Al guardar, la web convierte kilómetros a metros y hace `PUT
 /goals/weekly-running`; actualiza el widget sin recargar la página. Un valor menor o
-igual a cero se rechaza antes de enviar. Las semanas van de lunes a domingo en UTC.
+igual a cero se rechaza antes de enviar. Las semanas van de lunes a domingo en la zona horaria del perfil.
 En móvil, el botón de definir/editar es un icono de Flaticon UIcons, con atribución
 en el footer. Ver [`docs/goals.md`](goals.md).
 
@@ -187,7 +184,9 @@ deporte:
   distancia ni ritmo si el FIT no los trae.
 
 En móvil se usan tarjetas de dos columnas; en escritorio, tablas. Los errores de carga
-se muestran con **Reintentar** sin cerrar el diálogo. Ver
+se muestran con **Reintentar** sin cerrar el diálogo. El detalle por minuto se muestra en
+la hora local del navegador. **Cerrar** y **Generar/Regenerar análisis** están en una
+fila al final; la retroalimentación general se guarda al salir del campo. Ver
 [`docs/session-detail.md`](session-detail.md).
 
 El alta manual y la restauración de eliminadas quedan para cambios posteriores. El
@@ -211,8 +210,10 @@ usa `updateViaCache: 'none'` para que el navegador revalide `sw.js`.
   `pnpm changelog:check`.
 - La verificación falla si el JSON quedó desactualizado o si un change de
   `openspec/changes/archive/` no aparece en el historial.
-- El menú de usuario muestra **Novedades** en negrita y un punto naranja cuando la
-  última versión no se ha visto en ese dispositivo.
+- El menú de usuario muestra **Novedades** con el mismo peso que los demás ítems y un
+  punto naranja cuando la última versión no se ha visto en ese dispositivo.
+- La vista muestra hasta cinco versiones por página con **Anterior/Siguiente** y un
+  contador de página.
 - El estado de leído vive en `localStorage` (`mamayo.changelog.lastSeen`); no se
   sincroniza entre dispositivos.
 - Como el JSON va en el bundle, la vista funciona sin conexión y no consulta la API.
@@ -238,7 +239,7 @@ sin conexión usa el estado del navegador y no bloquea el shell.
 
 Incluido:
 
-- Dashboard de solo lectura.
+- Inicio compacto de solo lectura.
 - Objetivo semanal de running con progreso y semana anterior.
 - Tablas paginadas de competencias y actividades con infinite scrolling.
 - Sincronización manual de actividades desde el listado y sincronización completa desde el dashboard.

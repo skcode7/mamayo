@@ -56,7 +56,8 @@ muestran los laps medidos.
 - `summary`: muestras, promedio, mínimo, máximo, cantidad de minutos e inicio/fin.
 - `zones`: segundos y porcentaje por zona, calculados con la FC máxima del perfil. Sin
   FC máxima, `zones` es nulo.
-- `buckets`: promedio, mínimo, máximo y muestras de cada minuto.
+- `buckets`: promedio, mínimo, máximo y muestras de cada minuto. La web los muestra en
+  la hora local del navegador.
 
 Para gym cardio es el único detalle disponible: el FIT puede no tener distancia, ritmo,
 cadencia ni sets. No se inventan esos valores.
