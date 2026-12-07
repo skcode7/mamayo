@@ -194,15 +194,12 @@ El alta manual y la restauración de eliminadas quedan para cambios posteriores.
 análisis usa el modelo de texto default y requiere `OPENROUTER_API_KEY`. Ver
 [`docs/activity-notes.md`](activity-notes.md) y [`docs/ai.md`](ai.md).
 
-## Acciones flotantes
+## Actualización de la PWA
 
-El dashboard muestra dos botones fijos:
-
-- **Grabar notas:** abre un diálogo “Próximamente”; no pide micrófono ni graba.
-- **Planificación con IA:** abre un diálogo “Próximamente”; no inicia sesiones ni
-  consulta proveedores de IA.
-
-La grabación real y el coach quedan para cambios del Hito 3.
+La app comprueba si hay un service worker nuevo al abrir, al volver a la pestaña y cada
+cinco minutos. Si hay una versión nueva, muestra un aviso no bloqueante con
+**Actualizar**; no recarga sola para no interrumpir un formulario abierto. El registro
+usa `updateViaCache: 'none'` para que el navegador revalide `sw.js`.
 
 ## Novedades
 

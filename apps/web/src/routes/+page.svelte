@@ -16,7 +16,6 @@
   import ActivityRow from '$lib/components/ActivityRow.svelte';
   import CompetitionRow from '$lib/components/CompetitionRow.svelte';
   import EmptyNote from '$lib/components/EmptyNote.svelte';
-  import FloatingActions from '$lib/components/FloatingActions.svelte';
   import NextWorkoutCard from '$lib/components/NextWorkoutCard.svelte';
   import UserMenu from '$lib/components/UserMenu.svelte';
   import Section from '$lib/components/Section.svelte';
@@ -302,7 +301,7 @@
     </div>
   </header>
 
-  <main class="mx-auto max-w-6xl space-y-6 px-4 py-6 pb-28">
+  <main class="mx-auto max-w-6xl space-y-6 px-4 py-6 pb-8">
     {#if syncNotice}
       <div
         class="flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm {syncNotice.tone ===
@@ -552,6 +551,4 @@
       </div>
     </form>
   </dialog>
-
-  <FloatingActions />
 </div>

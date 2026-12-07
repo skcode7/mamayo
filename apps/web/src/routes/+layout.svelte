@@ -4,10 +4,26 @@
   import { onMount } from 'svelte';
 
   import { fetchAuthStatus, fetchProfile } from '$lib/api/client';
+  import PwaUpdateBanner from '$lib/components/PwaUpdateBanner.svelte';
   import '../app.css';
 
   let { children } = $props();
   let ready = $state(false);
+  let updateReady = $state(false);
+  let updateReloading = $state(false);
+  let updateRegistration: ServiceWorkerRegistration | null = null;
+
+  function applyUpdate() {
+    if (updateReloading) return;
+    updateReloading = true;
+    const waiting = updateRegistration?.waiting;
+    if (waiting) {
+      waiting.postMessage({ type: 'SKIP_WAITING' });
+      window.setTimeout(() => window.location.reload(), 1500);
+    } else {
+      window.location.reload();
+    }
+  }
 
   async function guardSession() {
     const path = window.location.pathname;
@@ -53,9 +69,59 @@
     }
 
     if (!dev && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch((error) => {
-        console.warn('No se pudo registrar el service worker', error);
-      });
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      const markUpdate = () => {
+        if (hadController) updateReady = true;
+      };
+      const onControllerChange = () => {
+        if (updateReloading) {
+          window.location.reload();
+          return;
+        }
+        markUpdate();
+      };
+      const checkForUpdate = () => {
+        if (document.visibilityState !== 'visible') return;
+        void updateRegistration?.update();
+      };
+
+      navigator.serviceWorker.addEventListener(
+        'controllerchange',
+        onControllerChange
+      );
+      document.addEventListener('visibilitychange', checkForUpdate);
+      window.addEventListener('focus', checkForUpdate);
+      const updateTimer = window.setInterval(checkForUpdate, 5 * 60_000);
+
+      navigator.serviceWorker
+        .register('/sw.js', { updateViaCache: 'none' })
+        .then((registration) => {
+          updateRegistration = registration;
+          if (registration.waiting) markUpdate();
+          registration.addEventListener('updatefound', () => {
+            const worker = registration.installing;
+            if (!worker) return;
+            worker.addEventListener('statechange', () => {
+              if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                markUpdate();
+              }
+            });
+          });
+          void registration.update();
+        })
+        .catch((error) => {
+          console.warn('No se pudo registrar el service worker', error);
+        });
+
+      return () => {
+        navigator.serviceWorker.removeEventListener(
+          'controllerchange',
+          onControllerChange
+        );
+        document.removeEventListener('visibilitychange', checkForUpdate);
+        window.removeEventListener('focus', checkForUpdate);
+        window.clearInterval(updateTimer);
+      };
     }
 
     if (dev && 'serviceWorker' in navigator) {
@@ -85,3 +151,9 @@
     <p class="text-sm text-stone-500">Comprobando sesión…</p>
   </div>
 {/if}
+
+<PwaUpdateBanner
+  visible={updateReady}
+  reloading={updateReloading}
+  onUpdate={applyUpdate}
+/>
