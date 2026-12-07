@@ -177,3 +177,15 @@ pasar a la siguiente.
 - **WHEN** la próxima sesión es el 4-dic y está `Not started`
 - **THEN** la tarjeta muestra esa fecha y duración
 - **AND** el enlace a COROS sigue disponible
+
+### Requirement: Fecha local del resumen
+
+El resumen SHALL usar la fecha local del perfil para el fin del periodo y para el
+progreso semanal. NO SHALL usar la fecha UTC cuando difiera de la local.
+
+#### Scenario: Cambio de día UTC
+
+- **WHEN** en Ecuador es domingo 6 de diciembre a las 20:07
+- **AND** en UTC ya es lunes 7 de diciembre
+- **THEN** el periodo termina el 6 de diciembre
+- **AND** el objetivo semanal corresponde a la semana del 30 de noviembre al 6 de diciembre

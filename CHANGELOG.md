@@ -8,6 +8,27 @@ estable, se usa `0.x`.
 El historial es curado: resume lo que cambió para quien usa la plataforma, no
 reemplaza `git log` ni el detalle de cada change en `openspec/changes/`.
 
+## [0.11.0] - 2026-12-07
+
+### Agregado
+
+- Inicio compacto con objetivo semanal, ritmo y sueño de 10 días, próximo workout y
+  última actividad con acceso al análisis (`change: stabilize-1-0`).
+- Aviso no bloqueante de nueva versión de la PWA con acción para actualizar
+  (`change: stabilize-1-0`).
+- Ajustes de IA con una sola acción de alta, razonamiento `none`/`low`/`medium`/`high`
+  y modal centrado (`change: stabilize-1-0`).
+- Novedades paginadas en bloques de cinco versiones (`change: stabilize-1-0`).
+- Modal de análisis con acciones al final, detalle por minuto en hora local y
+  retroalimentación general al perder el foco (`change: stabilize-1-0`).
+
+### Corregido
+
+- La semana del objetivo y el periodo del resumen usan la fecha local del perfil
+  (`change: stabilize-1-0`).
+- Los textos “Volver a inicio” y el menú de usuario en la esquina superior derecha en
+  móvil (`change: stabilize-1-0`).
+
 ## [0.10.0] - 2026-12-06
 
 ### Agregado

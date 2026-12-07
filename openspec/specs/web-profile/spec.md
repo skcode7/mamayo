@@ -200,3 +200,19 @@ foco visible y sin desbordes en 360 px.
 - **WHEN** el usuario recorre los tabs o el formulario de nueva medida con teclado
 - **THEN** los tabs exponen su estado con `aria-selected`
 - **AND** el modal se puede cerrar con el botón visible y mantiene el foco dentro
+
+### Requirement: Accesos del menú de usuario
+
+El menú SHALL incluir un acceso a **Competencias** además de las acciones actuales. El
+ítem **Novedades** SHALL usar el mismo peso tipográfico que los demás ítems, sin negrita.
+
+#### Scenario: Competencias
+
+- **WHEN** el usuario activa **Competencias**
+- **THEN** navega a `/competitions`
+- **AND** el menú se cierra
+
+#### Scenario: Novedades
+
+- **WHEN** el menú de usuario se muestra
+- **THEN** **Novedades** no aparece en negrita

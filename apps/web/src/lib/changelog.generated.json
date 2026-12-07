@@ -2,6 +2,50 @@
   "schemaVersion": 1,
   "versions": [
     {
+      "version": "0.11.0",
+      "date": "2026-12-07",
+      "sections": [
+        {
+          "kind": "added",
+          "items": [
+            {
+              "text": "Inicio compacto con objetivo semanal, ritmo y sueño de 10 días, próximo workout y última actividad con acceso al análisis",
+              "change": "stabilize-1-0"
+            },
+            {
+              "text": "Aviso no bloqueante de nueva versión de la PWA con acción para actualizar",
+              "change": "stabilize-1-0"
+            },
+            {
+              "text": "Ajustes de IA con una sola acción de alta, razonamiento `none`/`low`/`medium`/`high` y modal centrado",
+              "change": "stabilize-1-0"
+            },
+            {
+              "text": "Novedades paginadas en bloques de cinco versiones",
+              "change": "stabilize-1-0"
+            },
+            {
+              "text": "Modal de análisis con acciones al final, detalle por minuto en hora local y retroalimentación general al perder el foco",
+              "change": "stabilize-1-0"
+            }
+          ]
+        },
+        {
+          "kind": "fixed",
+          "items": [
+            {
+              "text": "La semana del objetivo y el periodo del resumen usan la fecha local del perfil",
+              "change": "stabilize-1-0"
+            },
+            {
+              "text": "Los textos “Volver a inicio” y el menú de usuario en la esquina superior derecha en móvil",
+              "change": "stabilize-1-0"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.10.0",
       "date": "2026-12-06",
       "sections": [

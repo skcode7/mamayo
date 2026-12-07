@@ -29,72 +29,6 @@ El shell SHALL cargar sin conexión y los datos del resumen SHALL requerir red.
 - **THEN** el shell sigue disponible
 - **AND** la pantalla indica que no hay conexión para cargar los datos
 
-### Requirement: Periodo del resumen
-
-La pantalla SHALL consultar `GET /dashboard/summary` al abrirse con un periodo
-predeterminado de 7 días. SHALL permitir elegir 7, 28 o 90 días y SHALL volver a
-consultar el resumen al cambiar la selección.
-
-#### Scenario: Periodo predeterminado
-
-- **WHEN** el usuario abre el dashboard
-- **THEN** la aplicación consulta 7 días
-- **AND** muestra el rango de fechas devuelto por la API
-
-#### Scenario: Cambio de periodo
-
-- **WHEN** el usuario elige 28 o 90 días
-- **THEN** la aplicación consulta el nuevo periodo
-- **AND** actualiza los totales y las listas sin recargar la página
-
-#### Scenario: Periodo activo
-
-- **WHEN** el usuario pulsa el periodo ya seleccionado
-- **THEN** la aplicación vuelve a consultar ese periodo
-- **AND** no cambia la selección
-
-### Requirement: Secciones del dashboard
-
-La pantalla SHALL mostrar dos grupos de métricas clave y las listas de actividades y
-competencias recientes. La lista de actividades SHALL mostrar tres elementos y su
-enlace “Ver todas” SHALL navegar a la ruta interna `/activities`. No SHALL mostrar el
-desglose por deporte, el detalle de salud ni la sección de plan y próximas sesiones.
-Los valores ausentes SHALL mostrarse con un marcador vacío, no como cero.
-
-#### Scenario: Datos disponibles
-
-- **WHEN** la API devuelve datos
-- **THEN** cada sección muestra sus valores y listas
-- **AND** las distancias, duraciones, ritmos y fechas se presentan en formato legible
-
-#### Scenario: Métricas visibles
-
-- **WHEN** la API devuelve datos
-- **THEN** la pantalla muestra el primer grupo con actividades, distancia, duración y ritmo
-- **AND** muestra el segundo grupo con próximo workout, sueño, VFC/HRV y distancia de running
-
-#### Scenario: Actividades recientes
-
-- **WHEN** la API devuelve más de tres actividades recientes
-- **THEN** el dashboard muestra solo las tres más recientes
-- **AND** “Ver todas” navega a `/activities`
-
-#### Scenario: Secciones retiradas
-
-- **WHEN** el usuario abre el dashboard
-- **THEN** no aparecen las secciones “Por deporte”, “Salud” ni “Plan y próximas sesiones”
-
-#### Scenario: Valores nulos
-
-- **WHEN** un indicador no tiene dato
-- **THEN** la interfaz muestra un marcador vacío
-- **AND** no inventa un valor numérico
-
-#### Scenario: Competencias recientes
-
-- **WHEN** el usuario activa “Ver todas” en competencias
-- **THEN** navega a la ruta interna `/competitions`
-
 ### Requirement: Estados de carga, error y vacío
 
 La pantalla SHALL mostrar un estado de carga mientras espera la API, un mensaje de
@@ -147,35 +81,6 @@ configurada o no responde, SHALL mostrar el error correspondiente.
 - **WHEN** se inspeccionan los archivos generados
 - **THEN** no aparecen tokens de COROS, claves de cifrado ni credenciales S3
 
-### Requirement: Métricas clave del periodo
-
-El segundo grupo SHALL incluir el próximo workout planificado, el sueño promedio, la
-VFC/HRV promedio y la distancia total de running del periodo. El sueño SHALL
-resaltarse en rojo cuando sea menor a 7 horas y la VFC/HRV cuando sea menor a 50 ms.
-
-#### Scenario: Próximo workout
-
-- **WHEN** existen sesiones agendadas desde hoy
-- **THEN** la tarjeta muestra la primera sesión con fecha y duración estimada
-- **AND** si no hay sesiones muestra “Sin sesión planificada”
-
-#### Scenario: Sueño bajo
-
-- **WHEN** el sueño promedio del periodo es menor a 420 minutos
-- **THEN** la tarjeta de sueño se muestra en rojo
-- **AND** el valor se presenta en horas y minutos
-
-#### Scenario: VFC baja
-
-- **WHEN** la VFC/HRV promedio es menor a 50 ms
-- **THEN** la tarjeta de VFC/HRV se muestra en rojo
-
-#### Scenario: Distancia de running
-
-- **WHEN** el periodo tiene actividades de running
-- **THEN** la tarjeta suma solo las distancias de los deportes de running
-- **AND** no incluye fuerza, gimnasio ni otras disciplinas
-
 ### Requirement: Atajos a COROS
 
 La interfaz SHALL ofrecer atajos al dashboard y al calendario de COROS desde el menú
@@ -191,30 +96,6 @@ pestaña nueva con `rel="noopener noreferrer"`.
 
 - **WHEN** el usuario activa “Ver todos” en el próximo workout
 - **THEN** se abre `https://t.coros.com/admin/views/schedule` en una pestaña nueva
-
-### Requirement: Acciones flotantes
-
-La pantalla SHALL mostrar dos acciones flotantes accesibles: grabar notas y entrar a
-planificación con IA. En esta versión SHALL mostrar un mensaje de “Próximamente” y no
-SHALL grabar audio, enviar datos ni iniciar una sesión de IA.
-
-#### Scenario: Grabar notas
-
-- **WHEN** el usuario activa la acción de notas
-- **THEN** se muestra un mensaje de “Próximamente”
-- **AND** no se solicita permiso de micrófono ni se envía información
-
-#### Scenario: Planificación con IA
-
-- **WHEN** el usuario activa la acción de planificación
-- **THEN** se muestra un mensaje de “Próximamente”
-- **AND** no se inicia ninguna conversación ni llamada a un proveedor de IA
-
-#### Scenario: Acceso por teclado
-
-- **WHEN** el usuario recorre la pantalla con Tab
-- **THEN** ambas acciones reciben foco visible
-- **AND** se pueden activar con Enter o Espacio
 
 ### Requirement: Objetivo semanal en el home
 
@@ -251,36 +132,6 @@ semana anterior. SHALL permitir definir o cambiar el objetivo en kilómetros.
 - **WHEN** el usuario intenta guardar cero o un valor negativo
 - **THEN** la interfaz muestra un error de validación
 - **AND** no envía la petición
-
-### Requirement: Recarga desde el periodo activo
-
-El dashboard SHALL recargar los datos locales cuando el usuario pulsa el periodo ya
-seleccionado. No SHALL mostrar un botón separado de recarga ni sincronizar con COROS;
-la sincronización manual SHALL vivir en `/activities`.
-
-#### Scenario: Periodo activo
-
-- **WHEN** el usuario pulsa el periodo que ya está seleccionado
-- **THEN** la web vuelve a consultar `GET /dashboard/summary` con ese periodo
-- **AND** no envía ninguna solicitud de sincronización a COROS
-
-#### Scenario: Cambio de periodo
-
-- **WHEN** el usuario elige otro periodo
-- **THEN** la web actualiza la selección y consulta el resumen
-- **AND** el nuevo periodo queda activo para recargar con otro toque
-
-#### Scenario: Sin botón de recarga
-
-- **WHEN** el usuario ve el encabezado del dashboard
-- **THEN** no aparece un botón “Recargar” ni “Actualizar”
-- **AND** el selector de periodo sigue disponible
-
-#### Scenario: Sincronización desde actividades
-
-- **WHEN** el usuario necesita traer actividades nuevas de COROS
-- **THEN** el dashboard lo remite a `/activities`
-- **AND** no ejecuta la sincronización desde el home
 
 ### Requirement: Encabezados de listas sin subtítulos redundantes
 
@@ -336,3 +187,86 @@ acciones del menú.
 - **WHEN** existe una versión del historial no vista en el dispositivo
 - **THEN** la entrada muestra un indicador visible junto al texto
 - **AND** el indicador no sustituye al texto “Novedades”
+
+### Requirement: Actualización de la PWA
+
+La aplicación SHALL detectar una versión nueva del service worker y SHALL ofrecer una
+acción explícita para actualizar sin seguir usando activos anteriores. El aviso SHALL
+ser no bloqueante y NO SHALL recargar la pantalla sin consentimiento mientras haya un
+formulario abierto.
+
+#### Scenario: Nueva versión disponible
+
+- **WHEN** se publica un build nuevo y el navegador detecta un service worker nuevo
+- **THEN** la app muestra un aviso “Nueva versión disponible” con **Actualizar**
+- **AND** no interrumpe el trabajo en curso
+
+#### Scenario: Actualizar
+
+- **WHEN** el usuario activa **Actualizar**
+- **THEN** se activa el nuevo service worker y se recarga con los activos nuevos
+
+#### Scenario: Sin versión nueva
+
+- **WHEN** no hay un build nuevo
+- **THEN** no se muestra el aviso de actualización
+
+#### Scenario: Primera instalación
+
+- **WHEN** la app se instala por primera vez
+- **THEN** no se muestra el aviso de actualización
+
+### Requirement: Inicio compacto
+
+La pantalla inicial SHALL llamarse **Inicio**. SHALL mostrar el objetivo semanal, el
+próximo workout, el ritmo promedio y el sueño promedio de los últimos 10 días, y una
+tarjeta de última actividad con acceso al análisis. NO SHALL mostrar selectores 7/28/90,
+texto “Periodo”, rango de fechas, tarjetas de actividades/distancia/duración/HRV/running
+ni secciones de actividades o competencias recientes.
+
+#### Scenario: Encabezado y sin selector
+
+- **WHEN** el usuario abre la pantalla inicial
+- **THEN** ve el título **Inicio**
+- **AND** no ve los selectores 7/28/90 ni el texto “Periodo” con fechas
+
+#### Scenario: Promedios de 10 días
+
+- **WHEN** se cargan las métricas
+- **THEN** el ritmo promedio y el sueño promedio usan los últimos 10 días
+- **AND** la tarjeta de sueño indica ese periodo
+
+#### Scenario: Tarjetas ocultas
+
+- **WHEN** el usuario revisa Inicio
+- **THEN** no ve las tarjetas de actividades, distancia, duración, HRV ni running
+- **AND** ve el objetivo semanal, el próximo workout y la última actividad
+
+#### Scenario: Última actividad
+
+- **WHEN** existe una actividad reciente
+- **THEN** la tarjeta muestra su deporte, fecha, distancia, duración y ritmo
+- **AND** al activarla se abre el mismo diálogo de análisis del listado
+- **AND** **Ver todas** navega al listado de actividades
+
+#### Scenario: Sin actividad
+
+- **WHEN** no hay actividades
+- **THEN** la tarjeta muestra un estado vacío
+- **AND** Inicio sigue disponible
+
+#### Scenario: Actualizado
+
+- **WHEN** el resumen ya se cargó
+- **THEN** el texto “Actualizado…” aparece justo encima del footer
+
+#### Scenario: Sin secciones recientes
+
+- **WHEN** el usuario revisa Inicio
+- **THEN** no ve las secciones de actividades ni competencias recientes
+- **AND** Competencias está en el menú de usuario
+
+#### Scenario: Menú en móvil
+
+- **WHEN** Inicio se abre en 360 px
+- **THEN** el icono del menú de usuario está en la esquina superior derecha
