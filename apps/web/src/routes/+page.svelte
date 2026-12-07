@@ -234,9 +234,9 @@
 <div class="min-h-screen">
   <header class="border-b border-stone-200 bg-white/90 backdrop-blur">
     <div
-      class="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
+      class="mx-auto flex max-w-6xl items-start justify-between gap-3 px-4 py-4 sm:items-center"
     >
-      <div>
+      <div class="min-w-0">
         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-orange-600">
           Mamayo
         </p>
@@ -245,7 +245,7 @@
         </h1>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex shrink-0 items-center gap-2">
         <UserMenu
           nickname={profile?.nickname}
           email={profile?.email}

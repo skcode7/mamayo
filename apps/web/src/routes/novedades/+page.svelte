@@ -55,7 +55,7 @@
       href="/"
       class="ml-auto shrink-0 text-sm font-medium text-orange-700 hover:text-orange-800"
     >
-      ← Volver al dashboard
+      ← Volver a inicio
     </a>
   </header>
 

@@ -234,8 +234,8 @@ uso:
 - Lista cada tipo con su default; un tipo con modelos y sin default muestra un aviso.
 - Un solo **Agregar modelo** en la cabecera; el formulario permite elegir el tipo de uso.
 - Crear y editar: proveedor, modelo y tipo de uso al crear (en edición se bloquean),
-  nombre, URL base, temperatura (0–2), tokens máximos, razonamiento (`low`, `medium` o
-  `high`) e instrucción adicional.
+  nombre, URL base, temperatura (0–2), tokens máximos, razonamiento (`none`, `low`,
+  `medium` o `high`) e instrucción adicional.
 - Habilitar o deshabilitar, marcar como default y eliminar. Eliminar pide confirmación.
 - El modal queda centrado en escritorio y móvil.
 

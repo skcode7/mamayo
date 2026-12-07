@@ -5,8 +5,8 @@
 ### Requirement: Creación única y razonamiento alto
 
 La página SHALL ofrecer una sola acción **Agregar modelo** fuera del listado y NO SHALL
-repetirla dentro de cada tipo de uso. El selector de razonamiento SHALL incluir `low`,
-`medium` y `high`. El modal SHALL quedar centrado en escritorio y móvil.
+repetirla dentro de cada tipo de uso. El selector de razonamiento SHALL incluir `none`,
+`low`, `medium` y `high`. El modal SHALL quedar centrado en escritorio y móvil.
 
 #### Scenario: Agregar desde la cabecera
 
@@ -17,7 +17,7 @@ repetirla dentro de cada tipo de uso. El selector de razonamiento SHALL incluir 
 #### Scenario: Razonamiento alto
 
 - **WHEN** el usuario abre el selector de razonamiento
-- **THEN** puede elegir bajo, medio o alto
+- **THEN** puede elegir ninguno, bajo, medio o alto
 
 #### Scenario: Modal centrado
 

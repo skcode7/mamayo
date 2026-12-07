@@ -19,6 +19,7 @@
   ];
   const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
   const REASONING_OPTIONS = [
+    { value: 'none', label: 'Ninguno' },
     { value: 'low', label: 'Bajo' },
     { value: 'medium', label: 'Medio' },
     { value: 'high', label: 'Alto' }
@@ -322,7 +323,7 @@
         href="/"
         class="text-sm font-medium text-orange-700 hover:text-orange-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
       >
-        ← Volver al dashboard
+        ← Volver a inicio
       </a>
     </div>
   </div>

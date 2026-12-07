@@ -47,3 +47,8 @@
 - Desplegar P1 junto con P0 y verificar en producción.
 - Usar la app unos días y recoger fricción antes de archivar el change.
 - Al cerrar, actualizar `CHANGELOG.md` y archivar `stabilize-1-0`.
+
+## 8. Correcciones de revisión
+
+- [x] 8.1 Cambiar “Volver al dashboard” por “Volver a inicio” en las pantallas; verificar que no quede el texto anterior.
+- [x] 8.2 Agregar razonamiento `none` y ubicar el icono del menú de usuario en la esquina superior derecha en 360 px; verificar en móvil y escritorio.

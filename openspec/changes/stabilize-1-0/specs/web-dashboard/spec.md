@@ -80,6 +80,11 @@ ni secciones de actividades o competencias recientes.
 - **THEN** no ve las secciones de actividades ni competencias recientes
 - **AND** Competencias está en el menú de usuario
 
+#### Scenario: Menú en móvil
+
+- **WHEN** Inicio se abre en 360 px
+- **THEN** el icono del menú de usuario está en la esquina superior derecha
+
 ## REMOVED Requirements
 
 ### Requirement: Acciones flotantes
