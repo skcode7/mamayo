@@ -124,6 +124,7 @@ class ScheduledWorkoutSummary(BaseModel):
     sport_type: int | None
     status: str | None
     estimated_seconds: int | None
+    origin: str
 
     @classmethod
     def from_row(cls, row: ScheduledWorkout) -> ScheduledWorkoutSummary:
@@ -134,6 +135,7 @@ class ScheduledWorkoutSummary(BaseModel):
             sport_type=row.sport_type,
             status=row.status,
             estimated_seconds=row.estimated_seconds,
+            origin=row.origin,
         )
 
 

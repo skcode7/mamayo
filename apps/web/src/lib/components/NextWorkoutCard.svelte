@@ -20,6 +20,13 @@
         · {formatDuration(workout.estimated_seconds)}
       {/if}
     </p>
+    {#if workout.origin === 'app'}
+      <span
+        class="mt-2 inline-flex rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-700"
+      >
+        Generada por la app
+      </span>
+    {/if}
   {:else}
     <p class="mt-2 text-lg font-semibold text-stone-500">
       Sin sesión planificada

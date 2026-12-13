@@ -4,20 +4,26 @@
 
   import {
     ApiError,
+    approveWorkoutSuggestion,
+    dismissWorkoutSuggestion,
     fetchDashboardSummary,
     fetchProfile,
+    fetchWorkoutSuggestion,
+    generateWorkoutSuggestion,
     logoutAuth,
     saveWeeklyGoal,
     syncAll,
     type DashboardSummary,
     type ManualSyncResult,
-    type Profile
+    type Profile,
+    type WorkoutSuggestion
   } from '$lib/api/client';
   import LastActivityCard from '$lib/components/LastActivityCard.svelte';
   import NextWorkoutCard from '$lib/components/NextWorkoutCard.svelte';
   import UserMenu from '$lib/components/UserMenu.svelte';
   import StatCard from '$lib/components/StatCard.svelte';
   import WeeklyGoalCard from '$lib/components/WeeklyGoalCard.svelte';
+  import WorkoutSuggestionCard from '$lib/components/WorkoutSuggestionCard.svelte';
   import { hasUnreadChangelog } from '$lib/changelog';
   import { SLEEP_LOW_MINUTES } from '$lib/dashboard';
   import { presentManualSync, presentSyncError } from '$lib/sync';
@@ -43,6 +49,13 @@
   let changelogUnread = $state(false);
   let requestId = 0;
 
+  let suggestion = $state<WorkoutSuggestion | null>(null);
+  let suggestionGenerating = $state(false);
+  let suggestionDeciding = $state(false);
+  let suggestionError = $state<string | null>(null);
+  let suggestionConfigRequired = $state(false);
+  let suggestionDismissed = $state(false);
+
   let goalDialog = $state<HTMLDialogElement | null>(null);
   let goalKm = $state('');
   let goalError = $state<string | null>(null);
@@ -59,6 +72,24 @@
 
   let nextWorkout = $derived(summary?.training.upcoming[0] ?? null);
   let lastActivity = $derived(summary?.activities.recent[0] ?? null);
+  let tomorrowIso = $derived.by(() => {
+    const date = new Date();
+    date.setDate(date.getDate() + 1);
+    const local = new Date(
+      date.getTime() - date.getTimezoneOffset() * 60000
+    );
+    return local.toISOString().slice(0, 10);
+  });
+  let hasSessionTomorrow = $derived(
+    summary?.training.upcoming.some((row) => row.date <= tomorrowIso) ?? false
+  );
+  let showSuggestionCard = $derived(
+    summary !== null &&
+      !suggestionDismissed &&
+      (suggestion?.status === 'pending' ||
+        suggestion?.status === 'approved' ||
+        !hasSessionTomorrow)
+  );
   let sleepAverage = $derived(
     summary?.health.averages.sleep_total_minutes ?? null
   );
@@ -74,6 +105,7 @@
       const data = await fetchDashboardSummary(HOME_DAYS);
       if (current === requestId) {
         summary = data;
+        void loadSuggestion();
       }
     } catch (cause) {
       if (current !== requestId) return;
@@ -97,6 +129,70 @@
       profile = await fetchProfile();
     } catch {
       profile = null;
+    }
+  }
+
+  async function loadSuggestion() {
+    try {
+      suggestion = await fetchWorkoutSuggestion();
+    } catch {
+      suggestion = null;
+    }
+  }
+
+  async function generateSuggestion() {
+    if (suggestionGenerating) return;
+    suggestionGenerating = true;
+    suggestionError = null;
+    suggestionConfigRequired = false;
+    suggestionDismissed = false;
+    try {
+      suggestion = await generateWorkoutSuggestion();
+      await load();
+    } catch (cause) {
+      suggestionError =
+        cause instanceof ApiError
+          ? cause.message
+          : 'No se pudo generar la sugerencia.';
+      suggestionConfigRequired =
+        cause instanceof ApiError && cause.status === 503;
+    } finally {
+      suggestionGenerating = false;
+    }
+  }
+
+  async function approveSuggestion() {
+    if (!suggestion || suggestionDeciding) return;
+    suggestionDeciding = true;
+    suggestionError = null;
+    try {
+      suggestion = await approveWorkoutSuggestion(suggestion.id);
+      await load();
+    } catch (cause) {
+      suggestionError =
+        cause instanceof ApiError
+          ? cause.message
+          : 'No se pudo aprobar la sugerencia.';
+    } finally {
+      suggestionDeciding = false;
+    }
+  }
+
+  async function dismissSuggestion() {
+    if (!suggestion || suggestionDeciding) return;
+    suggestionDeciding = true;
+    suggestionError = null;
+    try {
+      await dismissWorkoutSuggestion(suggestion.id);
+      suggestion = null;
+      suggestionDismissed = true;
+    } catch (cause) {
+      suggestionError =
+        cause instanceof ApiError
+          ? cause.message
+          : 'No se pudo descartar la sugerencia.';
+    } finally {
+      suggestionDeciding = false;
     }
   }
 
@@ -360,6 +456,19 @@
         <NextWorkoutCard workout={nextWorkout} />
         <LastActivityCard activity={lastActivity} onOpen={openLastActivity} />
       </div>
+
+      {#if showSuggestionCard}
+        <WorkoutSuggestionCard
+          {suggestion}
+          generating={suggestionGenerating}
+          deciding={suggestionDeciding}
+          error={suggestionError}
+          configRequired={suggestionConfigRequired}
+          onGenerate={() => void generateSuggestion()}
+          onApprove={() => void approveSuggestion()}
+          onDismiss={() => void dismissSuggestion()}
+        />
+      {/if}
     {/if}
   </main>
 

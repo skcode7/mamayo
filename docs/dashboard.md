@@ -157,3 +157,10 @@ curl "http://localhost:8000/dashboard/summary?days=28"
 El módulo vive en `apps/api/app/dashboard/` y separa schemas, repositorio, servicio y
 router. Las consultas usan agregados de SQLAlchemy; si el volumen crece, el siguiente
 paso es indexar `activities.started_at` o añadir una caché.
+
+## Sugerencia de workout
+
+Cuando no hay sesión planificada para el día siguiente, Inicio muestra una tarjeta para
+generar una propuesta con el modelo de `workout_generation`. Aprobar crea una sesión
+local `origin = "app"` que aparece como próximo workout. Ver
+[`docs/workout-suggestion.md`](workout-suggestion.md).

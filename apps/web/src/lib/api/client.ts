@@ -15,6 +15,7 @@ export type NoteKind = 'intention' | 'feedback';
 export type SessionExercise = components['schemas']['SessionExerciseRead'];
 export type SessionExerciseList = components['schemas']['SessionExerciseList'];
 export type ExerciseFeedback = components['schemas']['ExerciseFeedbackRead'];
+export type WorkoutSuggestion = components['schemas']['WorkoutSuggestionRead'];
 export type SessionDetail = components['schemas']['SessionDetailRead'];
 export type SessionSegment = components['schemas']['SessionSegmentRead'];
 export type HeartRateDetail = components['schemas']['HeartRateDetailRead'];
@@ -555,6 +556,77 @@ export async function fetchSessionExercises(
   if (!response.ok) {
     throw new ApiError(
       errorDetail(error, 'No se pudieron cargar los ejercicios.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function fetchWorkoutSuggestion(
+  targetDate?: string
+): Promise<WorkoutSuggestion | null> {
+  const { data, error, response } = await client.GET('/workouts/suggestions', {
+    params: { query: targetDate ? { date: targetDate } : {} }
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo cargar la sugerencia.'),
+      response.status
+    );
+  }
+  return data?.suggestion ?? null;
+}
+
+export async function generateWorkoutSuggestion(
+  targetDate?: string
+): Promise<WorkoutSuggestion> {
+  const { data, error, response } = await client.POST('/workouts/suggestions', {
+    body: targetDate ? { target_date: targetDate } : {}
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo generar la sugerencia.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function approveWorkoutSuggestion(
+  suggestionId: number
+): Promise<WorkoutSuggestion> {
+  const { data, error, response } = await client.POST(
+    '/workouts/suggestions/{suggestion_id}/approve',
+    { params: { path: { suggestion_id: suggestionId } } }
+  );
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo aprobar la sugerencia.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function dismissWorkoutSuggestion(
+  suggestionId: number
+): Promise<WorkoutSuggestion> {
+  const { data, error, response } = await client.POST(
+    '/workouts/suggestions/{suggestion_id}/dismiss',
+    { params: { path: { suggestion_id: suggestionId } } }
+  );
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo descartar la sugerencia.'),
       response.status
     );
   }

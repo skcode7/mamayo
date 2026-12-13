@@ -26,6 +26,7 @@ from .plans.router import router as plans_router
 from .profile.router import router as profile_router
 from .session_detail.router import router as session_detail_router
 from .sports.router import router as sports_router
+from .workout_suggestion.router import router as workout_suggestion_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -63,6 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(analysis_router, dependencies=protected)
     app.include_router(exercise_feedback_router, dependencies=protected)
     app.include_router(session_detail_router, dependencies=protected)
+    app.include_router(workout_suggestion_router, dependencies=protected)
 
     @app.get("/health", tags=["health"])
     def health(db: Session = Depends(get_db)) -> dict:

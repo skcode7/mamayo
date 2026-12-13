@@ -54,6 +54,7 @@ def find_compatible_workout(
             ScheduledWorkout.date == day,
             ScheduledWorkout.sport_type == planned,
             ScheduledWorkout.structure.is_not(None),
+            ScheduledWorkout.origin != "app",
         )
     ).all()
     rows = [

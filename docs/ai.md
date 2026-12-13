@@ -244,3 +244,9 @@ conservan las claves que la pantalla no muestra.
 
 Para un plan posterior queda consultar el catálogo de modelos de OpenRouter y recomendar
 modelos por ámbito (razonador, rápido, estructurado, eficiente) con costo y antigüedad.
+
+## Sugerencia de workout
+
+Inicio puede generar una propuesta para el día siguiente con el modelo default de
+`workout_generation`. Usa el contexto de perfil, preferencias y carga, y al aprobar crea
+una sesión local sin escribir en COROS. Ver [`docs/workout-suggestion.md`](workout-suggestion.md).

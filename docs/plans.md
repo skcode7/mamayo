@@ -117,3 +117,9 @@ sincronización actualiza sin duplicar.
 Los IDs internos de plan y sesión se usan solo como claves; no se muestran como
 contenido principal en la API. Las respuestas excluyen payloads crudos y detalles
 internos.
+
+## Sesiones locales
+
+Las sugerencias aprobadas crean sesiones en `scheduled_workouts` con `origin = "app"`.
+Se distinguen de las de COROS y el sync no las borra ni las duplica. La fase 3 las usará
+para crear el workout en COROS. Ver [`docs/workout-suggestion.md`](workout-suggestion.md).

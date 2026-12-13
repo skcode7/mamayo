@@ -817,6 +817,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workouts/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Latest Suggestion */
+        get: operations["latest_suggestion_workouts_suggestions_get"];
+        put?: never;
+        /** Generate Suggestion */
+        post: operations["generate_suggestion_workouts_suggestions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workouts/suggestions/{suggestion_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Suggestion */
+        post: operations["approve_suggestion_workouts_suggestions__suggestion_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workouts/suggestions/{suggestion_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Suggestion */
+        post: operations["dismiss_suggestion_workouts_suggestions__suggestion_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1934,6 +1986,8 @@ export interface components {
             status: string | null;
             /** Estimated Seconds */
             estimated_seconds: number | null;
+            /** Origin */
+            origin: string;
         };
         /** SessionDetailRead */
         SessionDetailRead: {
@@ -2055,6 +2109,15 @@ export interface components {
             distance_meters: number;
             /** Duration Seconds */
             duration_seconds: number;
+        };
+        /** SuggestionCreate */
+        SuggestionCreate: {
+            /** Target Date */
+            target_date?: string | null;
+        };
+        /** SuggestionLatestRead */
+        SuggestionLatestRead: {
+            suggestion: components["schemas"]["WorkoutSuggestionRead"] | null;
         };
         /** SyncRead */
         SyncRead: {
@@ -2239,6 +2302,49 @@ export interface components {
             protein_pct: number | null;
             /** Notes */
             notes: string | null;
+        };
+        /** WorkoutSuggestionRead */
+        WorkoutSuggestionRead: {
+            /** Id */
+            id: number;
+            /**
+             * Target Date
+             * Format: date
+             */
+            target_date: string;
+            /** Status */
+            status: string;
+            /** Sport */
+            sport: string;
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Rationale */
+            rationale: string;
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /** Intensity */
+            intensity: string | null;
+            /** Phases */
+            phases: {
+                [key: string]: unknown;
+            }[];
+            /** Scheduled Workout Id */
+            scheduled_workout_id: number | null;
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /** Error */
+            error: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
         };
     };
     responses: never;
@@ -4051,6 +4157,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionDetailRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_suggestion_workouts_suggestions_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionLatestRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_suggestion_workouts_suggestions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SuggestionCreate"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutSuggestionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_suggestion_workouts_suggestions__suggestion_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutSuggestionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_suggestion_workouts_suggestions__suggestion_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutSuggestionRead"];
                 };
             };
             /** @description Validation Error */

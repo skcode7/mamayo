@@ -269,6 +269,9 @@ class ScheduledWorkout(Base):
     score: Mapped[float | None] = mapped_column(Float, nullable=True)
     estimated_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     structure: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    origin: Mapped[str] = mapped_column(
+        String(16), default="coros", server_default="coros", nullable=False
+    )
     raw_payload_id: Mapped[int | None] = mapped_column(
         ForeignKey("coros_raw_payload.id", ondelete="SET NULL"), nullable=True
     )
@@ -551,6 +554,42 @@ class BodyMeasurement(Base):
     protein_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class WorkoutSuggestion(Base):
+    __tablename__ = "workout_suggestion"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    target_date: Mapped[date] = mapped_column(Date, index=True)
+    status: Mapped[str] = mapped_column(
+        String(16), default="pending", server_default="pending", index=True
+    )
+    sport: Mapped[str] = mapped_column(String(32))
+    title: Mapped[str] = mapped_column(String(128))
+    summary: Mapped[str] = mapped_column(Text)
+    rationale: Mapped[str] = mapped_column(Text)
+    duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    intensity: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    phases: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    scheduled_workout_id: Mapped[int | None] = mapped_column(
+        ForeignKey("scheduled_workouts.id", ondelete="SET NULL"),
+        nullable=True,
+        unique=True,
+        index=True,
+    )
+    model_config_id: Mapped[int | None] = mapped_column(
+        ForeignKey("ai_model_config.id", ondelete="SET NULL"), nullable=True
+    )
+    provider: Mapped[str] = mapped_column(String(32))
+    model: Mapped[str] = mapped_column(String(128))
+    prompt: Mapped[str] = mapped_column(Text)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    output_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class FitnessSnapshot(Base):
