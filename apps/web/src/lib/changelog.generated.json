@@ -2,6 +2,43 @@
   "schemaVersion": 1,
   "versions": [
     {
+      "version": "1.0.0",
+      "date": "2026-12-13",
+      "sections": [
+        {
+          "kind": "added",
+          "items": [
+            {
+              "text": "Versión estable para uso personal diario: perfil, COROS, sincronización manual, historial, dashboard Inicio, salud, planes, competencias y objetivo semanal."
+            },
+            {
+              "text": "Detalle de sesión por fases o laps con notas por segmento y frecuencia cardíaca."
+            },
+            {
+              "text": "Análisis con IA por actividad y ajustes de modelos desde la PWA."
+            },
+            {
+              "text": "Sugerencia de workout aprobable para el día siguiente, guardada como sesión local."
+            }
+          ]
+        },
+        {
+          "kind": "changed",
+          "items": [
+            {
+              "text": "Inicio compacto con métricas de 10 días, última actividad y aviso de actualización de la PWA."
+            },
+            {
+              "text": "Fechas y semanas calculadas con la zona horaria del perfil."
+            },
+            {
+              "text": "Quedan fuera de 1.0: escritura de workouts en COROS (fase 3), alta manual de actividades, cumplimiento planificado vs ejecutado, diario de audio, transcripción, nutrición, catálogo de fuerza y coach diario."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.12.0",
       "date": "2026-12-13",
       "sections": [

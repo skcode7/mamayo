@@ -34,7 +34,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     engine = make_engine(current.database_url)
     session_factory = make_session_factory(engine)
 
-    app = FastAPI(title="Mamayo API", version="0.1.0")
+    app = FastAPI(title="Mamayo API", version="1.0.0")
     app.state.settings = current
     app.state.engine = engine
     app.state.session_factory = session_factory

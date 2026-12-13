@@ -19,8 +19,14 @@ análisis y decisiones.
 ## Estado del proyecto
 
 > [!IMPORTANT]
-> El proyecto está en desarrollo activo: la API sincroniza COROS, tiene auth OTP y
-> la PWA base con dashboard. Faltan historial ampliado y los módulos del roadmap.
+> **Versión 1.0.0**: estable para uso personal diario. Incluye perfil, COROS,
+> sincronización manual, historial, Inicio, salud, planes, competencias, objetivo
+> semanal, detalle de sesión, análisis con IA y sugerencia de workout aprobable.
+
+La versión 1.0 deja fuera la escritura de workouts en COROS, el alta manual de
+actividades, el cumplimiento planificado vs ejecutado, el diario de audio, la nutrición,
+el catálogo de fuerza y el coach diario. Se incorporan en versiones posteriores sin
+romper la base actual.
 
 La definición funcional y técnica vive en `info/` (local, fuera de Git). Este README
 resume lo necesario para entender y arrancar el proyecto.

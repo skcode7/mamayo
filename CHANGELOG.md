@@ -2,11 +2,30 @@
 
 Todos los cambios relevantes de Mamayo se documentan aquí. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.1/) y el versionado
-[SemVer](https://semver.org/lang/es/). Mientras el producto no llegue a una versión
-estable, se usa `0.x`.
+[SemVer](https://semver.org/lang/es/). La versión **1.0.0** fija el estado estable para
+uso personal diario; los módulos posteriores se versionan como `1.x`.
 
 El historial es curado: resume lo que cambió para quien usa la plataforma, no
 reemplaza `git log` ni el detalle de cada change en `openspec/changes/`.
+
+## [1.0.0] - 2026-12-13
+
+### Agregado
+
+- Versión estable para uso personal diario: perfil, COROS, sincronización manual,
+  historial, dashboard Inicio, salud, planes, competencias y objetivo semanal.
+- Detalle de sesión por fases o laps con notas por segmento y frecuencia cardíaca.
+- Análisis con IA por actividad y ajustes de modelos desde la PWA.
+- Sugerencia de workout aprobable para el día siguiente, guardada como sesión local.
+
+### Cambiado
+
+- Inicio compacto con métricas de 10 días, última actividad y aviso de actualización de
+  la PWA.
+- Fechas y semanas calculadas con la zona horaria del perfil.
+- Quedan fuera de 1.0: escritura de workouts en COROS (fase 3), alta manual de
+  actividades, cumplimiento planificado vs ejecutado, diario de audio, transcripción,
+  nutrición, catálogo de fuerza y coach diario.
 
 ## [0.12.0] - 2026-12-13
 
