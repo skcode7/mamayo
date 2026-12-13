@@ -2,6 +2,29 @@
   "schemaVersion": 1,
   "versions": [
     {
+      "version": "0.12.0",
+      "date": "2026-12-13",
+      "sections": [
+        {
+          "kind": "added",
+          "items": [
+            {
+              "text": "Sugerencia de workout para el día siguiente cuando no hay sesión planificada, con deporte, duración, fases, intensidad y justificación basada en el contexto real",
+              "change": "add-workout-suggestion"
+            },
+            {
+              "text": "Aprobación de la sugerencia como sesión local marcada como generada por la app, lista para la futura escritura en COROS",
+              "change": "add-workout-suggestion"
+            },
+            {
+              "text": "Acciones para generar, regenerar, aprobar y descartar la sugerencia desde Inicio",
+              "change": "add-workout-suggestion"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.11.0",
       "date": "2026-12-07",
       "sections": [

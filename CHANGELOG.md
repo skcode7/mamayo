@@ -8,6 +8,18 @@ estable, se usa `0.x`.
 El historial es curado: resume lo que cambió para quien usa la plataforma, no
 reemplaza `git log` ni el detalle de cada change en `openspec/changes/`.
 
+## [0.12.0] - 2026-12-13
+
+### Agregado
+
+- Sugerencia de workout para el día siguiente cuando no hay sesión planificada, con
+  deporte, duración, fases, intensidad y justificación basada en el contexto real
+  (`change: add-workout-suggestion`).
+- Aprobación de la sugerencia como sesión local marcada como generada por la app, lista
+  para la futura escritura en COROS (`change: add-workout-suggestion`).
+- Acciones para generar, regenerar, aprobar y descartar la sugerencia desde Inicio
+  (`change: add-workout-suggestion`).
+
 ## [0.11.0] - 2026-12-07
 
 ### Agregado
