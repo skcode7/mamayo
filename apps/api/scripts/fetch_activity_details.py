@@ -1,4 +1,4 @@
-"""Completa `activities.coros_detail` con `getActivityDetail`.
+"""Completa `activities.coros_detail` con `queryActivitySummary`.
 
 Uso:
     uv run python scripts/fetch_activity_details.py --limit 10

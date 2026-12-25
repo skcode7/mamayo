@@ -23,7 +23,7 @@ cambio posterior.
 La importación usa:
 
 - `queryUserInfo`: altura, peso, fecha de nacimiento, género y nickname.
-- `queryFitnessAssessmentOverview`: VO2max, running level, threshold pace y
+- `queryEvoLab` (`section: "overview"`): VO2max, running level, threshold pace y
   predicciones.
 
 COROS no expone el email; el perfil muestra el email de auth como solo lectura.

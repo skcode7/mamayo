@@ -24,7 +24,7 @@ Birthday: 1984-03-09 (Age: 42)
 Gender: Male
 Nickname: karlos"""
 
-FITNESS = """Fitness Assessment Overview
+FITNESS = """EvoLab Overview
 ========================
 
 VO2max: 42
@@ -59,6 +59,17 @@ def test_parse_coros_profile() -> None:
     assert fitness["running_level"] == 73
     assert fitness["threshold_pace_seconds_per_km"] == 312
     assert fitness["predictions"]["five_k"] == 1497
+
+
+def test_parse_fitness_assessment_missing_fields() -> None:
+    fitness = parse_fitness_assessment("EvoLab Overview\n\nVO2max: 42")
+
+    assert fitness == {
+        "vo2max": 42.0,
+        "running_level": None,
+        "threshold_pace_seconds_per_km": None,
+        "predictions": None,
+    }
 
 
 def test_local_date_uses_profile_timezone() -> None:

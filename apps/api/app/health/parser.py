@@ -64,7 +64,9 @@ def parse_daily_health(text: str) -> dict[date, dict]:
             "calories": _search_int(block, r"Calories:\s*([\d,]+)"),
             "exercise_minutes": parse_minutes(_search(block, r"Exercise:\s*([^|\n]+)")),
             "floors": _search_int(block, r"Floors:\s*(\d+)"),
-            "stress_avg": _search_int(block, r"Stress:\s*Avg\s*(\d+)"),
+            "stress_avg": _search_int(
+                block, r"(?:Average\s+)?Stress:\s*(?:Avg\s*)?(\d+)"
+            ),
             "sleep_total_minutes": parse_minutes(_search(block, r"Total:\s*([^|\n]+)")),
             "sleep_deep_minutes": parse_minutes(_search(block, r"Deep:\s*([^|\n]+)")),
             "sleep_light_minutes": parse_minutes(_search(block, r"Light:\s*([^|\n]+)")),
@@ -74,8 +76,93 @@ def parse_daily_health(text: str) -> dict[date, dict]:
             "sleep_hr_min": _search_int(block, r"Sleep HR:.*?Min\s*(\d+)"),
             "sleep_hr_max": _search_int(block, r"Sleep HR:.*?Max\s*(\d+)"),
         }
+        values.update(_heart_rate_values(block))
         merge_daily(result, day, values)
     return result
+
+
+def parse_heart_rate_metric(text: str) -> dict[date, dict]:
+    """Extrae FC promedio/mín/máx y reposo de `queryDailyHealthData`."""
+
+    result: dict[date, dict] = {}
+    blocks = date_blocks(text)
+    for day, block in blocks:
+        values = _heart_rate_values(block)
+        if values:
+            merge_daily(result, day, values)
+
+    for day, values in parse_daily_health(text).items():
+        heart = {
+            key: value
+            for key, value in values.items()
+            if key in ("avg_hr", "min_hr", "max_hr", "resting_hr")
+        }
+        if heart:
+            merge_daily(result, day, heart)
+
+    resting_only = "resting" in text.lower() and not re.search(
+        r"average\s+heart\s+rate|heart\s+rate\s*:\s*avg",
+        text,
+        re.IGNORECASE,
+    )
+    for match in re.finditer(r"(\d{4}-\d{2}-\d{2}):\s*([^\n]+)", text):
+        day = parse_date(match.group(1))
+        if day is None:
+            continue
+        values = _heart_rate_values(match.group(2))
+        if not values:
+            bpm = re.search(r"(\d+)\s*bpm", match.group(2), re.IGNORECASE)
+            if bpm is None:
+                continue
+            if resting_only:
+                values = {"resting_hr": int(bpm.group(1))}
+            elif re.search(r"min|max|average|avg", match.group(2), re.IGNORECASE):
+                values = {"avg_hr": int(bpm.group(1))}
+                minimum = re.search(
+                    r"Min:?\s*(\d+)", match.group(2), re.IGNORECASE
+                )
+                maximum = re.search(
+                    r"Max:?\s*(\d+)", match.group(2), re.IGNORECASE
+                )
+                if minimum is not None:
+                    values["min_hr"] = int(minimum.group(1))
+                if maximum is not None:
+                    values["max_hr"] = int(maximum.group(1))
+        if values:
+            merge_daily(result, day, values)
+    return result
+
+
+def _heart_rate_values(text: str) -> dict:
+    values: dict = {}
+    average = re.search(
+        r"(?:Average\s+Heart\s+Rate|Avg\s+Heart\s+Rate|Avg\s+HR|"
+        r"(?<!Resting\s)Heart\s+Rate)\s*:\s*(?:Avg\s*)?(\d+)\s*bpm([^\n]*)",
+        text,
+        re.IGNORECASE,
+    )
+    if average is None:
+        average = re.search(
+            r"(?:Average|Avg)\s*:\s*(\d+)\s*bpm([^\n]*)", text, re.IGNORECASE
+        )
+    if average is not None:
+        values["avg_hr"] = int(average.group(1))
+        rest = average.group(2)
+        minimum = re.search(r"Min:?\s*(\d+)", rest, re.IGNORECASE)
+        maximum = re.search(r"Max:?\s*(\d+)", rest, re.IGNORECASE)
+        if minimum is not None:
+            values["min_hr"] = int(minimum.group(1))
+        if maximum is not None:
+            values["max_hr"] = int(maximum.group(1))
+
+    resting = re.search(
+        r"Resting(?:\s+(?:Heart\s+Rate|HR))?\s*:\s*(?:Avg\s*)?(\d+)\s*bpm",
+        text,
+        re.IGNORECASE,
+    )
+    if resting is not None:
+        values["resting_hr"] = int(resting.group(1))
+    return values
 
 
 def parse_sleep_overview(text: str) -> dict[date, dict]:
@@ -136,7 +223,13 @@ def parse_stress(text: str) -> dict[date, dict]:
     result: dict[date, dict] = {}
     for day, block in date_blocks(text):
         merge_daily(
-            result, day, {"stress_avg": _search_int(block, r"Average Stress:\s*(\d+)")}
+            result,
+            day,
+            {
+                "stress_avg": _search_int(
+                    block, r"(?:Average\s+)?Stress:\s*(?:Avg\s*)?(\d+)"
+                )
+            },
         )
     return result
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from app.sports.detail import detail_payload, parse_activity_detail
 
-RUNNING = """🏃 Outdoor Run Activity Details
+RUNNING = """Sport(100) Activity Summary
 ========================================
 
 Workout Time: 1:28:16
@@ -25,7 +25,7 @@ Training Focus: Base
 Performance: Normal
 Perceived Effort: Somewhat Tired"""
 
-STRENGTH = """🏋️ Strength Activity Details
+STRENGTH = """Sport(400) Activity Summary
 ========================================
 
 Workout Time: 27:02

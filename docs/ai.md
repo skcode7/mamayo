@@ -169,8 +169,8 @@ Ejemplo abreviado:
 ```
 
 La respuesta se pide en tres secciones: lectura de la sesión, qué cuidar y para la
-próxima. El esfuerzo percibido, la carga y el TE vienen de `getActivityDetail`, no del
-FIT. Si faltan, el prompt lo indica y no inventa valores. Ver
+próxima. El esfuerzo percibido, la carga y el TE vienen de `queryActivitySummary`, no
+del FIT. Si faltan, el prompt lo indica y no inventa valores. Ver
 [`docs/fit-metrics.md`](fit-metrics.md).
 
 Cuando hay un workout planificado compatible, el prompt agrega una tabla de **fases**

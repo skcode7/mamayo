@@ -1,4 +1,4 @@
-"""Parseo del detalle de COROS (`getActivityDetail`).
+"""Parseo del detalle de COROS (`queryActivitySummary`).
 
 COROS devuelve texto con líneas `Clave: valor`. El parser normaliza solo los campos
 que no vienen en el FIT; el texto original se conserva aparte para trazabilidad.
@@ -62,7 +62,7 @@ def _temperature(value: str) -> float | None:
 
 
 def parse_activity_detail(text: str) -> dict:
-    """Convierte el texto de `getActivityDetail` en un diccionario normalizado."""
+    """Convierte el texto de `queryActivitySummary` en un diccionario normalizado."""
 
     raw_lines = {}
     for line in text.splitlines():

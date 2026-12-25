@@ -72,6 +72,15 @@ Implicación: el adaptador `SportsDataSource` necesita una capa de parseo para l
 respuestas de texto y debe conservar siempre la respuesta cruda. Las series de
 actividad pueden consumirse de forma estructurada.
 
+## Actualización del MCP (2026-12-17)
+
+COROS actualizó su MCP y consolidó herramientas. El adaptador de Mamayo usa desde
+entonces las herramientas vigentes: `queryActivitySummary` (y `queryActivityDetail`
+si hace falta) para el detalle de actividad, `queryDailyHealthData` para salud diaria,
+FC y estrés, y `queryEvoLab` para recuperación (`section: "recovery"`) y condición
+física (`section: "overview"`). Los nombres anteriores de esta tabla corresponden a la
+validación histórica del 2026-11-29.
+
 ## Decisiones
 
 1. **Continuar con el adaptador de COROS.** El flujo OAuth y las lecturas necesarias

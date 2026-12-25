@@ -79,7 +79,7 @@ válida; sin ella la API no arranca. Los FIT usan `S3_ENDPOINT`, `S3_BUCKET`,
 
 El sync descarga el FIT, lo parsea con `fitdecode` y guarda un resumen agregado,
 laps, sets y splits en `activity_fit_metrics`. No guarda la serie de registros por
-segundo. También consulta `getActivityDetail` para esfuerzo percibido, carga, TE,
+segundo. También consulta `queryActivitySummary` para esfuerzo percibido, carga, TE,
 foco y performance, y lo guarda en `activities.coros_detail`.
 
 Backfill manual:

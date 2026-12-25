@@ -38,8 +38,10 @@ class FakeTokens:
 class FakeCaller:
     def __init__(self, payload: dict) -> None:
         self.payload = payload
+        self.calls: list[tuple[str, dict]] = []
 
     async def call(self, name: str, arguments: dict) -> dict:
+        self.calls.append((name, arguments))
         return self.payload
 
 
@@ -141,6 +143,29 @@ def test_fetch_activity_detail() -> None:
     text = asyncio.run(source.fetch_activity_detail(FitTarget("1", 100)))
 
     assert text == "Perceived Effort: Easy"
+    assert caller.calls == [
+        ("queryActivitySummary", {"labelId": "1", "sportType": 100})
+    ]
+
+
+def test_fetch_fitness_assessment_uses_evolab() -> None:
+    tokens = FakeTokens()
+    caller = FakeCaller(
+        {
+            "isError": False,
+            "content": [{"type": "text", "text": "VO2max: 42"}],
+        }
+    )
+    source = CorosMCPDataSource(
+        None, tokens, None, caller_factory=lambda token: caller
+    )
+
+    import asyncio
+
+    text = asyncio.run(source.fetch_fitness_assessment())
+
+    assert text == "VO2max: 42"
+    assert caller.calls == [("queryEvoLab", {"section": "overview"})]
 
 
 def test_fit_quota_error() -> None:

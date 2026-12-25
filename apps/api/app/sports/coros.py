@@ -77,12 +77,12 @@ class CorosMCPDataSource(SportsDataSource):
         return text_content(raw)
 
     async def fetch_fitness_assessment(self) -> str:
-        raw = await self._call("queryFitnessAssessmentOverview", {})
+        raw = await self._call("queryEvoLab", {"section": "overview"})
         return text_content(raw)
 
     async def fetch_activity_detail(self, target: FitTarget) -> str:
         raw = await self._call(
-            "getActivityDetail",
+            "queryActivitySummary",
             {"labelId": target.external_id, "sportType": target.sport_type},
         )
         return text_content(raw)

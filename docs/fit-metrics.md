@@ -8,7 +8,7 @@ IA. No guarda ni envía la serie de registros por segundo.
 | Fuente | Uso |
 |---|---|
 | FIT (`session`, `lap`, `set`, `record`) | Métricas medidas: tiempos, distancia, FC, ritmo, desnivel, cadencia, zancada, potencia, temperatura, laps, sets y splits. |
-| `getActivityDetail` | Campos que no están en el FIT: esfuerzo percibido, carga, TE aeróbico/anaeróbico, foco y performance. |
+| `queryActivitySummary` | Campos que no están en el FIT: esfuerzo percibido, carga, TE aeróbico/anaeróbico, foco y performance. |
 
 Cuando ambos traen el mismo dato, manda el FIT. No se usa el “Moving Average Pace” de
 COROS si el FIT ya trae ritmo.
@@ -79,10 +79,12 @@ volumen.
 - Máximo 50 filas; si hay más, se usa un paso mayor.
 - Se calculan con tiempo en movimiento, no con el tiempo detenido.
 
-## `getActivityDetail`
+## `queryActivitySummary`
 
 El detalle de COROS se consulta durante el sync para actividades que todavía no lo
-tienen. Se guarda en `activities.coros_detail`:
+tienen. Si la respuesta nueva deja algún campo requerido únicamente en
+`queryActivityDetail`, se completa con esa herramienta. Se guarda en
+`activities.coros_detail`:
 
 ```json
 {

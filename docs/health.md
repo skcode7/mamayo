@@ -10,10 +10,9 @@ Importa indicadores de COROS a `health_daily` y conserva las series originales e
 | Salud diaria | `queryDailyHealthData` |
 | Sueño | `querySleepOverview` |
 | HRV | `querySleepHrv` |
-| Frecuencia cardíaca promedio | `queryAvgHeartRate` |
-| Frecuencia cardíaca en reposo | `queryRestingHeartRate` |
-| Estrés diario | `queryStressLevel` |
-| Recuperación actual | `queryRecoveryStatus` |
+| Frecuencia cardíaca promedio y en reposo | `queryDailyHealthData` (`metrics: "heartRate"` si el resumen diario no las incluye) |
+| Estrés diario | `queryDailyHealthData` (`metrics: "stress"` si el resumen diario no lo incluye) |
+| Recuperación actual | `queryEvoLab` (`section: "recovery"`) |
 | Serie de health check | `queryHealthCheckTimeSeries` |
 | Serie de estrés | `queryStressTimeSeries` |
 
@@ -21,8 +20,10 @@ Importa indicadores de COROS a `health_daily` y conserva las series originales e
 
 Las herramientas con series temporales aceptan como máximo 7 días por llamada. La
 sincronización divide el rango solicitado en ventanas consecutivas y consolida por
-fecha. Las herramientas que solo aceptan `days` pueden devolver menos días que el
-rango solicitado; se guarda lo que COROS entregue.
+fecha. `queryDailyHealthData` consulta el rango con `days`; si la respuesta por defecto
+no incluye frecuencia cardíaca o estrés, se solicita la métrica correspondiente con
+`startDate`/`endDate` o `days` y se consolida sin sobrescribir valores presentes.
+`queryEvoLab` se consulta sin fechas para el estado actual de recuperación.
 
 ## Normalización
 

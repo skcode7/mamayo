@@ -17,11 +17,10 @@ from ..coros.tokens import CorosTokenManager
 from .base import HealthBatch, HealthDataSource
 from .parser import (
     merge_daily,
-    parse_avg_hr,
     parse_daily_health,
     parse_dated_blocks,
+    parse_heart_rate_metric,
     parse_recovery,
-    parse_resting_hr,
     parse_sleep_hrv,
     parse_sleep_overview,
     parse_stress,
@@ -50,7 +49,35 @@ class CorosHealthDataSource(HealthDataSource):
 
         raw = await self._safe("queryDailyHealthData", {"days": days}, batch)
         if raw is not None:
-            self._merge(batch.daily, parse_daily_health(text_content(raw)))
+            daily = parse_daily_health(text_content(raw))
+            self._merge(batch.daily, daily)
+            if not _has_heart_rate(daily):
+                raw = await self._safe(
+                    "queryDailyHealthData",
+                    {"days": days, "metrics": "heartRate"},
+                    batch,
+                )
+                if raw is not None:
+                    self._merge(
+                        batch.daily, parse_heart_rate_metric(text_content(raw))
+                    )
+            if not _has_stress(daily):
+                raw = await self._safe(
+                    "queryDailyHealthData",
+                    {"days": days, "metrics": "stress"},
+                    batch,
+                )
+                if raw is not None:
+                    text = text_content(raw)
+                    self._merge(batch.daily, parse_stress(text))
+                    self._merge(
+                        batch.daily,
+                        {
+                            day: values
+                            for day, values in parse_daily_health(text).items()
+                            if "stress_avg" in values
+                        },
+                    )
 
         for window_start, window_end in _windows(start_date, end_date):
             raw = await self._safe(
@@ -69,12 +96,6 @@ class CorosHealthDataSource(HealthDataSource):
                 self._merge(batch.daily, assessment)
                 for day, block in series.items():
                     batch.timeseries[(day, "sleep_hrv")] = {"text": block}
-
-            raw = await self._safe(
-                "queryAvgHeartRate", _range_args(window_start, window_end), batch
-            )
-            if raw is not None:
-                self._merge(batch.daily, parse_avg_hr(text_content(raw)))
 
             raw = await self._safe(
                 "queryHealthCheckTimeSeries",
@@ -96,15 +117,7 @@ class CorosHealthDataSource(HealthDataSource):
                 for day, block in parse_dated_blocks(text).items():
                     batch.timeseries[(day, "stress_timeseries")] = {"text": block}
 
-        raw = await self._safe("queryRestingHeartRate", {"days": days}, batch)
-        if raw is not None:
-            self._merge(batch.daily, parse_resting_hr(text_content(raw)))
-
-        raw = await self._safe("queryStressLevel", {"days": days}, batch)
-        if raw is not None:
-            self._merge(batch.daily, parse_stress(text_content(raw)))
-
-        raw = await self._safe("queryRecoveryStatus", {}, batch)
+        raw = await self._safe("queryEvoLab", {"section": "recovery"}, batch)
         if raw is not None:
             merge_daily(batch.daily, end_date, parse_recovery(text_content(raw)))
 
@@ -139,6 +152,15 @@ class CorosHealthDataSource(HealthDataSource):
     def _merge(target: dict, parsed: dict) -> None:
         for day, values in parsed.items():
             merge_daily(target, day, values)
+
+
+def _has_heart_rate(daily: dict) -> bool:
+    keys = ("avg_hr", "min_hr", "max_hr", "resting_hr")
+    return any(any(key in values for key in keys) for values in daily.values())
+
+
+def _has_stress(daily: dict) -> bool:
+    return any("stress_avg" in values for values in daily.values())
 
 
 def _windows(start_date: date, end_date: date, size: int = 7):

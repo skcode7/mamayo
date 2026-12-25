@@ -5,6 +5,7 @@ from datetime import date
 from app.health.parser import (
     parse_avg_hr,
     parse_daily_health,
+    parse_heart_rate_metric,
     parse_recovery,
     parse_resting_hr,
     parse_sleep_hrv,
@@ -18,9 +19,18 @@ Note: sleep entries are dated by their wake-up day.
 --- 20261127 ---
 Steps: 8,319 | Calories: 750 kcal | Exercise: 39 min
 Stress: Avg 37
+Heart Rate: Avg 82 bpm | Min 52 bpm | Max 141 bpm
+Resting Heart Rate: 57 bpm
 Sleep Summary:
   Total: 7h 12min | Deep: 1h 20min | Light: 4h 21min | REM: 1h 23min | Awake: 8 min
   Sleep HR: Avg 61 bpm | Min 51 bpm | Max 79 bpm
+"""
+
+HEART_RATE_METRIC = """Heart Rate — Last 3 days
+
+2026-11-27:
+  Average Heart Rate: 82 bpm (Min: 52, Max: 141)
+  Resting Heart Rate: 57 bpm
 """
 
 SLEEP = """Sleep Overview
@@ -64,6 +74,10 @@ def test_parse_daily_health() -> None:
     assert result["calories"] == 750
     assert result["exercise_minutes"] == 39
     assert result["stress_avg"] == 37
+    assert result["avg_hr"] == 82
+    assert result["min_hr"] == 52
+    assert result["max_hr"] == 141
+    assert result["resting_hr"] == 57
     assert result["sleep_total_minutes"] == 7 * 60 + 12
     assert result["sleep_deep_minutes"] == 80
     assert result["sleep_hr_avg"] == 61
@@ -127,6 +141,38 @@ def test_parse_hr_and_stress() -> None:
 
     stress = parse_stress("2026-11-29:\nAverage Stress: 46\n")
     assert stress[date(2026, 11, 29)]["stress_avg"] == 46
+
+
+def test_heart_rate_parser_does_not_confuse_resting_with_average() -> None:
+    result = parse_daily_health(
+        "--- 20261127 ---\nResting Heart Rate: 57 bpm\n"
+    )[date(2026, 11, 27)]
+    assert result["resting_hr"] == 57
+    assert "avg_hr" not in result
+
+
+def test_parse_heart_rate_metric() -> None:
+    result = parse_heart_rate_metric(HEART_RATE_METRIC)[date(2026, 11, 27)]
+    assert result == {
+        "avg_hr": 82,
+        "min_hr": 52,
+        "max_hr": 141,
+        "resting_hr": 57,
+    }
+
+    inline = parse_heart_rate_metric(
+        "Heart Rate — Last 2 days\n2026-11-29: 80 bpm (Min: 50, Max: 140)\n"
+    )
+    assert inline[date(2026, 11, 29)] == {
+        "avg_hr": 80,
+        "min_hr": 50,
+        "max_hr": 140,
+    }
+
+    resting = parse_heart_rate_metric(
+        "Resting Heart Rate — Last 2 days\n2026-11-29: 55 bpm\n"
+    )
+    assert resting[date(2026, 11, 29)] == {"resting_hr": 55}
 
 
 def test_parse_recovery() -> None:
