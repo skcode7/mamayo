@@ -1,8 +1,7 @@
 # Web
 
-PWA en SvelteKit que muestra el resumen deportivo de `GET /dashboard/summary` y el
-listado de competencias. Es la primera superficie de la plataforma; el resto de las
-rutas se agregan en cambios posteriores.
+PWA en SvelteKit que muestra el resumen deportivo, actividades, competencias y el
+seguimiento de sesiones planificadas frente a las registradas.
 
 ## Requisitos
 
@@ -78,8 +77,16 @@ Ver [`docs/auth.md`](auth.md) y [`docs/profile.md`](profile.md).
 - El resumen se pide con 10 días. Ritmo promedio y sueño promedio usan ese periodo.
 - Tarjetas: objetivo semanal, ritmo promedio, sueño promedio, próximo workout y última
   actividad.
-- La tarjeta **Última Actividad** abre el mismo modal de análisis del listado mediante
-  `/activities?analysis=<id>`; **Ver todas** va a `/activities`.
+- La superficie principal de **Última actividad** abre el mismo modal de análisis del
+  listado mediante `/activities?analysis=<id>`; **Ver todas** va a `/activities` como
+  acción independiente.
+- La tarjeta **Seguimiento de sesiones** abre `/training-schedule` al tocarla, hacer
+  clic o activarla con teclado.
+- Cuando no hay una propuesta guardada, la superficie de **Sugerencia de workout**
+  genera una propuesta al tocarla, hacer clic o activarla con teclado; con una propuesta
+  pendiente, **Aprobar**, **Descartar** y **Regenerar** siguen siendo acciones separadas.
+- Las vistas internas que permiten regresar a Inicio usan el enlace **Volver a inicio**
+  con destino `/`.
 - No hay tarjetas de actividades, distancia, duración, HRV ni running, ni secciones de
   actividades o competencias recientes.
 - Competencias está en el menú de usuario.
@@ -101,6 +108,7 @@ Los atajos abren COROS o los listados internos:
 |---|---|
 | Abrir COROS | `https://t.coros.com/admin/views/dash-board` |
 | Ver todos (próximo workout) | `https://t.coros.com/admin/views/schedule` |
+| Seguimiento de sesiones | `/training-schedule` |
 | Ver todas (última actividad) | `/activities` |
 | Competencias | `/competitions` |
 
@@ -193,6 +201,24 @@ El alta manual y la restauración de eliminadas quedan para cambios posteriores.
 análisis usa el modelo de texto default y requiere `OPENROUTER_API_KEY`. Ver
 [`docs/activity-notes.md`](activity-notes.md) y [`docs/ai.md`](ai.md).
 
+## Seguimiento de sesiones
+
+`/training-schedule` consulta `GET /training-schedule` para el rango elegido y muestra
+cada sesión en una tarjeta. Por defecto consulta desde 14 días atrás hasta 30 días
+adelante. La vista presenta duración y distancia planificadas y realizadas cuando los
+datos existen; las diferencias solo aparecen cuando hay ambos valores. El detalle por
+fases se despliega únicamente cuando la API dispone de fases utilizables y medidas
+compatibles. Las sesiones sin actividad se muestran como **Pendiente de asociación**,
+no como incumplidas.
+
+El selector obtiene actividades activas con `GET /activities`, filtra por deporte
+compatible y permite cargar más páginas del historial. **Vincular actividad** guarda
+una asociación manual 1:1, incluso si la fecha es distinta; si ya existe un vínculo
+manual en otra sesión, se presenta el conflicto que devuelve la API. **Quitar vínculo**
+pide confirmación, conserva ambos registros y evita que esa sesión vuelva a asociarse
+automáticamente de inmediato. La vista ofrece reintento ante errores, estados de carga,
+vacío y sin conexión, y se puede operar con teclado.
+
 ## Actualización de la PWA
 
 La app comprueba si hay un service worker nuevo al abrir, al volver a la pestaña y cada
@@ -242,6 +268,7 @@ Incluido:
 - Inicio compacto de solo lectura.
 - Objetivo semanal de running con progreso y semana anterior.
 - Tablas paginadas de competencias y actividades con infinite scrolling.
+- Seguimiento planificado/realizado en `/training-schedule` con vínculos manuales.
 - Sincronización manual de actividades desde el listado y sincronización completa desde el dashboard.
 - Edición y borrado lógico de actividades migradas.
 - Notas de texto y análisis con IA en actividades.

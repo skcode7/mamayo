@@ -26,6 +26,20 @@ Sleep Summary:
   Sleep HR: Avg 61 bpm | Min 51 bpm | Max 79 bpm
 """
 
+DAILY_CURRENT_FORMAT = """Daily Health Data — Last 1 days | Resting HR (current): 55 bpm
+Note: sleep entries are dated by their wake-up day.
+
+--- 20261201 ---
+Steps: 1,234 | Calories: 210 kcal | Exercise: 17 min
+Average Stress: 24
+Relaxed: 20 | Low: 30 | Medium: 30 | High: 20
+Heart Rate: Avg 76 bpm | Min 45 bpm | Max 132 bpm
+Test RHR: 53 bpm
+Sleep Summary:
+  Total: 7h 0min | Deep: 1h 15min | Light: 4h 20min | REM: 1h 20min | Awake: 5 min
+  Sleep HR: Avg 60 bpm | Min 48 bpm | Max 75 bpm
+"""
+
 HEART_RATE_METRIC = """Heart Rate — Last 3 days
 
 2026-11-27:
@@ -83,6 +97,16 @@ def test_parse_daily_health() -> None:
     assert result["sleep_hr_avg"] == 61
     assert result["sleep_hr_min"] == 51
     assert result["sleep_hr_max"] == 79
+
+
+def test_parse_daily_health_current_mcp_format() -> None:
+    result = parse_daily_health(DAILY_CURRENT_FORMAT)[date(2026, 12, 1)]
+
+    assert result["avg_hr"] == 76
+    assert result["min_hr"] == 45
+    assert result["max_hr"] == 132
+    assert result["resting_hr"] == 53
+    assert result["stress_avg"] == 24
 
 
 def test_parse_sleep_overview() -> None:

@@ -2,7 +2,7 @@
 
 ## 1. Formatos vigentes
 
-- [ ] 1.1 Obtener respuestas reales sin secretos de `queryDailyHealthData`, `queryEvoLab` (`recovery` y `overview`), `queryActivitySummary` y, si aplica, `queryActivityDetail`; registrar en fixtures anónimos los bloques que necesitan los parsers y verificar que los nombres de campos sean los esperados.
+- [x] 1.1 Obtener respuestas reales sin secretos de `queryDailyHealthData`, `queryEvoLab` (`recovery` y `overview`) y `queryActivitySummary`; registrar en fixtures anónimos los bloques que necesitan los parsers y verificar que los nombres de campos sean los esperados. La respuesta diaria actual usa `Test RHR` para la frecuencia cardíaca en reposo.
 
 ## 2. Salud
 

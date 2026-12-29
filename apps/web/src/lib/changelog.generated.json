@@ -2,6 +2,49 @@
   "schemaVersion": 1,
   "versions": [
     {
+      "version": "1.1.0",
+      "date": "2026-12-29",
+      "sections": [
+        {
+          "kind": "added",
+          "items": [
+            {
+              "text": "Seguimiento de sesiones planificadas frente a actividades registradas en `/training-schedule`, con comparación de métricas disponibles y detalle por fases cuando hay datos compatibles",
+              "change": "compare-planned-actual-sessions"
+            },
+            {
+              "text": "Vínculos manuales entre sesiones y actividades compatibles, incluso cuando sus fechas difieren, sin asociar automáticamente parejas ambiguas",
+              "change": "compare-planned-actual-sessions"
+            }
+          ]
+        },
+        {
+          "kind": "changed",
+          "items": [
+            {
+              "text": "Las tarjetas de Inicio activan su acción principal desde la superficie; se mantienen independientes **Ver todas**, las decisiones de sugerencias y el acceso a COROS. Los enlaces internos usan **Volver a inicio**",
+              "change": "unify-home-card-interactions"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.0.1",
+      "date": "2026-12-28",
+      "sections": [
+        {
+          "kind": "fixed",
+          "items": [
+            {
+              "text": "Se actualizaron las consultas de salud, actividad y condición física a las herramientas vigentes del MCP de COROS; la FC en reposo también reconoce `Test RHR`",
+              "change": "migrate-coros-mcp-tools"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.0",
       "date": "2026-12-13",
       "sections": [

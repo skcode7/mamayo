@@ -51,24 +51,34 @@ Además de los planes, el sync consulta `queryScheduledWorkoutDetails` para las 
 del calendario que no pertenecen a un plan (sin `Plan ID`) y tienen `idInPlan`. Guarda el
 `Course JSON` completo en `structure` y su `sportType` en la sesión.
 
-- Solo se aceptan los deportes que el curso describe con secciones: running (1), ciclismo
-  (2) y trail (5).
+- Para guardar estructura detallada se aceptan los cursos que COROS describe con secciones:
+  running (1), ciclismo (2) y trail (5). Esto no limita la comparación a nivel de sesión:
+  los demás deportes se conservan con sus datos disponibles, sin inventar fases.
 - Un deporte fuera de ese conjunto, o una respuesta sin `Course JSON`, deja la estructura
   nula sin borrar la sesión ni una estructura anterior.
 - Los workouts de un plan siguen usando `queryTrainingPlanDetails`.
 
-Para unir una actividad ejecutada con su workout, se usa la fecha local de la actividad
-(zona horaria del perfil) y el deporte:
+Para comparar una actividad ejecutada con su sesión, se usa la fecha local de la actividad
+(zona horaria del perfil) y el deporte compatible:
 
 | Plan | Actividad |
 |---|---|
 | 1 running | 100, 102–105 |
 | 5 trail | 101 |
 | 2 ciclismo | 200–209 (incluye Gravel) |
+| 4 fuerza | 4, 402 |
+| 400 gym cardio | 400, si COROS entrega ese código para la sesión |
 
-Solo se usa el workout si hay **exactamente uno** compatible ese día con estructura y
-secciones. Si hay varios, no se elige al azar: el detalle cae en los laps medidos. No se
-empareja por nombre ni por duración.
+La asociación automática requiere una única sesión y una única actividad compatible ese
+día; incluye sesiones locales de Mamayo y no requiere `Course JSON` ni fases. Si hay varias
+opciones, no se elige al azar. Los deportes sin correspondencia conocida no se asocian
+automáticamente.
+
+El vínculo manual puede asociar una actividad compatible de otra fecha y prevalece sobre
+la coincidencia automática. El vínculo identifica la sesión por su clave estable, así que
+se conserva si COROS la reprograma. Al quitar manualmente una asociación, la sesión queda
+excluida de nuevas coincidencias automáticas. La ausencia de actividad asociada no se
+interpreta por sí sola como incumplimiento.
 
 ## Contexto para generación
 
@@ -107,10 +117,28 @@ El nivel de detalle de cada sesión sigue la estructura guardada:
 curl -X POST "http://localhost:8000/integrations/coros/sync/plans?from=2026-11-23&to=2026-12-20"
 curl "http://localhost:8000/training-plans?limit=20"
 curl "http://localhost:8000/training-schedule?from=2026-11-23&to=2026-12-20"
+curl -X PUT "http://localhost:8000/training-schedule/42/activity" \
+  -H "Content-Type: application/json" \
+  -d '{"activity_id":123}'
+curl -X DELETE "http://localhost:8000/training-schedule/42/activity"
 ```
 
 El rango de sincronización debe ser válido y no superar 90 días. Una segunda
 sincronización actualiza sin duplicar.
+
+`PUT /training-schedule/{scheduled_workout_id}/activity` crea o reemplaza el vínculo
+manual de esa sesión. La actividad debe existir, estar activa y tener un deporte
+compatible; no es necesario que coincida la fecha. Una actividad que solo tenía una
+coincidencia automática puede vincularse manualmente a otra sesión: desde entonces la
+asociación manual prevalece y esa actividad deja de participar en otras coincidencias.
+Si ya tiene un vínculo manual con otra sesión, la API responde `409` sin cambiarlo.
+Una sesión inexistente o actividad inexistente responde `404`; un deporte incompatible
+responde `422`.
+
+`DELETE /training-schedule/{scheduled_workout_id}/activity` quita solo el vínculo de
+esa sesión y la excluye de la asociación automática inmediata. Conserva la actividad y
+la sesión planificada. Ambas operaciones devuelven la sesión actualizada con su
+comparación; una sesión sin actividad queda como `pending`, no como incumplida.
 
 ## Privacidad e IDs
 

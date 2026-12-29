@@ -457,6 +457,23 @@
         <LastActivityCard activity={lastActivity} onOpen={openLastActivity} />
       </div>
 
+      <a
+        href="/training-schedule"
+        class="block min-h-20 rounded-2xl border border-orange-200 bg-orange-50/70 px-4 py-4 transition hover:border-orange-300 hover:bg-orange-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600 sm:px-5"
+      >
+        <span class="min-w-0">
+          <span class="block text-xs font-semibold uppercase tracking-wide text-orange-700">
+            Entrenamiento
+          </span>
+          <span class="mt-1 block text-base font-semibold text-stone-900">
+            Seguimiento de sesiones
+          </span>
+          <span class="mt-0.5 block text-sm text-stone-600">
+            Compara lo planificado con tus actividades.
+          </span>
+        </span>
+      </a>
+
       {#if showSuggestionCard}
         <WorkoutSuggestionCard
           {suggestion}

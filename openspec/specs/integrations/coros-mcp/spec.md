@@ -345,7 +345,7 @@ La API SHALL solicitar a COROS las URLs de descarga de los FIT de las actividade
 
 ### Requirement: Herramientas de salud en el MCP
 
-La API SHALL invocar las herramientas de salud de COROS (`queryDailyHealthData`, `querySleepOverview`, `querySleepHrv`, `queryAvgHeartRate`, `queryRestingHeartRate`, `queryStressLevel`, `queryRecoveryStatus`) y SHALL conservar el payload crudo de cada una.
+La API SHALL invocar las herramientas de salud vigentes de COROS (`queryDailyHealthData`, `querySleepOverview`, `querySleepHrv`, `queryHealthCheckTimeSeries`, `queryStressTimeSeries` y `queryEvoLab` para recuperación) y SHALL conservar el payload crudo de cada una.
 
 #### Scenario: Sincronización completa
 

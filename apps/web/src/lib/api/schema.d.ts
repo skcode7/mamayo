@@ -380,6 +380,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/training-schedule/{scheduled_workout_id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Link Schedule Activity */
+        put: operations["link_schedule_activity_training_schedule__scheduled_workout_id__activity_put"];
+        post?: never;
+        /** Unlink Schedule Activity */
+        delete: operations["unlink_schedule_activity_training_schedule__scheduled_workout_id__activity_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/profile": {
         parameters: {
             query?: never;
@@ -1179,6 +1197,38 @@ export interface components {
             /** Sources */
             sources: components["schemas"]["SourceCheckRead"][];
         };
+        /** ComparedActivityRead */
+        ComparedActivityRead: {
+            /** Id */
+            id: number;
+            /** Sport Type */
+            sport_type: number;
+            /** Sport Name */
+            sport_name: string;
+            /** Started At */
+            started_at: string | null;
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /** Distance Meters */
+            distance_meters: number | null;
+            /** Avg Pace Seconds Per Km */
+            avg_pace_seconds_per_km: number | null;
+            /** Avg Hr */
+            avg_hr: number | null;
+            /** Calories */
+            calories: number | null;
+            /** Sets */
+            sets: number | null;
+        };
+        /** ComparisonMetricRead */
+        ComparisonMetricRead: {
+            /** Planned */
+            planned: number | null;
+            /** Actual */
+            actual: number | null;
+            /** Difference */
+            difference: number | null;
+        };
         /** CompetitionCreate */
         CompetitionCreate: {
             /**
@@ -1752,6 +1802,11 @@ export interface components {
             /** Errors */
             errors: components["schemas"]["ImportErrorRead"][];
         };
+        /** LinkActivityRequest */
+        LinkActivityRequest: {
+            /** Activity Id */
+            activity_id: number;
+        };
         /** LinkRequest */
         LinkRequest: {
             /** Activity Id */
@@ -1968,6 +2023,7 @@ export interface components {
             structure: {
                 [key: string]: unknown;
             } | null;
+            comparison: components["schemas"]["SessionComparisonRead"];
         };
         /** ScheduledWorkoutSummary */
         ScheduledWorkoutSummary: {
@@ -1988,6 +2044,21 @@ export interface components {
             estimated_seconds: number | null;
             /** Origin */
             origin: string;
+        };
+        /** SessionComparisonRead */
+        SessionComparisonRead: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "matched" | "pending";
+            /** Association Source */
+            association_source: ("automatic" | "manual" | "ignored") | null;
+            activity: components["schemas"]["ComparedActivityRead"] | null;
+            duration_seconds: components["schemas"]["ComparisonMetricRead"] | null;
+            distance_meters: components["schemas"]["ComparisonMetricRead"] | null;
+            /** Phases */
+            phases: components["schemas"]["SessionSegmentRead"][];
         };
         /** SessionDetailRead */
         SessionDetailRead: {
@@ -3025,6 +3096,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduleList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_schedule_activity_training_schedule__scheduled_workout_id__activity_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scheduled_workout_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkActivityRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledWorkoutRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlink_schedule_activity_training_schedule__scheduled_workout_id__activity_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scheduled_workout_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledWorkoutRead"];
                 };
             };
             /** @description Validation Error */

@@ -35,7 +35,7 @@ El email SHALL provenir de auth y no SHALL editarse desde el perfil.
 ### Requirement: Importación desde COROS
 
 La API SHALL consultar de `queryUserInfo` altura, peso, fecha de nacimiento, género y
-nickname, y de `queryFitnessAssessmentOverview` VO2max, threshold pace y predicciones.
+nickname, y de `queryEvoLab` VO2max, threshold pace y predicciones.
 La consulta SHALL devolver un borrador sin modificar el perfil. La API SHALL aplicar
 solo los campos aceptados explícitamente por el usuario. Los campos ausentes SHALL
 quedar nulos y el usuario SHALL poder editarlos.

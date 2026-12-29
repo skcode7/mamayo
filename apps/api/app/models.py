@@ -272,6 +272,13 @@ class ScheduledWorkout(Base):
     origin: Mapped[str] = mapped_column(
         String(16), default="coros", server_default="coros", nullable=False
     )
+    activity_id: Mapped[int | None] = mapped_column(
+        ForeignKey("activities.id", ondelete="SET NULL"),
+        unique=True,
+        index=True,
+        nullable=True,
+    )
+    activity_link_mode: Mapped[str | None] = mapped_column(String(16), nullable=True)
     raw_payload_id: Mapped[int | None] = mapped_column(
         ForeignKey("coros_raw_payload.id", ondelete="SET NULL"), nullable=True
     )

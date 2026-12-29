@@ -3,6 +3,10 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import date
 
+import pytest
+from sqlalchemy.exc import IntegrityError
+
+from app.models import Activity, ScheduledWorkout
 from app.plans.base import PlanCourse, PlanDetail, PlanRecord, ScheduleRecord
 from app.plans.repository import PlanRepository, ScheduleRepository
 
@@ -107,6 +111,69 @@ def test_schedule_upsert_stores_sport_and_structure_without_clearing(session) ->
     assert created_again is False
     assert again.sport_type == 1
     assert again.structure == structure
+
+
+def test_schedule_upsert_preserves_manual_and_ignored_activity_links(session) -> None:
+    repo = ScheduleRepository(session)
+    row, _ = repo.upsert(session_record(), raw_payload_id=None)
+    activity = Activity(
+        external_id="activity-1",
+        sport_type=100,
+        sport_name="Outdoor Run",
+    )
+    session.add(activity)
+    session.commit()
+
+    row.activity_id = activity.id
+    row.activity_link_mode = "manual"
+    session.commit()
+
+    moved = replace(session_record(), date=date(2026, 11, 24))
+    updated, created = repo.upsert(moved, raw_payload_id=None)
+
+    assert created is False
+    assert updated.id == row.id
+    assert updated.date == date(2026, 11, 24)
+    assert updated.activity_id == activity.id
+    assert updated.activity_link_mode == "manual"
+
+    updated.activity_id = None
+    updated.activity_link_mode = "ignored"
+    session.commit()
+    repo.upsert(replace(moved, date=date(2026, 11, 25)), raw_payload_id=None)
+
+    assert updated.activity_id is None
+    assert updated.activity_link_mode == "ignored"
+
+
+def test_schedule_activity_link_is_unique(session) -> None:
+    first = ScheduledWorkout(
+        external_key="standalone:1",
+        date=date(2026, 11, 23),
+        name="Session 1",
+    )
+    second = ScheduledWorkout(
+        external_key="standalone:2",
+        date=date(2026, 11, 24),
+        name="Session 2",
+    )
+    activity = Activity(
+        external_id="activity-1",
+        sport_type=100,
+        sport_name="Outdoor Run",
+    )
+    session.add_all([first, second, activity])
+    session.commit()
+
+    first.activity_id = activity.id
+    first.activity_link_mode = "manual"
+    session.commit()
+
+    second.activity_id = activity.id
+    second.activity_link_mode = "manual"
+    session.add(second)
+    with pytest.raises(IntegrityError):
+        session.commit()
 
 
 def test_apply_course_stores_structure(session) -> None:

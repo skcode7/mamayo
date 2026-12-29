@@ -31,6 +31,8 @@ no incluye frecuencia cardíaca o estrés, se solicita la métrica correspondien
 (score, duración, etapas y porcentajes), HRV, frecuencia cardíaca y recuperación. Los
 campos ausentes quedan nulos y una segunda sincronización actualiza solo los valores
 presentes, sin borrar los que cargó otra herramienta.
+El campo `Test RHR` de `queryDailyHealthData` se normaliza como frecuencia cardíaca en
+reposo.
 
 `health_timeseries` guarda las series de HRV, health check y estrés como bloques de
 texto por fecha. `coros_raw_payload` conserva la respuesta completa de cada

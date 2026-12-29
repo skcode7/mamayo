@@ -118,6 +118,26 @@ class ScheduleRepository:
         self.session.refresh(row)
         return row, created
 
+    def get(self, workout_id: int) -> ScheduledWorkout | None:
+        return self.session.get(ScheduledWorkout, workout_id)
+
+    def set_activity_link(
+        self,
+        workout_id: int,
+        activity_id: int | None,
+        *,
+        mode: str,
+    ) -> ScheduledWorkout | None:
+        row = self.get(workout_id)
+        if row is None:
+            return None
+        row.activity_id = activity_id
+        row.activity_link_mode = mode
+        row.updated_at = utcnow()
+        self.session.commit()
+        self.session.refresh(row)
+        return row
+
     def apply_course(self, plan_external_id: str, course: PlanCourse) -> bool:
         row = self.session.scalar(
             select(ScheduledWorkout).where(

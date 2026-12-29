@@ -8,6 +8,31 @@ uso personal diario; los módulos posteriores se versionan como `1.x`.
 El historial es curado: resume lo que cambió para quien usa la plataforma, no
 reemplaza `git log` ni el detalle de cada change en `openspec/changes/`.
 
+## [1.1.0] - 2026-12-29
+
+### Agregado
+
+- Seguimiento de sesiones planificadas frente a actividades registradas en
+  `/training-schedule`, con comparación de métricas disponibles y detalle por fases
+  cuando hay datos compatibles (`change: compare-planned-actual-sessions`).
+- Vínculos manuales entre sesiones y actividades compatibles, incluso cuando sus fechas
+  difieren, sin asociar automáticamente parejas ambiguas
+  (`change: compare-planned-actual-sessions`).
+
+### Cambiado
+
+- Las tarjetas de Inicio activan su acción principal desde la superficie; se mantienen
+  independientes **Ver todas**, las decisiones de sugerencias y el acceso a COROS. Los
+  enlaces internos usan **Volver a inicio** (`change: unify-home-card-interactions`).
+
+## [1.0.1] - 2026-12-28
+
+### Corregido
+
+- Se actualizaron las consultas de salud, actividad y condición física a las
+  herramientas vigentes del MCP de COROS; la FC en reposo también reconoce `Test RHR`
+  (`change: migrate-coros-mcp-tools`).
+
 ## [1.0.0] - 2026-12-13
 
 ### Agregado

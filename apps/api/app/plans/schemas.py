@@ -1,10 +1,46 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
+from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from ..models import ScheduledWorkout, TrainingPlan
+from ..session_detail.schemas import SessionSegmentRead
+
+
+class ComparisonMetricRead(BaseModel):
+    planned: int | float | None
+    actual: int | float | None
+    difference: int | float | None
+
+
+class ComparedActivityRead(BaseModel):
+    id: int
+    sport_type: int
+    sport_name: str
+    started_at: datetime | None
+    duration_seconds: int | None
+    distance_meters: int | None
+    avg_pace_seconds_per_km: int | None
+    avg_hr: int | None
+    calories: int | None
+    sets: int | None
+
+
+class SessionComparisonRead(BaseModel):
+    status: Literal["matched", "pending"]
+    association_source: Literal["automatic", "manual", "ignored"] | None
+    activity: ComparedActivityRead | None
+    duration_seconds: ComparisonMetricRead | None
+    distance_meters: ComparisonMetricRead | None
+    phases: list[SessionSegmentRead]
+
+
+class LinkActivityRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    activity_id: int = Field(gt=0)
 
 
 class TrainingPlanRead(BaseModel):
@@ -48,10 +84,18 @@ class ScheduledWorkoutRead(BaseModel):
     score: float | None
     estimated_seconds: int | None
     structure: dict | None
+    comparison: SessionComparisonRead
 
     @classmethod
-    def from_row(cls, row: ScheduledWorkout) -> ScheduledWorkoutRead:
-        return cls(**{field: getattr(row, field) for field in cls.model_fields})
+    def from_row(
+        cls, row: ScheduledWorkout, comparison: SessionComparisonRead
+    ) -> ScheduledWorkoutRead:
+        values = {
+            field: getattr(row, field)
+            for field in cls.model_fields
+            if field != "comparison"
+        }
+        return cls(**values, comparison=comparison)
 
 
 class ScheduleList(BaseModel):

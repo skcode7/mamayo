@@ -17,26 +17,18 @@
   } = $props();
 </script>
 
-<article class="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
-  <div class="flex items-start justify-between gap-2">
-    <p class="text-xs font-medium uppercase tracking-wide text-stone-500">
-      Última actividad
-    </p>
-    <a
-      href="/activities"
-      class="shrink-0 text-xs font-medium text-orange-700 hover:text-orange-800"
-    >
-      Ver todas
-    </a>
-  </div>
-
-  {#if activity}
+{#if activity}
+  <article class="relative rounded-2xl border border-stone-200 bg-white shadow-sm">
     <button
       type="button"
       onclick={onOpen}
-      class="mt-2 w-full rounded-xl text-left transition hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
+      aria-label={`Abrir análisis de la última actividad: ${activity.sport_name}`}
+      class="block w-full cursor-pointer rounded-2xl p-4 text-left transition hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
     >
-      <p class="truncate text-lg font-semibold text-stone-900">
+      <p class="pr-20 text-xs font-medium uppercase tracking-wide text-stone-500">
+        Última actividad
+      </p>
+      <p class="mt-2 truncate text-lg font-semibold text-stone-900">
         {activity.sport_name}
       </p>
       <p class="mt-1 text-sm text-stone-500">
@@ -68,13 +60,29 @@
           </dd>
         </div>
       </dl>
-      <span class="mt-3 inline-flex text-sm font-medium text-orange-700">
-        Ver análisis →
-      </span>
     </button>
-  {:else}
+    <a
+      href="/activities"
+      class="absolute right-4 top-4 z-10 rounded text-xs font-medium text-orange-700 hover:text-orange-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
+    >
+      Ver todas
+    </a>
+  </article>
+{:else}
+  <article class="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+    <div class="flex items-start justify-between gap-2">
+      <p class="text-xs font-medium uppercase tracking-wide text-stone-500">
+        Última actividad
+      </p>
+      <a
+        href="/activities"
+        class="shrink-0 text-xs font-medium text-orange-700 hover:text-orange-800"
+      >
+        Ver todas
+      </a>
+    </div>
     <p class="mt-2 text-lg font-semibold text-stone-500">
       Sin actividades todavía
     </p>
-  {/if}
-</article>
+  </article>
+{/if}

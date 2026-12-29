@@ -152,10 +152,11 @@ marca y no SHALL revivir la actividad.
 
 ### Requirement: Detalle de COROS por actividad
 
-La API SHALL consultar `getActivityDetail` durante el sync para actividades sin
+La API SHALL consultar las herramientas vigentes de detalle de actividad de COROS
+(`queryActivitySummary` y/o `queryActivityDetail`) durante el sync para actividades sin
 detalle y guardar en `activities.coros_detail` el esfuerzo percibido, carga, TE
-aeróbico/anaeróbico, foco y performance. La consulta SHALL estar acotada por sync y un
-fallo no SHALL abortar la sincronización.
+aeróbico/anaeróbico, foco y performance cuando estén presentes. La consulta SHALL estar
+acotada por sync y un fallo no SHALL abortar la sincronización.
 
 #### Scenario: Detalle disponible
 
@@ -172,7 +173,7 @@ fallo no SHALL abortar la sincronización.
 
 #### Scenario: Falla de COROS
 
-- **WHEN** `getActivityDetail` falla para una actividad
+- **WHEN** la consulta de detalle falla para una actividad
 - **THEN** se registra un aviso
 - **AND** la actividad y el resto de la sincronización continúan
 
@@ -185,5 +186,5 @@ fallo no SHALL abortar la sincronización.
 #### Scenario: Detalle no expuesto
 
 - **WHEN** se consulta una actividad o sus métricas
-- **THEN** la respuesta no incluye el texto crudo de `getActivityDetail`
+- **THEN** la respuesta no incluye el texto crudo del detalle de COROS
 - **AND** solo usa los campos normalizados en el análisis

@@ -162,6 +162,12 @@ def _heart_rate_values(text: str) -> dict:
     )
     if resting is not None:
         values["resting_hr"] = int(resting.group(1))
+
+    test_resting = re.search(
+        r"Test\s+RHR\s*:\s*(\d+)\s*bpm", text, re.IGNORECASE
+    )
+    if "resting_hr" not in values and test_resting is not None:
+        values["resting_hr"] = int(test_resting.group(1))
     return values
 
 

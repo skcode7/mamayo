@@ -8,9 +8,23 @@ from sqlalchemy.orm import Session
 from ..deps import get_db
 from ..sports.schemas import SyncRead
 from ..sports.sync import SyncError
+from .comparison import build_session_comparison
 from .deps import get_plan_sync_service
+from .linking import (
+    ActivityLinkConflictError,
+    ActivityNotFoundError,
+    IncompatibleActivityError,
+    ScheduleActivityLinkService,
+    ScheduleNotFoundError,
+)
 from .repository import PlanRepository, ScheduleRepository
-from .schemas import PlanList, ScheduleList, ScheduledWorkoutRead, TrainingPlanRead
+from .schemas import (
+    LinkActivityRequest,
+    PlanList,
+    ScheduleList,
+    ScheduledWorkoutRead,
+    TrainingPlanRead,
+)
 from .sync import PlanSyncService
 
 router = APIRouter(tags=["plans"])
@@ -75,8 +89,55 @@ def list_schedule(
         sport_type=sport_type,
     )
     return ScheduleList(
-        items=[ScheduledWorkoutRead.from_row(row) for row in rows],
+        items=[
+            ScheduledWorkoutRead.from_row(
+                row, build_session_comparison(db, row)
+            )
+            for row in rows
+        ],
         total=total,
         limit=limit,
         offset=offset,
+    )
+
+
+@router.put(
+    "/training-schedule/{scheduled_workout_id}/activity",
+    response_model=ScheduledWorkoutRead,
+)
+def link_schedule_activity(
+    scheduled_workout_id: int,
+    payload: LinkActivityRequest,
+    db: Session = Depends(get_db),
+) -> ScheduledWorkoutRead:
+    try:
+        workout = ScheduleActivityLinkService(db).link(
+            scheduled_workout_id, payload.activity_id
+        )
+    except ScheduleNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ActivityNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except IncompatibleActivityError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ActivityLinkConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return ScheduledWorkoutRead.from_row(
+        workout, build_session_comparison(db, workout)
+    )
+
+
+@router.delete(
+    "/training-schedule/{scheduled_workout_id}/activity",
+    response_model=ScheduledWorkoutRead,
+)
+def unlink_schedule_activity(
+    scheduled_workout_id: int, db: Session = Depends(get_db)
+) -> ScheduledWorkoutRead:
+    try:
+        workout = ScheduleActivityLinkService(db).unlink(scheduled_workout_id)
+    except ScheduleNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return ScheduledWorkoutRead.from_row(
+        workout, build_session_comparison(db, workout)
     )

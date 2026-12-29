@@ -8,6 +8,10 @@ export type ActivitySummary = components['schemas']['ActivitySummary'];
 export type Activity = components['schemas']['ActivityRead'];
 export type ActivityPage = components['schemas']['ActivityList'];
 export type ActivityUpdate = components['schemas']['ActivityUpdate'];
+export type TrainingSchedule = components['schemas']['ScheduleList'];
+export type ScheduledWorkout = components['schemas']['ScheduledWorkoutRead'];
+export type SessionComparison = components['schemas']['SessionComparisonRead'];
+export type ComparisonMetric = components['schemas']['ComparisonMetricRead'];
 export type ActivityNote = components['schemas']['NoteRead'];
 export type ActivityNoteList = components['schemas']['NoteList'];
 export type ActivityAnalysis = components['schemas']['AnalysisRead'];
@@ -367,6 +371,74 @@ export async function fetchActivities(
       'La API devolvió una respuesta vacía.',
       response.status
     );
+  }
+  return data;
+}
+
+export async function fetchTrainingSchedule(
+  from: string,
+  to: string,
+  limit: number,
+  offset: number
+): Promise<TrainingSchedule> {
+  const { data, error, response } = await client.GET('/training-schedule', {
+    params: { query: { from, to, limit, offset } }
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudieron cargar las sesiones planificadas.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function linkScheduledWorkoutActivity(
+  workoutId: number,
+  activityId: number
+): Promise<ScheduledWorkout> {
+  const { data, error, response } = await client.PUT(
+    '/training-schedule/{scheduled_workout_id}/activity',
+    {
+      params: { path: { scheduled_workout_id: workoutId } },
+      body: { activity_id: activityId }
+    }
+  );
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(
+        error,
+        response.status === 409
+          ? 'Esta actividad ya está vinculada a otra sesión.'
+          : 'No se pudo vincular la actividad.'
+      ),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
+  }
+  return data;
+}
+
+export async function unlinkScheduledWorkoutActivity(
+  workoutId: number
+): Promise<ScheduledWorkout> {
+  const { data, error, response } = await client.DELETE(
+    '/training-schedule/{scheduled_workout_id}/activity',
+    { params: { path: { scheduled_workout_id: workoutId } } }
+  );
+  if (!response.ok) {
+    throw new ApiError(
+      errorDetail(error, 'No se pudo quitar el vínculo.'),
+      response.status
+    );
+  }
+  if (!data) {
+    throw new ApiError('La API devolvió una respuesta vacía.', response.status);
   }
   return data;
 }
