@@ -28,6 +28,12 @@ La PWA SHALL ofrecer `/training-schedule` para consultar sesiones planificadas d
 - **THEN** la vista conserva la comparación a nivel de sesión
 - **AND** no inventa fases ni métricas por fase
 
+#### Scenario: Código COROS equivalente visible
+
+- **WHEN** la sesión planificada usa un código COROS conocido equivalente a un deporte de la aplicación, como `100` para running
+- **THEN** la vista muestra el nombre canónico del deporte, como “Running”
+- **AND** permite elegir y vincular actividades compatibles de ese deporte
+
 ### Requirement: Gestión manual del vínculo
 
 La vista SHALL permitir seleccionar una actividad activa para una sesión planificada y quitar el vínculo existente. SHALL explicar conflictos cuando la actividad o la sesión ya estén asociadas a otra pareja.

@@ -8,6 +8,7 @@ Los planes y las actividades realizadas se conservan, pero Mamayo no ofrece una 
 
 - Incorporar una comparación planificado/realizado por sesión para todos los deportes, usando únicamente métricas disponibles y mostrando detalle por fases solo cuando la sesión tenga estructura utilizable.
 - Asociar automáticamente solo una sesión y una actividad compatibles del mismo día local; permitir vincular y desvincular manualmente cuando la fecha sea distinta o la coincidencia automática no sea única.
+- Normalizar códigos COROS conocidos para reconocer deportes equivalentes en sesiones y actividades (por ejemplo, `100` como running), sin modificar los datos crudos de origen.
 - Limitar la relación a una actividad real por sesión planificada y una sesión planificada por actividad.
 - Agregar a la PWA una vista interna del calendario con la comparación y controles para gestionar el vínculo. Una sesión sin actividad asociada se mostrará como pendiente de asociación, no como incumplida.
 - Mantener la sincronización de COROS de solo lectura y excluir el catálogo e historial longitudinal de ejercicios de este cambio.

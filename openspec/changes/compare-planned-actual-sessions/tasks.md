@@ -19,3 +19,4 @@
 
 - [x] 4.1 Ejecutar `uv run pytest` en `apps/api`, regenerar los tipos OpenAPI con la API local disponible (`pnpm generate:api`) y verificar `pnpm check && pnpm build` en `apps/web`; resolver cualquier incompatibilidad entre el contrato, la vista y los servicios.
 - [x] 4.2 Validar los artefactos con `openspec validate compare-planned-actual-sessions --strict` y comprobar que la migración conserva vínculos manuales tras re-sincronizar o reprogramar una sesión.
+- [x] 4.3 Normalizar los códigos de deporte de sesiones y actividades para asociaciones manuales y automáticas, mostrar el nombre canónico en la vista, conservar intacta la estructura cruda y documentar el mapeo; probar códigos equivalentes como `100` con `uv run pytest tests/test_plans_matching.py tests/test_plans_router.py tests/test_plans_repository.py tests/test_session_detail.py` y validar `pnpm check && pnpm build`.

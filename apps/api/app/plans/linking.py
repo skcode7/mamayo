@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from ..models import Activity, ScheduledWorkout
 from ..sports.repository import ActivityRepository
-from .matching import planned_sport_type
+from .matching import canonical_sport_type
 from .repository import ScheduleRepository
 
 
@@ -80,7 +80,8 @@ class ScheduleActivityLinkService:
 
 
 def _sports_compatible(workout: ScheduledWorkout, activity: Activity) -> bool:
-    mapped = planned_sport_type(activity.sport_type)
-    if mapped is not None:
-        return mapped == workout.sport_type
+    planned = canonical_sport_type(workout.sport_type)
+    actual = canonical_sport_type(activity.sport_type)
+    if planned is not None and actual is not None:
+        return planned == actual
     return activity.sport_type == workout.sport_type

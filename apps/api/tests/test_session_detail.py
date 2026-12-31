@@ -12,6 +12,7 @@ from app.models import (
     UserProfile,
 )
 from app.session_detail.heart_rate import build_heart_rate
+from app.session_detail.service import SessionDetailService
 from app.session_detail.segments import activity_sport, build_session_segments
 
 LAPS = [
@@ -173,6 +174,21 @@ def test_planned_phases_pair_measured_laps(session) -> None:
     assert segments[1].measured["distance_meters"] == 7000.0
     assert segments[2].measured["distance_meters"] == 2715.33
     assert segments[3].measured is None
+
+
+def test_running_alias_plan_code_is_used_for_session_detail(session) -> None:
+    activity = seed_activity(session)
+    seed_metrics(session, activity, laps=LAPS)
+    seed_workout(
+        session,
+        sport_type=100,
+        structure={"sections": SECTIONS},
+    )
+
+    detail = SessionDetailService(session).get(activity.id)
+
+    assert detail.source == "planned"
+    assert len(detail.segments) == len(SECTIONS)
 
 
 def test_without_plan_uses_measured_laps(session) -> None:

@@ -32,9 +32,9 @@ La alternativa de persistir todos los emparejamientos automáticos se descarta p
 
 ### Emparejar por fecha local y deporte, sin exigir fases
 
-Usar la zona horaria del perfil y la tabla explícita de compatibilidad entre códigos de deporte del plan y de actividad. Extender esa compatibilidad a todos los deportes disponibles para los que existan códigos conocidos; los códigos sin correspondencia automática quedan seleccionables manualmente. La búsqueda automática exige una única opción en ambos sentidos, incluye sesiones `origin: "app"` y no depende de `structure`.
+Usar la zona horaria del perfil y la tabla explícita de compatibilidad entre códigos de deporte del plan y de actividad. Normalizar ambos lados con la misma tabla antes de comparar: por ejemplo, el código `100` recibido en una sesión planificada corresponde a running (`1`), igual que la actividad COROS `100`. Aplicar esta regla a la coincidencia automática, el vínculo manual, el detalle de actividad y la etiqueta visible en la PWA. Extender la compatibilidad a todos los deportes disponibles para los que existan códigos conocidos; los códigos sin correspondencia automática quedan seleccionables manualmente. La búsqueda automática exige una única opción en ambos sentidos, incluye sesiones `origin: "app"` y no depende de `structure`.
 
-El vínculo manual valida compatibilidad deportiva, pero no exige igualdad de fechas. Una asociación explícita tiene prioridad en el detalle de actividad. Sin vínculo explícito, varias coincidencias no se resuelven al azar.
+El vínculo manual valida compatibilidad deportiva normalizada, pero no exige igualdad de fechas. Una asociación explícita tiene prioridad en el detalle de actividad. Sin vínculo explícito, varias coincidencias no se resuelven al azar. La normalización es de dominio y presentación: no modifica los códigos crudos conservados en la estructura ni requiere backfill de las sesiones existentes.
 
 ### Exponer la comparación desde el calendario existente
 

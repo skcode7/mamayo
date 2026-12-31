@@ -93,6 +93,19 @@ def test_schedule_key_and_course_update(session) -> None:
     assert repo.list(limit=10, offset=0)[0][0].sport_type == 4
 
 
+def test_schedule_sport_filter_matches_canonical_and_alias_codes(session) -> None:
+    repo = ScheduleRepository(session)
+    repo.upsert(replace(session_record(), sport_type=100), raw_payload_id=None)
+
+    canonical_rows, canonical_total = repo.list(
+        limit=10, offset=0, sport_type=1
+    )
+    alias_rows, alias_total = repo.list(limit=10, offset=0, sport_type=100)
+
+    assert canonical_total == alias_total == 1
+    assert canonical_rows[0].sport_type == alias_rows[0].sport_type == 100
+
+
 def test_schedule_upsert_stores_sport_and_structure_without_clearing(session) -> None:
     repo = ScheduleRepository(session)
     structure = {"sportType": 1, "sections": [{"sectionType": 1}]}

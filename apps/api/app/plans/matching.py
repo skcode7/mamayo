@@ -30,6 +30,25 @@ def planned_sport_type(sport_type: int | None) -> int | None:
     return PLANNED_SPORT_BY_ACTIVITY.get(sport_type or -1)
 
 
+def canonical_sport_type(sport_type: int | None) -> int | None:
+    """Return the canonical plan sport for either plan or activity codes."""
+    if sport_type is None:
+        return None
+    if sport_type in ACTIVITY_SPORTS_BY_PLANNED:
+        return sport_type
+    return planned_sport_type(sport_type)
+
+
+def planned_sport_codes(sport_type: int | None) -> tuple[int, ...]:
+    """Return plan/activity aliases that represent the same known sport."""
+    canonical = canonical_sport_type(sport_type)
+    if canonical is None:
+        return (sport_type,) if sport_type is not None else ()
+    return tuple(
+        dict.fromkeys((canonical, *ACTIVITY_SPORTS_BY_PLANNED[canonical]))
+    )
+
+
 def activity_local_date(session: Session, activity: Activity) -> date | None:
     if activity.started_at is None:
         return None
@@ -65,7 +84,7 @@ def find_compatible_workout(
     workouts = session.scalars(
         select(ScheduledWorkout).where(
             ScheduledWorkout.date == day,
-            ScheduledWorkout.sport_type == planned,
+            ScheduledWorkout.sport_type.in_(planned_sport_codes(planned)),
             ScheduledWorkout.activity_id.is_(None),
             ScheduledWorkout.activity_link_mode.is_(None),
         )
@@ -111,7 +130,8 @@ def find_compatible_activity(
     if workout.activity_link_mode is not None:
         return None
 
-    activity_types = ACTIVITY_SPORTS_BY_PLANNED.get(workout.sport_type or -1, ())
+    planned = canonical_sport_type(workout.sport_type)
+    activity_types = ACTIVITY_SPORTS_BY_PLANNED.get(planned or -1, ())
     if not activity_types:
         return None
 

@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..models import ScheduledWorkout, TrainingPlan
 from ..session_detail.schemas import SessionSegmentRead
+from .matching import canonical_sport_type
 
 
 class ComparisonMetricRead(BaseModel):
@@ -95,6 +96,9 @@ class ScheduledWorkoutRead(BaseModel):
             for field in cls.model_fields
             if field != "comparison"
         }
+        canonical_sport = canonical_sport_type(row.sport_type)
+        if canonical_sport is not None:
+            values["sport_type"] = canonical_sport
         return cls(**values, comparison=comparison)
 
 

@@ -12,6 +12,12 @@ La API SHALL permitir como máximo una actividad activa por sesión planificada 
 - **THEN** la API las asocia automáticamente
 - **AND** la estructura por fases no es requisito para asociarlas
 
+#### Scenario: Códigos COROS equivalentes
+
+- **WHEN** la sesión planificada y la actividad usan códigos COROS que corresponden al mismo deporte canónico, como `100` para running
+- **THEN** la API las trata como compatibles para coincidencias automáticas y vínculos manuales
+- **AND** conserva intactos los códigos crudos de la estructura de origen
+
 #### Scenario: Coincidencia ambigua
 
 - **WHEN** hay más de una sesión o actividad compatible para una fecha

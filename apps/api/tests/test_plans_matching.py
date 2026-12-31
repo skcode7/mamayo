@@ -5,7 +5,10 @@ from datetime import UTC, date, datetime
 from app.models import Activity, ScheduledWorkout, UserProfile
 from app.plans.matching import (
     activity_local_date,
+    canonical_sport_type,
+    find_compatible_activity,
     find_compatible_workout,
+    planned_sport_codes,
     planned_sport_type,
 )
 
@@ -65,6 +68,14 @@ def test_planned_sport_mapping() -> None:
     assert planned_sport_type(999) is None
 
 
+def test_canonical_sport_mapping_accepts_plan_and_activity_codes() -> None:
+    assert canonical_sport_type(1) == 1
+    assert canonical_sport_type(100) == 1
+    assert canonical_sport_type(105) == 1
+    assert canonical_sport_type(999) is None
+    assert planned_sport_codes(100) == (1, 100, 102, 103, 104, 105)
+
+
 def test_local_date_uses_profile_timezone(session) -> None:
     session.add(UserProfile(nickname="karlos", timezone="America/Guayaquil"))
     session.commit()
@@ -82,6 +93,19 @@ def test_finds_single_compatible_workout(session) -> None:
     row = activity(session, started_at=datetime(2026, 12, 5, 15, 0, tzinfo=UTC))
 
     assert find_compatible_workout(session, row).id == expected.id
+
+
+def test_running_alias_on_planned_session_matches_activity(session) -> None:
+    day = date(2026, 12, 5)
+    expected = workout(session, day=day, sport_type=100)
+    row = activity(
+        session,
+        sport_type=100,
+        started_at=datetime(2026, 12, 5, 15, 0, tzinfo=UTC),
+    )
+
+    assert find_compatible_workout(session, row).id == expected.id
+    assert find_compatible_activity(session, expected).id == row.id
 
 
 def test_automatic_match_uses_profile_local_date(session) -> None:

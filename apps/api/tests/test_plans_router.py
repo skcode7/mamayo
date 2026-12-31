@@ -258,6 +258,57 @@ def test_link_schedule_activity_allows_another_date(session, client) -> None:
     assert body["comparison"]["activity"]["id"] == activity.id
 
 
+def test_link_schedule_activity_accepts_running_alias(session, client) -> None:
+    seed(session)
+    workout = ScheduleRepository(session).list(limit=10, offset=0)[0][0]
+    workout.sport_type = 100
+    workout.structure = {"sportType": 100, "sections": []}
+    activity = Activity(
+        external_id="activity-run-alias",
+        sport_type=100,
+        sport_name="Outdoor Run",
+        started_at=datetime(2026, 11, 23, 15, 0, tzinfo=UTC),
+        duration_seconds=1800,
+    )
+    session.add(activity)
+    session.commit()
+
+    response = client.put(
+        f"/training-schedule/{workout.id}/activity",
+        json={"activity_id": activity.id},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["sport_type"] == 1
+    assert body["structure"]["sportType"] == 100
+    assert body["comparison"]["association_source"] == "manual"
+    assert body["comparison"]["activity"]["sport_type"] == 100
+
+
+def test_list_schedule_matches_running_alias_automatically(session, client) -> None:
+    seed(session)
+    workout = ScheduleRepository(session).list(limit=10, offset=0)[0][0]
+    workout.sport_type = 100
+    activity = Activity(
+        external_id="activity-run-alias-auto",
+        sport_type=100,
+        sport_name="Outdoor Run",
+        started_at=datetime(2026, 11, 23, 15, 0, tzinfo=UTC),
+        duration_seconds=1800,
+    )
+    session.add(activity)
+    session.commit()
+
+    response = client.get("/training-schedule?from=2026-11-23&to=2026-11-30")
+
+    assert response.status_code == 200
+    item = response.json()["items"][0]
+    assert item["sport_type"] == 1
+    assert item["comparison"]["association_source"] == "automatic"
+    assert item["comparison"]["activity"]["sport_type"] == 100
+
+
 def test_manual_link_overrides_automatic_match(session, client) -> None:
     seed(session)
     original = ScheduleRepository(session).list(limit=10, offset=0)[0][0]

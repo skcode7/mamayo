@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from ..models import ScheduledWorkout, TrainingPlan
 from ..time import utcnow
 from .base import PlanCourse, PlanDetail, PlanRecord, ScheduleRecord
+from .matching import planned_sport_codes
 
 
 class PlanRepository:
@@ -201,7 +202,9 @@ class ScheduleRepository:
         if to_date is not None:
             filters.append(ScheduledWorkout.date <= to_date)
         if sport_type is not None:
-            filters.append(ScheduledWorkout.sport_type == sport_type)
+            filters.append(
+                ScheduledWorkout.sport_type.in_(planned_sport_codes(sport_type))
+            )
         total = self.session.scalar(
             select(func.count()).select_from(ScheduledWorkout).where(*filters)
         )

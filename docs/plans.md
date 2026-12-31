@@ -69,6 +69,11 @@ Para comparar una actividad ejecutada con su sesión, se usa la fecha local de l
 | 4 fuerza | 4, 402 |
 | 400 gym cardio | 400, si COROS entrega ese código para la sesión |
 
+Algunas sesiones también pueden llegar con el código de actividad en vez del código
+canónico del plan; por ejemplo, `100` representa running. La API normaliza esos alias
+para filtrar, comparar, asociar y mostrar el deporte, pero conserva sin cambios el
+`Course JSON` original.
+
 La asociación automática requiere una única sesión y una única actividad compatible ese
 día; incluye sesiones locales de Mamayo y no requiere `Course JSON` ni fases. Si hay varias
 opciones, no se elige al azar. Los deportes sin correspondencia conocida no se asocian

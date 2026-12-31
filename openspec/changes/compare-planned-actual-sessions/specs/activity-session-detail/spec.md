@@ -18,6 +18,12 @@ La API SHALL preferir la sesión planificada vinculada explícitamente a la acti
 - **THEN** la API la usa para el detalle cuando tiene fases utilizables
 - **AND** no requiere estructura para conservar la asociación a nivel de sesión
 
+#### Scenario: Códigos COROS equivalentes
+
+- **WHEN** la sesión planificada conserva un código de deporte equivalente al de la actividad, como `100` para running
+- **THEN** la API reconoce la compatibilidad antes de buscar el detalle
+- **AND** usa el vínculo explícito o la coincidencia única sin modificar la estructura original
+
 #### Scenario: Varios workouts compatibles
 
 - **WHEN** hay dos o más sesiones compatibles del mismo día y no hay vínculo explícito
